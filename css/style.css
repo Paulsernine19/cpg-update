@@ -2113,3 +2113,20 @@ details.vfold[open]>summary{margin-bottom:10px}details.vfold[open]>summary::afte
 @media (prefers-reduced-motion:reduce){.dk-card.rise,.dk-card.miss,.dk-z.nope{animation:none}.dk-back{transition:none}}
 .visual:has(> .xm){padding:0;background:none;border:0;box-shadow:none}
 @media (max-width:600px){.xm.xm{padding:20px 4px 8px;gap:36px}.xm.xm li{width:92%;padding:7px;transform:rotate(calc(var(--r) * .45))}.xm-in{padding:16px 12px 12px}.xm .oic{width:32px;height:32px}.xm b{font-size:.98rem}.xm p{font-size:.86rem;line-height:1.4}.xm.xm .xm-link{top:-36px;height:34px;max-height:34px}}
+/* walk (algorithm) on phones: shorter photo, case as one compact line, Yes/No side by side in a fixed order */
+.wopts.yn{grid-template-columns:1fr 1fr}
+.wopts.yn .opt.has-ic{justify-content:center}
+.wev b{color:var(--ink)}
+@media (max-width:600px){
+ .step.is-walk .scenepic.full:not(.solo){height:14vh}
+ .step.is-walk .wcase{padding:8px 12px}
+ .step.is-walk .wcase .wc-l{font-size:.7rem}.step.is-walk .wcase .wc-l svg{width:16px;height:16px}
+ .step.is-walk .wcase .wfacts{display:block;margin-top:2px;line-height:1.4}
+ .step.is-walk .wcase .wfact{display:inline;padding:0;border:0;background:none;box-shadow:none;border-radius:4px;font-size:.82rem;font-weight:600}
+ .step.is-walk .wcase .wfact+.wfact::before{content:" · ";color:var(--muted);font-weight:400}
+ .step.is-walk .wcase .wfact.hl{background:var(--sun-soft);box-shadow:0 0 0 2px var(--sun-soft)}
+ .step.is-walk .wopts.yn .opt{min-height:56px;padding:8px}
+ .step.is-walk{gap:8px}.step.is-walk>*{margin-top:0!important}.step.is-walk .scenepic.full{margin-bottom:0!important}.step.is-walk .wgrid{gap:8px}.step.is-walk .wq{gap:4px}
+ .step.is-walk .wq{padding:12px 14px}.step.is-walk .wq h3{font-size:1.05rem;line-height:1.35;margin:0 0 6px}.step.is-walk .wq .label{font-size:.68rem}
+ .step.is-walk .wopts.yn .oic{width:36px;height:36px}
+}

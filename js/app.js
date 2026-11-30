@@ -434,7 +434,7 @@ function stepBody(s){
   if(s.type==="racebench") return raceBody(s);
   if(s.type==="chartpick") return chartpickBody(s);
   if(s.type==="chain") return chainBody(s);
-  if(s.type==="walk"){const cur=P.cur||s.start,n=s.nodes[cur],ord=n.opts?(P.wOrd[cur]||(P.wOrd[cur]=shuffle(n.opts.map((_,i)=>i)))):[];
+  if(s.type==="walk"){const cur=P.cur||s.start,n=s.nodes[cur],yn=walkYN(n),ord=n.opts?(yn||P.wOrd[cur]||(P.wOrd[cur]=shuffle(n.opts.map((_,i)=>i)))):[];
     const asked=P.trail.length,miss=P.wMiss.length,firstOk=asked-miss,again=walkNeedsRerun(s),ev=P.why&&n.opts?n.opts[P.whyIdx].ev:undefined;
     const caseBox=s.facts?`<div class="case wcase"><span class="label wc-l">${WIC.clip} Case</span><div class="wfacts">${s.facts.map((t,i)=>`<span class="wfact ${ev===i?"hl":""}">${t}</span>`).join("")}</div></div>`:`<div class="case"><span class="label">Case</span><p>${s.case}</p></div>`;
     return `${badges(s)}<span class="label">${s.label}</span><h2>${s.title}</h2>${s.group?walkSet(s):""}${caseBox}
@@ -445,8 +445,8 @@ function stepBody(s){
       ${miss?`<ul>${P.wMiss.map(m=>`<li><span>${m.q}</span><b>${m.a}</b></li>`).join("")}</ul>${P.mode==="practice"?`<p class="note">Missed steps are added to the review queue.</p>`:""}`:""}
       ${again?`<p class="note">2 or more steps were missed. Complete one more run to continue.</p>`:""}</div>${s.group?"</div>":""}
       ${s.ref?`<button class="wref" data-refpeek="${s.ref}">${I.book} Open this algorithm in Reference</button>`:""}`
-      :`<div class="wq"><span class="label">Step ${walkPath(s).indexOf(cur)+1} of ${walkPath(s).length-1}</span><h3>${n.q}</h3>${P.why?`<div class="why" role="status"><b>Incorrect.</b> <span class="wpick">You chose: ${n.opts[P.whyIdx].t}</span> ${P.why}${ev!==undefined?`<span class="wev">The deciding fact is highlighted in the case.</span>`:""}</div>${oldHTML(n.opts[P.whyIdx].old)}<button class="btn ghost" data-walkretry="1">Try again</button>`
-        :`<div class="wopts">${ord.map(i=>{const o=n.opts[i],ic=o.ic&&WIC[o.ic];return `<button class="opt${ic?" has-ic":""}" data-walk="${i}">${ic?`<span class="oic ${o.ic}${WIC_ART[o.ic]?" art":""}" aria-hidden="true">${ic}</span>`:""}<span>${o.t}</span></button>`}).join("")}</div>`}</div>`}</div></div>${srcLine(s)}`;}
+      :`<div class="wq"><span class="label">Step ${walkPath(s).indexOf(cur)+1} of ${walkPath(s).length-1}</span><h3>${n.q}</h3>${P.why?`<div class="why" role="status"><b>Incorrect.</b> <span class="wpick">You chose: ${n.opts[P.whyIdx].t}</span> ${P.why}${ev!==undefined&&s.facts?`<span class="wev">Deciding fact: <b>${s.facts[ev]}</b></span>`:""}</div>${oldHTML(n.opts[P.whyIdx].old)}<button class="btn ghost" data-walkretry="1">Try again</button>`
+        :`<div class="wopts${yn?" yn":""}">${ord.map(i=>{const o=n.opts[i],ic=o.ic&&WIC[o.ic];return `<button class="opt${ic?" has-ic":""}" data-walk="${i}">${ic?`<span class="oic ${o.ic}${WIC_ART[o.ic]?" art":""}" aria-hidden="true">${ic}</span>`:""}<span>${o.t}</span></button>`}).join("")}</div>`}</div>`}</div></div>${srcLine(s)}`;}
   return "";
 }
 // walk with vis:true: scene (s.media = image/video path, otherwise a neutral drawing) and, once a node states a heart rate (node.mon={hr}), a monitor.
@@ -556,17 +556,22 @@ function walkMap(s,full){const ids=walkPath(s),cur=P.cur||s.start,ci=ids.indexOf
     return `<li class="wn ${st}${miss.has(id)&&st==="done"?" miss":""}${dec?" dec":""}${st==="done"&&ok&&ok.mk?" mk-"+ok.mk:""}"><span class="wn-b">${box}</span>${alt}</li>`;}).join("")}</ol>`;}
 // step-by-step algorithm (walk): a wrong pick shows why and hides the options until "Try again" (then reshuffled);
 // each node missed on the first try is counted, listed at the end and added to the review queue; 2+ misses = one more run before Continue
+// Yes/No questions keep a fixed order (Yes, then No) so the answer position never moves; other walks stay shuffled
+const walkYN=n=>{if(!n.opts||n.opts.length!==2)return null;const y=n.opts.findIndex(o=>o.t==="Yes"),no=n.opts.findIndex(o=>o.t==="No");return y>=0&&no>=0?[y,no]:null;};
+// phones: after an answer, bring the next question (or the feedback / outcome) up under the pinned case line
+const walkScroll=()=>{if(!PHONE())return;const pb=document.querySelector("#player .p-body"),q=pb&&pb.querySelector(".wq,.wend");if(!q)return;
+  const top=pb.scrollTop+q.getBoundingClientRect().top-pb.getBoundingClientRect().top-84;pb.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});};
 const walkNeedsRerun=s=>P.wRun===1&&P.wMiss.length>=2&&P.mode==="practice"&&!!s.nodes[P.cur||s.start].end;
 function walkPick(i){
   const s=P.steps[P.i],cur=P.cur||s.start,n=s.nodes[cur],o=n.opts[i];
   if(o.why){P.why=o.why;P.whyIdx=i;P.walkMiss=true;
     if(!P.wMiss.some(m=>m.node===cur)){const ok=n.opts.find(x=>x.to);P.wMiss.push({node:cur,q:n.q,a:ok?ok.t:""});
       if(P.wRun===1&&P.mode==="practice"&&P.l){S.conf[P.l.id+"#"+P.i+"@"+cur]={c:null,ok:false,lesson:P.l.id,label:P.l.title+" · "+(s.title||"algorithm")};save();}}
-    drawPlayer("[data-walkretry]");return;}
+    drawPlayer("[data-walkretry]");walkScroll();return;}
   P.trail.push({q:n.q,a:o.t,miss:P.wMiss.some(m=>m.node===cur)});P.cur=o.to;P.why=null;P.whyIdx=null;
-  drawPlayer(s.nodes[o.to].end?".p-foot .btn":".wopts .opt");
+  drawPlayer(s.nodes[o.to].end?".p-foot .btn":".wopts .opt");walkScroll();
 }
-function walkRetry(){const s=P.steps[P.i],cur=P.cur||s.start;P.why=null;P.whyIdx=null;P.wOrd[cur]=shuffle(s.nodes[cur].opts.map((_,i)=>i));drawPlayer(".wopts .opt");}
+function walkRetry(){const s=P.steps[P.i],cur=P.cur||s.start;P.why=null;P.whyIdx=null;P.wOrd[cur]=shuffle(s.nodes[cur].opts.map((_,i)=>i));drawPlayer(".wopts .opt");walkScroll();}
 function walkRerun(){P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.wOrd={};P.wMiss=[];P.wRun=2;drawPlayer(".wopts .opt");}
 // numeric answers: "24", "24 mL", "1,000" all compare as numbers
 const numKey=v=>String(v||"").trim().replace(/,/g,"").replace(/\s*[a-zµ/]+$/i,"");
@@ -744,7 +749,7 @@ function drawPlayer(keepFocus){
   const s=P.steps[P.i],pct=(P.i/P.steps.length)*100;
   const fcls=P.status==="right"?"right":P.status==="wrong"||(P.mode==="diag"&&P.status==="revealed")?"wrong":"";
   el.innerHTML=`<div class="p-top"><button class="x" data-act="close" aria-label="Close lesson">${I.x}</button><div class="bar" role="progressbar" aria-label="Lesson progress" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="count">${P.i+1}/${P.steps.length}</span></div>
-    <div class="p-body"><div class="step" ${keepFocus?'style="animation:none"':""}>${storyHTML(s)}${picHTML(s)}${stepBody(s)}</div></div>
+    <div class="p-body"><div class="step${s.type==="walk"?" is-walk":""}" ${keepFocus?'style="animation:none"':""}>${storyHTML(s)}${picHTML(s)}${stepBody(s)}</div></div>
     <div class="p-foot ${fcls}"><div class="foot-in">${footHTML(s)}</div></div>`;
   {const nb=el.querySelector(".p-body");if(nb&&keepY)nb.scrollTop=keepY;}
   el.querySelectorAll("details.vfold").forEach(d=>d.addEventListener("toggle",()=>{P.vfold=d.open}));
@@ -758,7 +763,7 @@ function drawPlayer(keepFocus){
   const inp=el.querySelector("#ansInput");
   if(inp&&!inp.disabled){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);
     inp.addEventListener("input",()=>{P.val=inp.value;const b=el.querySelector("[data-act=check]");if(b)b.disabled=!canCheck(s)});}
-  if(keepFocus){const t=el.querySelector(keepFocus);if(t)t.focus();}
+  if(keepFocus){const t=el.querySelector(keepFocus);if(t)t.focus({preventScroll:PHONE()&&s.type==="walk"});}
   else if(!inp){const b=el.querySelector(".p-foot .btn:not([disabled])");if(P.status!=="idle"&&b)b.focus();}
 }
 function evaluate(s){
