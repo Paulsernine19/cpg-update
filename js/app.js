@@ -361,7 +361,7 @@ function openLesson(lid,opts={}){
   benchResume(f);resetStep();
   document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();
 }
-function resetStep(){P.ob=0;P.obDir=0;P.tf=null;P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
+function resetStep(){P.tfm=undefined;P.ob=0;P.obDir=0;P.tf=null;P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
 let simOpen=false;
 function openSim(){
   const w=document.getElementById("simwrap");simOpen=true;w.hidden=false;
@@ -415,7 +415,7 @@ function stepBody(s){
   if(s.type==="order"){const L=locked(),mix=P.ordMix||(P.ordMix=shuffle(s.items.map((_,i)=>i))),seq=L?s.items.map((_,i)=>i):P.ord; // items are stored in the correct order
     return `${badges(s)}${lab}<h2>${s.prompt}</h2><p class="note">Select in order.</p><ol class="ord">${seq.map((i,k)=>`<li><button class="opt ${L?"right":P.status==="wrong"?(i===k?"right":"wrong"):""}" data-unord="${k}" ${L?"disabled":""}><span class="k">${k+1}</span>${s.items[i]}</button></li>`).join("")}</ol>
      ${L?"":`<div class="opts">${mix.filter(i=>!P.ord.includes(i)).map(i=>`<button class="opt" data-ord="${i}"><span class="k"></span>${s.items[i]}</button>`).join("")}</div>`}${srcLine(s)}`;}
-  if(s.type==="sort"){if(!P.sortOrd)P.sortOrd=shuffle(s.cards.map((_,i)=>i));if(s.drop&&!locked())return dropHTML(s,lab);}
+  if(s.type==="sort"){if(!P.sortOrd)P.sortOrd=shuffle(s.cards.map((_,i)=>i));if(s.drop&&!locked())return dropHTML(s,lab);if(s.drop)return dropSum(s,lab);}
   if(s.type==="spot") return spotHTML(s,lab); // cards appear in a random order (authored order groups them by answer)
   if(s.type==="sort") return `${badges(s)}${lab}<h2>${s.prompt}</h2><div class="sort">${P.sortOrd.map(ci=>{const cd=s.cards[ci];
       const pick=locked()?cd.b:P.sort[ci];let cls="";if(locked())cls="right";else if(P.status==="wrong")cls=P.sort[ci]===cd.b?"right":"wrong";
@@ -683,27 +683,71 @@ function stepperHTML(s){const it=stepperItems(s.stepper),i=P.usI,c=it[i],n=it.le
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ustp]");if(!b||!P)return;e.preventDefault();P.usI=+b.dataset.ustp;if(!P.usSeen.includes(P.usI))P.usSeen.push(P.usI);drawPlayer(`[data-ustp="${P.usI}"].ustp-tab`);});
 /* ---------- card drop (sort step with drop:true): one card at a time, drop it on a zone (drag, swipe left/right with two zones, or tap a zone).
    Immediate feedback with the card's why; a wrong card goes to the back of the deck. Done when every card is placed; first try = no wrong drop. ---------- */
+// card drop look: zones keep a quiet tone (s.binTone per zone: p1 | p2 | n, else by position) and a growing pile with a count;
+// a card can carry a kind label (s.cardLabel) and a patient portrait (card.pt, dkPt); a wrong drop flips the card to show the reason on its back
+// patient portrait on a card (card.pt = DK_PT key): flat illustration, neutral expression, decorative (the sentence carries the facts)
+// p: skin, hair colour, wear (none | ghutra | hijab | cap), shirt, bg, grey (older), glasses, beard, bed (lying on a pillow)
+const DK_PT={
+ a:{skin:"#C98E63",hair:"#2B1D14",wear:"ghutra",shirt:"#E9EEF7",bg:"#DCE6FF",beard:1},
+ b:{skin:"#E2B48D",hair:"#3A2A20",wear:"hijab",hijabC:"#5B6C9A",shirt:"#5B6C9A",bg:"#EEE3FF"},
+ c:{skin:"#8D5A3B",hair:"#BFBFBF",wear:"none",shirt:"#2F6E5A",bg:"#DDF3EA",grey:1,glasses:1},
+ d:{skin:"#D9A37A",hair:"#1E1A17",wear:"none",shirt:"#B8553A",bg:"#FFE7DC",beard:1},
+ e:{skin:"#F0C8A4",hair:"#9A9A9A",wear:"hijab",hijabC:"#2E4A62",shirt:"#2E4A62",bg:"#E0EEF6",grey:1,glasses:1},
+ f:{skin:"#B57B52",hair:"#2B1D14",wear:"none",shirt:"#7C4DDB",bg:"#ECE6FB",bed:1},
+ g:{skin:"#C98E63",hair:"#C9C9C9",wear:"ghutra",shirt:"#E9EEF7",bg:"#FFF1D6",grey:1,beard:1}};
+function dkPt(k){const p=DK_PT[k];if(!p)return "";const S=p.skin,H=p.hair;
+  const body=p.bed?`<rect x="6" y="66" width="88" height="34" rx="10" fill="#fff"/><rect x="6" y="78" width="88" height="22" fill="#cfd8ea"/><path d="M22 92q28-18 56 0v8H22z" fill="${p.shirt}"/>`:`<path d="M18 100q2-26 32-28 30 2 32 28z" fill="${p.shirt}"/><path d="M42 72h16v8q-8 6-16 0z" fill="${S}"/>`;
+  const hy=p.bed?44:46,hx=50;
+  let hair="",wear="";
+  let back="";
+  if(p.wear==="ghutra"){back=`<path d="M${hx-22} ${hy-6}q0-18 22-18 22 0 22 18l6 40q-28 8-56 0z" fill="#fff" stroke="#d8dbe6"/>`;
+    wear=`<path d="M${hx-18} ${hy-4}q0-17 18-17 18 0 18 17q-18-5-36 0z" fill="#fff" stroke="#d8dbe6"/><path d="M${hx-19} ${hy-9}q19-6 38 0" fill="none" stroke="#1f2433" stroke-width="4" stroke-linecap="round"/><path d="M${hx-18} ${hy-4}q18-5 36 0" fill="none" stroke="#1f2433" stroke-width="2.4" stroke-linecap="round"/>`;}
+  else if(p.wear==="hijab")wear=`<path d="M${hx-22} ${hy+4}q0-27 22-27 22 0 22 27l2 22q-24 12-48 0z" fill="${p.hijabC}"/>`;
+  else hair=`<path d="M${hx-17} ${hy-2}q-1-17 17-17 18 0 17 17q-4-8-17-8-13 0-17 8z" fill="${H}"/>`;
+  const face=`<ellipse cx="${hx}" cy="${hy+4}" rx="${p.wear==="hijab"?15:17}" ry="19" fill="${S}"/>`;
+  const eyes=`<circle cx="${hx-6}" cy="${hy+3}" r="1.8" fill="#1f2433"/><circle cx="${hx+6}" cy="${hy+3}" r="1.8" fill="#1f2433"/>`;
+  const brows=p.grey?`<path d="M${hx-9} ${hy-2}h6M${hx+3} ${hy-2}h6" stroke="#8a8a8a" stroke-width="1.6" stroke-linecap="round"/>`:"";
+  const glasses=p.glasses?`<g fill="none" stroke="#3b4256" stroke-width="1.4"><circle cx="${hx-6}" cy="${hy+3}" r="4.5"/><circle cx="${hx+6}" cy="${hy+3}" r="4.5"/><path d="M${hx-1.5} ${hy+3}h3"/></g>`:"";
+  const beard=p.beard?`<path d="M${hx-14} ${hy+8}q14 18 28 0q0 12-14 14-14-2-14-14z" fill="${H}" opacity=".9"/>`:"";
+  const mouth=`<path d="M${hx-4} ${hy+12}h8" stroke="#7a4a3a" stroke-width="1.8" stroke-linecap="round"/>`;
+  const lines=p.grey?`<path d="M${hx-13} ${hy+9}q2 2 4 2M${hx+13} ${hy+9}q-2 2-4 2" stroke="#00000033" stroke-width="1.2" fill="none"/>`:"";
+  const pillow=p.bed?`<ellipse cx="50" cy="${hy+22}" rx="34" ry="12" fill="#fff" stroke="#d8dbe6"/>`:"";
+  return `<span class="dk-pt" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="dkc-${k}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#dkc-${k})"><rect width="100" height="100" fill="${p.bg}"/>${pillow}${back}${body}${p.wear==="hijab"?wear:""}${face}${hair}${p.wear==="ghutra"?wear:""}${lines}${beard}${brows}${eyes}${glasses}${mouth}</g></svg></span>`;}
+const dkTone=(s,i)=>s.binTone?" t-"+s.binTone[i]:" t"+i;
 function dropHTML(s,lab){if(!P.dq)P.dq=[...P.sortOrd];P.dst=P.dst||{};const n=s.cards.length,ci=P.dq[0],two=s.bins.length===2,last=P.dlast,placed=n-P.dq.length;
-  const stack=i=>{const k=Object.values(P.sort).filter(v=>v===i).length;return `<span class="dk-pile" aria-hidden="true">${Array.from({length:Math.min(k,5)},(_,j)=>`<i style="--j:${j}"></i>`).join("")}</span><span class="vh">${k} placed</span>`;};
-  const zone=(b,i)=>`<button class="dk-z" data-dz="${i}" aria-label="Place in ${b}">${two&&i===0?"<i aria-hidden=\"true\">←</i>":""}<b>${b}</b>${two&&i===1?"<i aria-hidden=\"true\">→</i>":""}${stack(i)}</button>`;
+  const stack=i=>{const k=Object.values(P.sort).filter(v=>v===i).length;return `<span class="dk-pile" aria-hidden="true">${Array.from({length:Math.min(k,4)},(_,j)=>`<i style="--j:${j}"></i>`).join("")}</span>${k?`<span class="dk-cnt" aria-hidden="true">${k}</span>`:""}<span class="vh">${k} placed</span>`;};
+  const zone=(b,i)=>`<button class="dk-z${dkTone(s,i)}" data-dz="${i}" aria-label="Place in ${b}">${two&&i===0?"<i aria-hidden=\"true\">←</i>":""}<b>${b}</b>${two&&i===1?"<i aria-hidden=\"true\">→</i>":""}${stack(i)}</button>`;
   const dots=P.sortOrd.map(k=>`<i class="${P.dst[k]||""}${k===ci?" cur":""}"></i>`).join("");
   const keys=two?"Left or right arrow places it in a zone.":`Keys 1 to ${s.bins.length} place it in a zone.`;
   const next=ci!=null?` Next card: ${s.cards[ci].t}.`:"";
   const fb=last?`<div class="dk-fb ${last.ok?"ok":"no"}" role="status"><b>${last.ok?"Correct.":"Not quite. Back in the deck."}</b> ${s.cards[last.ci].t}${s.cards[last.ci].why?": "+s.cards[last.ci].why:last.ok?": "+s.bins[s.cards[last.ci].b]:""}<span class="vh">${next}</span></div>${!last.ok&&s.cards[last.ci].old&&(s.cards[last.ci].ob===undefined||s.cards[last.ci].ob===last.bi)?oldHTML(s.cards[last.ci].old):""}`:"";
-  return `${badges(s)}${lab}<h2>${s.prompt}</h2><div class="dk${two?" dk2":""}" style="--n:${s.bins.length}">
+  const cd=ci!=null?s.cards[ci]:null,hint=PHONE()&&!S.dkHint&&!placed&&!last?`<p class="dk-hint">${two?"Swipe the card left or right, or tap a zone":"Drag the card onto a zone, or tap a zone"}</p>`:"";
+  return `${badges(s)}${lab}<h2>${s.prompt}</h2>${s.tree&&typeof tfMini==="function"?tfMini(s):""}<div class="dk${two?" dk2":""}" style="--n:${s.bins.length}">
    <div class="dk-dots" aria-hidden="true">${dots}</div>
-   <div class="dk-stage">${P.dq.slice(1,3).map((_,j)=>`<div class="dk-back b${j}" aria-hidden="true"></div>`).reverse().join("")}${ci!=null?`<div class="dk-card${!placed&&!last?" nudge":last?" rise":""}" data-dc="${ci}" tabindex="0" role="button" aria-roledescription="card" aria-label="Card ${placed+1} of ${n}: ${s.cards[ci].t}. ${keys}"><span class="dk-num" aria-hidden="true">${placed+1}<small>/${n}</small></span><p>${s.cards[ci].t}</p></div>`:""}</div>
-   <div class="dk-zones">${s.bins.map(zone).join("")}</div>
+   <div class="dk-stage">${P.dq.slice(1,3).map((_,j)=>`<div class="dk-back b${j}" aria-hidden="true"></div>`).reverse().join("")}${cd?`<div class="dk-card${!placed&&!last?" nudge":last?" rise":""}" data-dc="${ci}" tabindex="0" role="button" aria-roledescription="card" aria-label="Card ${placed+1} of ${n}: ${cd.t}. ${keys}">
+     <div class="dk-ff"><span class="dk-top" aria-hidden="true">${s.cardLabel?`<span class="dk-kind">${s.cardLabel}</span>`:"<span></span>"}<span class="dk-num">${placed+1}/${n}</span></span>${cd.pt?dkPt(cd.pt):""}<p>${cd.t}</p></div>
+     <div class="dk-fbk" aria-hidden="true"></div></div>`:""}</div>
+   ${hint}<div class="dk-zones">${s.bins.map(zone).join("")}</div>
    <div class="dk-fbslot">${fb}</div></div>${srcLine(s)}`;}
+// recap once every card is placed: one pile per zone, cards with their reason; amber dot = needed a second try
+function dropSum(s,lab){const ord=P.sortOrd||s.cards.map((_,i)=>i),st=P.dst||{};
+  return `${badges(s)}${lab}<h2>${s.prompt}</h2><div class="dk-sum" style="--n:${s.bins.length}">${s.bins.map((b,bi)=>{const cs=ord.filter(ci=>s.cards[ci].b===bi);
+    return `<section class="dk-col${dkTone(s,bi)}"><h3>${b}<span>${cs.length}</span></h3>${cs.map(ci=>{const c=s.cards[ci];return `<div class="dk-mini${st[ci]==="fix"?" fix":""}"><b>${c.t}</b>${c.why?`<small>${c.why}</small>`:""}</div>`;}).join("")}</section>`;}).join("")}</div>${srcLine(s)}`;}
 // card leaves before the redraw: flies toward the chosen zone when right, shakes and tucks back into the deck when wrong
 function dropPlace(bi){const s=P.steps[P.i];if(!P.dq||!P.dq.length||locked()||P.dkBusy||bi<0||bi>=s.bins.length)return;const ci=P.dq[0],ok=s.cards[ci].b===bi,c=document.querySelector(".dk-card"),z=document.querySelector(`.dk-z[data-dz="${bi}"]`);
   if(c&&z&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const a=c.getBoundingClientRect(),b=z.getBoundingClientRect(),dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
     P.dkBusy=true;if(typeof txSound==="function")txSound(ok?"ok":"err");c.classList.remove("drag","nudge","rise");
     if(ok){c.style.transition="transform .34s cubic-bezier(.5,0,.75,0),opacity .34s ease";c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx<0?-22:dx>0?22:0}deg) scale(.35)`;c.style.opacity="0";}
-    else{c.style.transition="";c.style.transform="";c.classList.add("miss");}
+    else{c.style.transition="";c.style.transform="";const cd=s.cards[ci],bk=c.querySelector(".dk-fbk");
+      // wrong: flip to the reason on the back, hold, then tuck back into the deck (tap the card to move on sooner)
+      if(bk){bk.innerHTML=`<b>Not ${s.bins[bi]}</b><p>${cd.why||"It belongs in "+s.bins[cd.b]+"."}</p><small>Tap to continue</small>`;
+        let gone=false;const go=()=>{if(gone)return;gone=true;c.classList.add("miss");setTimeout(()=>{P.dkBusy=false;dropApply(bi,true);},520);};
+        c.classList.add("flip1");setTimeout(()=>{c.classList.add("isback");c.classList.remove("flip1");},170);c.addEventListener("pointerdown",ev=>{ev.stopPropagation();go();},{once:true});
+        z.classList.add("nope");setTimeout(go,1900);return;}
+      c.classList.add("miss");}
     z.classList.add(ok?"got":"nope");setTimeout(()=>{P.dkBusy=false;dropApply(bi,true);},ok?320:520);return;}
   dropApply(bi);}
-function dropApply(bi,quiet){const s=P.steps[P.i];const ci=P.dq[0],ok=s.cards[ci].b===bi;P.dlast={ci,ok,bi};P.dst=P.dst||{};
+function dropApply(bi,quiet){if(!S.dkHint){S.dkHint=true;save();}const s=P.steps[P.i];const ci=P.dq[0],ok=s.cards[ci].b===bi;P.dlast={ci,ok,bi};P.dst=P.dst||{};
   if(ok){P.sort[ci]=bi;P.dq.shift();P.dst[ci]=P.dst[ci]==="miss"?"fix":"ok";}else{P.dropMiss=true;P.dst[ci]="miss";P.dq.push(P.dq.shift());}
   if(!quiet&&typeof txSound==="function")txSound(ok?"ok":"err");
   if(!P.dq.length)return dropDone();drawPlayer(".dk-card");}

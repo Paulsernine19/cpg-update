@@ -141,41 +141,50 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 // a clip that isn't in vid/stroke/ yet shows the placeholder frame instead
 document.addEventListener("error",e=>{const v=e.target;if(v&&v.classList&&v.classList.contains("rc-vid"))v.closest(".rc-clip").classList.add("ph");},true);
 /* ============================ DECISION TREE FILL (step type "treefill") ============================
-   The flowchart is shown with empty decision boxes; the learner drags (or taps, then taps a box) each decision card into place.
+   The flowchart is shown with empty decision boxes; the learner drags (or taps, then taps a box) a decision card into each box.
    step.rows: [{h:"header text", lvl}] or [{id, c:"branch label", a:"card key", why:"shown when a wrong card is dropped", lvl}]
-   step.cards: {key:"label"}; one card per slot, shuffled. A right drop locks in, a wrong one goes back to the pool with the slot's why.
-   Complete once every slot is filled (first try = no wrong drop); then the explain shows under the tree. */
-function tfBody(s){const slots=s.rows.filter(r=>r.id);
-  if(!P.tf){const pool=slots.map(r=>r.a);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}P.tf={pool:pool.map((k,i)=>({k,i})),put:{},sel:null,msg:null,miss:false};}
-  const T=P.tf,done=slots.every(r=>T.put[r.id]);
+   step.cards: {key:"label"}: one card per decision, never used up (no counts to work by elimination).
+   step.distract: {key:{t, why, old}}: cards that belong in no box (old practice or a plausible misconception); old = DQ/habit key for the old-practice note; look = card key whose colour it takes, so it can't be told apart.
+   step.layout: flowchart (see tfFlow). Question boxes stay grey until the tree is complete, so colours don't hint at P1/P2;
+   the CPG note (k:"note") is shown only once complete.
+   A wrong card goes back with the box's why (or the distractor's). Complete once every box is filled (first try = no wrong drop). */
+function tfBody(s){const slots=s.rows.filter(r=>r.id),D=s.distract||{};
+  if(!P.tf){const o=[...Object.keys(s.cards),...Object.keys(D)];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}P.tf={order:o,put:{},sel:null,msg:null,miss:false,last:null};}
+  const T=P.tf,done=slots.every(r=>T.put[r.id]),lab=k=>s.cards[k]||D[k].t;
   const row=r=>r.h?`<div class="tf-h lvl${r.lvl||0}">${r.h}</div>`:`<div class="tf-r lvl${r.lvl||0}"><span class="tf-c">${r.c}</span><span class="tf-ar" aria-hidden="true">→</span>${T.put[r.id]?`<span class="tf-s ok k-${r.a}">${s.cards[r.a]}</span>`:`<button class="tf-s${T.msg&&T.msg.id===r.id?" no":""}${T.sel!=null?" ready":""}" data-tfslot="${r.id}" aria-label="Decision for: ${r.c.replace(/<[^>]+>/g,"")}">Drop here</button>`}</div>`;
-  const pool=Object.keys(s.cards).map(k=>{const left=T.pool.filter(c=>c.k===k&&!c.used);return left.length?{k,i:left[0].i,n:left.length}:null;}).filter(Boolean);
-  const msg=T.msg?`<p class="tf-msg ${T.msg.ok?"ok":"no"}" role="status">${T.msg.t}</p>`:"";
+  const msg=T.msg?`<div class="tf-msg ${T.msg.ok?"ok":"no"}" role="status">${T.msg.t}${T.msg.old?oldHTML(T.msg.old):""}</div>`:"";
   return `${badges(s)}<span class="label">${s.label}</span><h2>${s.title}</h2>${s.body?`<p>${s.body}</p>`:""}
-   <div class="tf"><div class="tf-tree${s.layout?" tf-flow":""}">${s.layout?tfFlow(s,T):s.rows.map(row).join("")}</div>
-   ${done?"":`<div class="tf-pool" role="group" aria-label="Decision cards">${msg}${pool.map(c=>`<button class="tf-card k-${c.k}${T.sel===c.i?" sel":""}" data-tfcard="${c.i}" aria-pressed="${T.sel===c.i}" aria-label="${s.cards[c.k]}, ${c.n} left">${s.cards[c.k]}${c.n>1?`<i aria-hidden="true">×${c.n}</i>`:""}</button>`).join("")}</div>`}</div>
+   <div class="tf">${s.layout?tfTree(s,T.put,done,null,T):`<div class="tf-tree">${s.rows.map(row).join("")}</div>`}
+   ${done?"":`<div class="tf-pool" role="group" aria-label="Decision cards">${msg}${T.order.map(k=>`<button class="tf-card k-${s.cards[k]?k:D[k].look||"x"}${T.sel===k?" sel":""}" data-tfcard="${k}" aria-pressed="${T.sel===k}">${lab(k)}</button>`).join("")}</div>`}</div>
    ${done?`<div class="fb tf-done"><h3>${T.miss?"Tree complete":"Correct"}</h3><p>${s.explain}</p></div>`:""}${srcLine(s)}`;}
-// flowchart layout (step.layout): items placed on an 8-column grid, g = grid-area "row-start / col-start / row-end / col-end"; box {t, k: grey|green|red|amber|note},
-// slot {slot:id}, arrow {arr:"d"|"r"}, bus {bus:[centres in %]} (one bar feeding several boxes), diag {diag:1} (one box splitting into two)
-function tfFlow(s,T){return s.layout.map(it=>{const g=`style="grid-area:${it.g}"`;
-  if(it.slot){const r=s.rows.find(x=>x.id===it.slot);return T.put[r.id]?`<div class="tf-b tf-s ok k-${r.a}" ${g}><span>${s.cards[r.a]}</span></div>`:`<button class="tf-b tf-s${T.msg&&T.msg.id===r.id?" no":""}${T.sel!=null?" ready":""}" data-tfslot="${r.id}" ${g} aria-label="Decision for: ${r.c}">Drop here</button>`;}
+// tree as a flowchart (CPG layout)
+const tfTree=(s,put,done,hi,T)=>`<div class="tf-tree tf-flow${done?" done":""}">${tfFlow(s,s.layout,put,done,hi,T)}</div>`;
+// layout items on a grid, g = grid-area "row-start / col-start / row-end / col-end"; box {t, k: grey|green|red|amber|note, sub, for:[slot ids on this route]},
+// slot {slot:id}, arrow {arr:"d"|"r"}, bus {bus:[centres in %]} (one bar feeding several boxes), diag {diag:1} (one box splitting into two). hi = slot id whose route lights up
+function tfFlow(s,L,put,done,hi,T){T=T||{};return L.map(it=>{const g=`style="grid-area:${it.g}"`,on=hi&&(it.slot===hi||(it.for||[]).includes(hi))?" hi":"";
+  if(it.slot){const r=s.rows.find(x=>x.id===it.slot);return put[r.id]?`<div class="tf-b tf-s ok k-${r.a}${T.last===r.id?" just":""}${on}" ${g}><span>${s.cards[r.a]}</span></div>`:`<button class="tf-b tf-s${T.msg&&T.msg.id===r.id?" no":""}${T.sel!=null?" ready":""}" data-tfslot="${r.id}" ${g} aria-label="Decision for: ${r.c}">Drop here</button>`;}
   if(it.arr)return `<span class="tf-arr ${it.arr}" ${g} aria-hidden="true"></span>`;
   if(it.bus)return `<span class="tf-bus" aria-hidden="true" style="grid-area:${it.g};--l:${it.bus[0]}%;--r:${100-it.bus[it.bus.length-1]}%">${it.bus.map(x=>`<i style="left:${x}%"></i>`).join("")}</span>`;
   if(it.diag)return `<svg class="tf-diag" ${g} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L25 100 M50 0 L75 100" vector-effect="non-scaling-stroke"/></svg>`;
-  return `<div class="tf-b ${it.k||"grey"}" ${g}><span>${it.t}</span></div>`;}).join("");}
+  if(it.k==="note"&&!done)return "";
+  return `<div class="tf-b ${it.k||"grey"}${it.sub?" sub":""}${on}" ${g}><span>${it.t}</span></div>`;}).join("");}
+// completed tree above a card drop (sort step with tree:{...}), closed until the learner opens it; the last correct card's route lights up (card.at = slot id)
+function tfMini(s){const t=s.tree,put={};t.rows.forEach(r=>{if(r.id)put[r.id]=true});const l=P.dlast,hi=l&&l.ok?s.cards[l.ci].at:null,open=!!P.tfm;
+  return `<details class="tf-minifold"${open?" open":""}><summary>${open?"Hide":"Check"} the decision tree${open&&hi?` · <span class="tf-route">route lit up</span>`:""}</summary><div class="tf tf-mini">${tfTree(t,put,true,hi)}</div></details>`;}
 const tfDone=s=>!!P.tf&&s.rows.filter(r=>r.id).every(r=>P.tf.put[r.id]);
-function tfPlace(id,ci){const s=P.steps[P.i],T=P.tf,r=s.rows.find(x=>x.id===id),c=T.pool.find(x=>x.i===ci);if(!r||!c||c.used||T.put[id])return;
-  const snd=k=>{if(typeof txSound==="function")txSound(k);};
-  if(c.k===r.a){c.used=true;T.put[id]=true;T.sel=null;T.msg={ok:1,id,t:`<b>Correct.</b> ${r.c.replace(/<[^>]+>/g,"")}: ${s.cards[r.a]}.`};snd("ok");
+function tfPlace(id,k){const s=P.steps[P.i],T=P.tf,r=s.rows.find(x=>x.id===id),D=s.distract||{};if(!r||!k||T.put[id]||!(s.cards[k]||D[k]))return;
+  const snd=x=>{if(typeof txSound==="function")txSound(x);};
+  if(k===r.a){T.put[id]=true;T.sel=null;T.last=id;T.msg={ok:1,id,t:`<b>Correct.</b> ${r.c.replace(/<[^>]+>/g,"")}: ${s.cards[r.a]}.`};snd("ok");
     if(tfDone(s)){const first=!T.miss;P.asked++;if(first)P.right++;if(P.mode!=="diag"&&P.l){S.conf[P.l.id+"#"+P.i]={c:null,ok:first,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}T.msg=null;}}
-  else{T.miss=true;T.sel=null;T.msg={ok:0,id,t:`<b>Not this one.</b> ${r.why}`};snd("err");}
+  else{T.miss=true;T.sel=null;T.last=null;T.msg={ok:0,id,t:`<b>Not this one.</b> ${D[k]?D[k].why:r.why}`,old:D[k]&&D[k].old};snd("err");}
   drawPlayer(tfDone(s)?".p-foot .btn":TFKEY?"[data-tfcard]":"#tf-none");}
 // drag: a fixed "ghost" copy follows the pointer (the card itself stays in the pool, dimmed), so nothing in the page moves or overflows.
 // Auto-scroll runs while the pointer is near the top of the lesson or just above the pinned card pool.
 let TFD=null,TFKEY=false; // TFKEY: last action came from the keyboard, so focus moves back to the cards
 document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")TFKEY=true;});document.addEventListener("pointerdown",()=>{TFKEY=false;},true);
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tfcard],[data-tfslot]");if(!t||!P||!P.tf||TFD&&TFD.moved)return;
-  if(t.dataset.tfcard!==undefined){const i=+t.dataset.tfcard;P.tf.sel=P.tf.sel===i?null:i;P.tf.msg=null;drawPlayer(TFKEY?`[data-tfcard="${i}"]`:"#tf-none");return;}
+document.addEventListener("click",e=>{if(!P)return;const sm=e.target.closest&&e.target.closest(".tf-minifold>summary");if(sm){e.preventDefault();P.tfm=!P.tfm;drawPlayer();return;}
+  const t=e.target.closest&&e.target.closest("[data-tfcard],[data-tfslot]");if(!t||!P.tf||TFD&&TFD.moved)return;
+  if(t.dataset.tfcard!==undefined){const k=t.dataset.tfcard;P.tf.sel=P.tf.sel===k?null:k;P.tf.msg=null;P.tf.last=null;drawPlayer(TFKEY?`[data-tfcard="${k}"]`:"#tf-none");return;}
   if(P.tf.sel!=null)tfPlace(t.dataset.tfslot,P.tf.sel);});
 const tfHot=(x,y)=>{const el=document.elementFromPoint(x,y),sl=el&&el.closest&&el.closest("[data-tfslot]");document.querySelectorAll(".tf-s.tf-hot").forEach(s=>s!==sl&&s.classList.remove("tf-hot"));if(sl)sl.classList.add("tf-hot");return sl;};
 function tfScroll(){if(!TFD||!TFD.moved)return;const pb=document.querySelector("#player .p-body"),pool=document.querySelector(".tf-pool");
@@ -191,5 +200,5 @@ document.addEventListener("pointermove",e=>{if(!TFD||e.pointerId!==TFD.id)return
   e.preventDefault();TFD.g.style.transform=`translate(${e.clientX-TFD.ox}px,${e.clientY-TFD.oy}px) rotate(-2deg)`;tfHot(e.clientX,e.clientY);},{passive:false});
 const tfEnd=e=>{if(!TFD||e.pointerId!==TFD.id)return;const d=TFD;cancelAnimationFrame(d.raf);setTimeout(()=>{if(TFD===d)TFD=null;},0);if(!d.moved)return;
   d.g.remove();d.c.classList.remove("lift");const sl=e.type==="pointerup"?tfHot(e.clientX,e.clientY):null;document.querySelectorAll(".tf-s.tf-hot").forEach(s=>s.classList.remove("tf-hot"));
-  if(sl)tfPlace(sl.dataset.tfslot,+d.c.dataset.tfcard);};
+  if(sl)tfPlace(sl.dataset.tfslot,d.c.dataset.tfcard);};
 document.addEventListener("pointerup",tfEnd);document.addEventListener("pointercancel",tfEnd);

@@ -2320,3 +2320,74 @@ button.tf-s.no{animation:dkZNo .35s ease;border-color:var(--bad)}
 /* fade the faces, not the page: opacity on a preserve-3d element flattens it and shows the back mirrored */
 .cbk-wrap.one .cbk-pg.turn>.cbk-f,.cbk-wrap.one .cbk-pg.turn>.cbk-b{animation:cbkOne both;animation-delay:inherit;animation-duration:inherit}
 @keyframes cbkOne{0%,45%{opacity:1}100%{opacity:0}}
+/* treefill v3: question boxes grey until the tree is complete (CPG colours would hint at P1/P2), phone layout one decision per row,
+   flash on a filled box, lit route in the mini tree above the route sort, distractor cards, compare with the CPG page */
+.tf-flow .tf-b{transition:background-color .5s ease,border-color .5s ease}
+.tf-flow:not(.done) .tf-b.red,.tf-flow:not(.done) .tf-b.amber,.tf-flow:not(.done) .tf-b.green{background:var(--c-grey);border-color:#404040;font-weight:600}
+.tf-s.ok.just{animation:tfJust .7s ease}
+@keyframes tfJust{0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(94,221,176,.9)}45%{transform:scale(1.06);box-shadow:0 0 0 8px rgba(94,221,176,.35)}100%{transform:none;box-shadow:0 0 0 0 rgba(94,221,176,0)}}
+.tf-b.hi{box-shadow:0 0 0 3px #12A99A,0 0 16px rgba(18,169,154,.55);z-index:1;animation:tfHi 1s ease 2}
+@keyframes tfHi{50%{box-shadow:0 0 0 5px #12A99A,0 0 22px rgba(18,169,154,.7)}}
+.tf-card.k-x{color:#111;border-color:#404040}
+.tf-pool .tf-msg .oldp{margin:8px 0 0}
+.tf-minifold{margin:4px 0 12px;border-radius:14px;background:var(--sunken)}
+.tf-minifold>summary{cursor:pointer;list-style:none;padding:10px 14px;font-weight:700;display:flex;gap:6px;align-items:center}
+.tf-minifold>summary::-webkit-details-marker{display:none}
+.tf-minifold>summary::after{content:"▾";margin-left:auto;transition:transform .2s}.tf-minifold[open]>summary::after{transform:rotate(180deg)}
+.tf-route{color:#0E7C5E;font-weight:800}
+.tf-mini{padding:0 8px 8px}.tf-mini .tf-flow{padding:10px 6px}
+@media (min-width:601px){.tf-mini .tf-flow .tf-b{font-size:.72rem;min-height:34px}.tf-mini .tf-flow .tf-s{min-height:40px}}
+@media (prefers-reduced-motion:reduce){.tf-s.ok.just,.tf-b.hi{animation:none}}
+.tf-card.k-x{--k:var(--tf-mng)}
+.tf-minifold:not([open]){background:none;text-align:center}.tf-minifold:not([open])>summary{display:inline-flex;padding:8px 14px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font-size:.9rem}.tf-minifold:not([open])>summary::after{margin-left:6px}
+
+/* card drop v3: all zones on one row (up to 3), toned zones with a pile and count, kind label and fact chips, card fits its content on phones,
+   flip to the reason on a wrong drop, recap piles at the end, first-time hint, quieter number, lighter shadows in dark mode */
+.dk-z{--zt:var(--accent);border-color:color-mix(in srgb,var(--zt) 55%,var(--line));background:color-mix(in srgb,var(--zt) 8%,var(--surface));padding-bottom:22px}
+.dk-z.t0{--zt:#2F5BFF}.dk-z.t1{--zt:#7C4DDB}.dk-z.t2{--zt:#0F8C7E}.dk-z.t3{--zt:#C2410C}
+.dk-z.t-p1{--zt:#3B8A2A}.dk-z.t-p2{--zt:#5A6284}.dk-z.t-n{--zt:#8A8F9E}
+.dk-z.hot,.dk-z:hover{background:color-mix(in srgb,var(--zt) 18%,var(--surface))}
+.dk-z>i{color:var(--zt)}
+.dk-pile{bottom:6px;height:10px;gap:0}
+.dk-pile i{width:22px;height:10px;margin-left:-14px;border-radius:3px;background:var(--surface);border:1.5px solid var(--zt);opacity:1;transform:translateY(calc(var(--j) * -2px)) rotate(calc((var(--j) - 1.5) * 4deg))}
+.dk-pile i:first-child{margin-left:0}
+.dk-cnt{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--zt);color:#fff;font-size:.75rem;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.dk-card{align-content:stretch}
+.dk-ff{display:grid;align-content:center;gap:10px;height:100%;justify-items:center;text-align:center}
+.dk-top{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center}
+.dk-kind{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.dk-card .dk-num{position:static;font-size:.75rem;font-weight:700;color:var(--muted)}
+.dk-fbk{display:none}
+.dk-card.flip1{transition:transform .17s ease-in!important;transform:rotateY(90deg)!important}
+.dk-card.isback{background:var(--bad-soft);border-color:var(--bad);animation:dkBack .17s ease-out}
+.dk-card.isback .dk-ff{display:none}
+.dk-card.isback .dk-fbk{display:grid;align-content:center;gap:8px;height:100%;text-align:center}
+.dk-fbk b{color:var(--bad);font-size:1rem}.dk-fbk p{margin:0;font-size:.95rem;line-height:1.4;color:var(--ink)}.dk-fbk small{color:var(--muted);font-size:.75rem}
+@keyframes dkBack{from{transform:rotateY(-90deg)}to{transform:none}}
+.dk-hint{margin:-4px 0 0;font-size:.82rem;color:var(--muted);text-align:center;animation:dkIn .4s ease}
+.dk-sum{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin-top:6px}
+.dk-col{--zt:var(--accent);display:grid;align-content:start;gap:8px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--zt) 7%,var(--surface));border:1.5px solid color-mix(in srgb,var(--zt) 35%,var(--line))}
+.dk-col.t0{--zt:#2F5BFF}.dk-col.t1{--zt:#7C4DDB}.dk-col.t2{--zt:#0F8C7E}.dk-col.t3{--zt:#C2410C}.dk-col.t-p1{--zt:#3B8A2A}.dk-col.t-p2{--zt:#5A6284}.dk-col.t-n{--zt:#8A8F9E}
+.dk-col h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 2px;font-size:.95rem;color:var(--zt)}
+.dk-col h3 span{min-width:24px;height:24px;border-radius:999px;background:var(--zt);color:#fff;font-size:.78rem;display:grid;place-items:center}
+.dk-mini{position:relative;padding:9px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 6px rgba(16,24,64,.06);animation:dkIn .3s ease both}
+.dk-mini:nth-child(3){animation-delay:.05s}.dk-mini:nth-child(4){animation-delay:.1s}.dk-mini:nth-child(5){animation-delay:.15s}.dk-mini:nth-child(n+6){animation-delay:.2s}
+.dk-mini b{display:block;font-size:.88rem;line-height:1.3}.dk-mini small{display:block;margin-top:3px;font-size:.78rem;line-height:1.35;color:var(--muted)}
+.dk-mini.fix::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--sun)}
+@media (max-width:600px){
+ .dk:not(.dk2) .dk-zones{grid-template-columns:repeat(min(var(--n),3),minmax(0,1fr))}
+ .dk-z{min-height:58px;padding:8px 6px 20px}.dk-z b{font-size:.82rem}
+ .dk-card,.dk-back{aspect-ratio:auto;min-height:170px;width:min(82%,300px)}
+ .dk-card{padding:40px 16px 20px}.dk-card p{font-size:1.02rem}
+ .dk{min-height:0;gap:10px}
+ .dk-sum{grid-template-columns:1fr}
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dk-card{box-shadow:0 2px 6px rgba(0,0,0,.3),0 14px 30px rgba(0,0,0,.28)}:root:not([data-theme="light"]) .dk-back{box-shadow:0 10px 24px rgba(0,0,0,.25)}}
+:root[data-theme="dark"] .dk-card{box-shadow:0 2px 6px rgba(0,0,0,.3),0 14px 30px rgba(0,0,0,.28)}:root[data-theme="dark"] .dk-back{box-shadow:0 10px 24px rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:reduce){.dk-card.isback,.dk-mini,.dk-hint{animation:none}}
+@media (max-width:600px){.dk[style*="--n:4"] .dk-zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dk-col h3{font-family:var(--body);font-weight:800}
+/* patient portrait on a card (dkPt) */
+.dk-pt{display:block;width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px var(--surface),0 4px 12px rgba(16,24,64,.14)}
+.dk-pt svg{display:block;width:100%;height:100%}
+@media (max-width:600px){.dk-pt{width:64px;height:64px}}
