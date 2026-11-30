@@ -2166,3 +2166,72 @@ details.vfold[open]>summary{margin-bottom:10px}details.vfold[open]>summary::afte
 .rc-view{display:grid;gap:6px}.rc-view p{margin:0;font-size:.92rem}
 .rc-route{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}.rc-route p{margin:0}
 .rc-clip{width:100%;max-width:calc(46vh * 16 / 9);margin:0 auto}
+
+/* decision tree fill (treefill): flowchart rows with drop boxes, card pool underneath */
+.tf{display:grid;gap:12px;--tf-p1:#D9480F;--tf-p2:#2F6BD8;--tf-race:#8B5CF6;--tf-mng:#5A6284}
+.tf-tree{display:grid;gap:8px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.tf-h{font-weight:800;font-size:.95rem;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--tf-race) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--tf-race) 30%,transparent)}
+.tf-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);align-items:center;gap:8px}
+.tf-h.lvl1,.tf-r.lvl1{margin-left:14px}.tf-r.lvl2{margin-left:34px}
+.tf-r.lvl1,.tf-r.lvl2{position:relative}.tf-r.lvl1::before,.tf-r.lvl2::before{content:"";position:absolute;left:-10px;top:50%;width:7px;border-top:2px solid color-mix(in srgb,var(--tf-race) 45%,transparent)}
+.tf-c{font-size:.9rem;font-weight:700;line-height:1.3}
+.tf-ar{color:var(--tf-race);font-weight:800}
+.tf-s{min-height:46px;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font:inherit;font-size:.85rem;font-weight:700;text-align:center;line-height:1.25}
+button.tf-s{border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);background:var(--sunken);color:var(--muted);cursor:pointer}
+button.tf-s.ready{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+button.tf-s.hot{border-style:solid;border-color:var(--accent);background:var(--accent-soft);transform:scale(1.03)}
+button.tf-s.no{animation:dkZNo .35s ease;border-color:var(--bad)}
+.tf-s.ok{color:#fff;border:0;animation:tfIn .3s ease}
+.tf-s.ok.k-p1,.tf-card.k-p1{--k:var(--tf-p1)}.tf-s.ok.k-p2,.tf-card.k-p2{--k:var(--tf-p2)}.tf-s.ok.k-race,.tf-card.k-race{--k:var(--tf-race)}.tf-s.ok.k-mng,.tf-card.k-mng{--k:var(--tf-mng)}
+.tf-s.ok{background:var(--k)}
+.tf-pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px;border-radius:16px;background:var(--sunken)}
+.tf-card{position:relative;padding:10px 14px;border-radius:12px;border:2px solid var(--k);background:var(--surface);color:var(--k);font:inherit;font-size:.9rem;font-weight:800;cursor:grab;touch-action:none;box-shadow:0 4px 10px rgba(16,24,64,.10);transition:transform .15s}
+.tf-card.sel{background:var(--k);color:#fff;transform:translateY(-2px)}
+.tf-card.drag{z-index:20;cursor:grabbing;transition:none;box-shadow:0 14px 30px rgba(16,24,64,.25)}
+.tf-card:focus-visible,button.tf-s:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tf-msg{margin:0;padding:10px 12px;border-radius:12px;font-size:.92rem}.tf-msg.ok{background:var(--good-soft)}.tf-msg.no{background:var(--bad-soft)}
+.tf-msg.ok b{color:var(--good)}.tf-msg.no b{color:var(--bad)}
+.tf-done{margin-top:12px}
+@keyframes tfIn{from{transform:scale(.9);opacity:.4}to{transform:none;opacity:1}}
+@media (max-width:600px){.tf-tree{padding:10px}.tf-r{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.tf-ar{display:none}.tf-h.lvl1,.tf-r.lvl1{margin-left:8px}.tf-r.lvl2{margin-left:20px}.tf-c{font-size:.84rem}.tf-s{font-size:.8rem}}
+@media (prefers-reduced-motion:reduce){.tf-s.ok,button.tf-s.no{animation:none}}
+.tf-pool{position:sticky;bottom:0;z-index:6;box-shadow:0 -6px 16px rgba(16,24,64,.08)}
+.tf-card i{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--k);color:#fff;font-size:.75rem}.tf-card.sel i{background:#fff;color:var(--k)}
+@media (max-width:600px){.tf-tree{gap:6px}.tf-s{min-height:38px;padding:4px 8px}.tf-h{padding:6px 10px;font-size:.86rem}.tf-pool{gap:6px;padding:8px}.tf-card{padding:7px 10px;font-size:.8rem}.tf-msg{font-size:.85rem;padding:8px 10px}}
+@media (max-width:600px){.tf-pool{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-radius:14px}.tf-card{padding:6px 8px;font-size:.76rem;line-height:1.2;box-shadow:none}.tf-card i{margin-left:4px;font-size:.68rem}.tf-msg{position:sticky;bottom:0}}
+
+/* treefill flowchart (tf-flow): CPG 3.1 p.64 look; 8-column grid, boxes with dark borders, CPG colours */
+.tf-flow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));column-gap:8px;row-gap:0;padding:14px 10px;align-items:stretch;
+ --c-grey:#D9D9D9;--c-green:#00B050;--c-red:#FF0000;--c-amber:#FFC000;--c-p1:#E2F0D9;--c-p1b:#548235;--c-ln:#1a1a1a}
+.tf-b{display:flex;align-items:center;justify-content:center;text-align:center;padding:7px 6px;border-radius:9px;border:2px solid #404040;background:var(--c-grey);color:#111;font-size:.82rem;font-weight:600;line-height:1.25;min-height:40px}
+.tf-b.green{background:var(--c-green);border-color:#2a6a1f;font-weight:800}
+.tf-b.red{background:var(--c-red);border-color:#7a0000;font-weight:800}
+.tf-b.amber{background:var(--c-amber);border-color:#8a6400}
+.tf-b.note{margin-top:14px;justify-content:flex-start;text-align:left;background:var(--surface);color:var(--ink);border-color:var(--ink);font-weight:500;position:relative;padding-left:34px}
+.tf-b.note::before{content:"!";position:absolute;left:8px;top:50%;transform:translateY(-50%);width:18px;height:16px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#E03131;color:#fff;font-size:.65rem;font-weight:900;display:grid;place-items:end center;padding-bottom:1px}
+.tf-flow .tf-s{min-height:56px;font-size:.8rem}
+.tf-flow button.tf-s{border-radius:9px}
+.tf-flow .tf-s.ok{border:2px solid #404040;color:#111;background:var(--c-grey);font-weight:700}
+.tf-flow .tf-s.ok.k-p1{background:var(--c-p1);border-color:var(--c-p1b)}
+.tf-arr{position:relative;height:22px;display:block}
+.tf-arr::before{content:"";position:absolute;left:50%;top:0;bottom:6px;border-left:2px solid var(--ink)}
+.tf-arr::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.tf-arr.r{height:auto;align-self:center;height:14px}
+.tf-arr.r::before{left:0;right:6px;top:50%;bottom:auto;border-left:0;border-top:2px solid var(--ink)}
+.tf-arr.r::after{left:auto;right:0;bottom:auto;top:50%;transform:translateY(-50%);border:5px solid transparent;border-left:7px solid var(--ink);border-right:0}
+.tf-bus{position:relative;height:26px;display:block}
+.tf-bus::before{content:"";position:absolute;left:var(--l);right:var(--r);top:10px;border-top:2px solid var(--ink)}
+.tf-bus::after{content:"";position:absolute;left:50%;top:0;height:10px;border-left:2px solid var(--ink)}
+.tf-bus i{position:absolute;top:10px;bottom:0;border-left:2px solid var(--ink);transform:translateX(-1px)}
+.tf-bus i::after{content:"";position:absolute;bottom:0;left:-6px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.tf-diag{width:100%;height:40px;display:block;overflow:visible}.tf-diag path{fill:none;stroke:var(--ink);stroke-width:2}
+.tf-flow .tf-pool{grid-column:1/-1}
+@media (max-width:600px){.tf-flow{column-gap:4px;padding:10px 4px}.tf-b{font-size:.6rem;padding:4px 3px;border-width:1.5px;border-radius:7px;min-height:34px}
+ .tf-flow .tf-s{min-height:48px;font-size:.6rem}.tf-b.note{font-size:.66rem;padding-left:28px}.tf-arr{height:16px}.tf-bus{height:20px}.tf-bus::before{top:8px}.tf-bus i{top:8px}.tf-bus::after{height:8px}.tf-diag{height:30px}}
+/* cards in the CPG-style tree take the CPG outcome colours: P1 light green, the rest grey */
+.tf:has(.tf-flow){--tf-p1:#3B6E22;--tf-p2:#404040;--tf-race:#404040;--tf-mng:#404040}
+.tf:has(.tf-flow) .tf-card{color:#111;background:#D9D9D9}.tf:has(.tf-flow) .tf-card.k-p1{background:#E2F0D9}
+.tf:has(.tf-flow) .tf-card.sel{outline:3px solid var(--accent);outline-offset:2px;color:#111;transform:translateY(-2px)}
+.tf:has(.tf-flow) .tf-card.sel.k-p1{background:#E2F0D9}.tf:has(.tf-flow) .tf-card.sel:not(.k-p1){background:#D9D9D9}
+.tf:has(.tf-flow) .tf-card i{color:#fff}
+.tf:has(.tf-flow) .tf-card.sel i{background:var(--k);color:#fff}

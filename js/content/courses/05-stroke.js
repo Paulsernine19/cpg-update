@@ -1,12 +1,37 @@
 COURSES.push(
  { id:"stroke", title:"Stroke", category:"Module 4", hue:"--c-stroke", icon:"stroke", minutes:25, requires:["intro"],
-   desc:"The changed time window, destination and priority tree, RACE and prenotification.",
+   desc:"The changed time window, the destination and priority tree, and RACE.",
    coverage:"CPG 3.1",
    units:[
     {title:"Destination", lessons:[
      {id:"st-3", title:"Route Decisions", steps:[
-      {type:"read", title:"The updated decision tree", scope:"AP", visual:"tree",
-       src:"CPG 3.1 p.64"},
+      {type:"treefill", label:"Rebuild the decision tree", title:"Stroke transport destination decision tree", scope:"AP", body:"Drag each decision card into its box, or tap a card and then a box.",
+       cards:{p1:"P1 to HGH ED",p2:"P2 to nearest appropriate ED",race:"Perform RACE",mng:"Manage according to the clinical condition"},
+       rows:[{h:"Suspected stroke: perform BEFAST"},
+        {id:"neg",c:"BEFAST negative",a:"mng",why:"A BEFAST-negative patient isn't on the stroke pathway: manage according to the clinical condition."},
+        {h:"BEFAST positive: when was the patient last known well?",lvl:1},
+        {id:"early",c:"8 hours or less",a:"p1",lvl:1,why:"Within 8 hours RACE isn't needed: update CC:E, prenotify and transport P1 to HGH ED."},
+        {id:"wake",c:"Wake-up or unknown onset",a:"p1",lvl:1,why:"Wake-up or unknown onset is treated as an acute stroke: P1 to HGH ED."},
+        {id:"mid",c:"More than 8 and less than 24 hours",a:"race",lvl:1,why:"This is the only window where RACE is used: perform RACE first."},
+        {id:"hi",c:"RACE 5 or more",a:"p1",lvl:2,why:"RACE ≥5 suggests a large vessel occlusion: P1 to HGH ED."},
+        {id:"lo",c:"RACE under 5",a:"p2",lvl:2,why:"RACE <5: P2 to the nearest appropriate ED."},
+        {id:"late",c:"24 hours or more",a:"p2",lvl:1,why:"24 hours or more: P2 to the nearest appropriate ED. RACE isn't used."}],
+       // same layout and colours as the CPG 3.1 p.64 decision tree; the outcome boxes are the drop boxes
+       layout:[{t:"Suspected stroke",g:"1/4/2/6"},{arr:"d",g:"2/4/3/6"},
+        {t:"Perform BEFAST",g:"3/4/4/6"},{arr:"r",g:"3/6/4/7"},{t:"BEFAST negative",k:"green",g:"3/7/4/9"},
+        {arr:"d",g:"4/4/5/6"},{arr:"d",g:"4/7/5/9"},
+        {t:"BEFAST positive",k:"red",g:"5/4/6/6"},{slot:"neg",g:"5/7/6/9"},
+        {arr:"d",g:"6/4/7/6"},{t:"Determine symptom onset / last known well",g:"7/4/8/6"},
+        {bus:[12.5,37.5,62.5,87.5],g:"8/1/9/9"},
+        {t:"Wake-up stroke or unknown onset",k:"amber",g:"9/1/10/3"},{t:"Onset / last known well <b>≤8 hrs</b>",k:"red",g:"9/3/10/5"},{t:"Onset / last known well <b>&gt;8 hrs &amp; &lt;24 hrs</b>",k:"amber",g:"9/5/10/7"},{t:"Onset / last known well <b>≥24 hrs</b>",k:"amber",g:"9/7/10/9"},
+        {arr:"d",g:"10/1/11/3"},{arr:"d",g:"10/3/11/5"},{arr:"d",g:"10/5/11/7"},{arr:"d",g:"10/7/11/9"},
+        {slot:"wake",g:"11/1/12/3"},{slot:"early",g:"11/3/12/5"},{slot:"mid",g:"11/5/12/7"},{slot:"late",g:"11/7/12/9"},
+        {diag:1,g:"12/4/13/8"},
+        {t:"RACE ≥ 5",k:"red",g:"13/4/14/6"},{t:"RACE &lt; 5",k:"amber",g:"13/6/14/8"},
+        {arr:"d",g:"14/4/15/6"},{arr:"d",g:"14/6/15/8"},
+        {slot:"hi",g:"15/4/16/6"},{slot:"lo",g:"15/6/16/8"},
+        {t:"Wake-up or unknown-onset stroke should be treated as an acute stroke and transported P1 to HGH ED. RACE positive is defined as a RACE score of ≥5.",k:"note",g:"16/1/17/9"}],
+       explain:"≤8 hours, or wake-up / unknown onset: P1 to HGH ED with prenotification via CC:E. More than 8 and less than 24 hours: perform RACE (≥5 P1 to HGH ED, <5 P2 to the nearest appropriate ED). 24 hours or more: P2 to the nearest appropriate ED. BEFAST negative: manage according to the clinical condition. The 15-hour cut-off is gone.", src:"CPG 3.1 p.64"},
       {type:"scrub", scrub:"stroke", label:"Explore", scope:"AP"},
       {type:"sort", drop:true, label:"Route each patient", scope:"AP", prompt:"Where does each patient go?", bins:["P1 to HGH ED","P2 to nearest ED","Treat per condition"],
        cards:[{t:"BEFAST positive, last known well 7 hours ago",b:0,why:"≤8 hours: P1 to HGH ED with prenotification via CC:E."},
@@ -36,25 +61,7 @@ COURSES.push(
       // PLACEHOLDER scores: replace with the instructor's label for each clip of patient B
       {type:"raceclip", mode:"solo", label:"Practice · Patient B", title:"Score RACE on your own", scope:"AP", patient:"B", side:"left", placeholder:true, route:{lkw:"14 hours ago"},
        case:"Suspected stroke with left-sided weakness, BEFAST positive. Watch each clip and score the response.", score:{face:2,arm:1,leg:0,gaze:0,cort:1},
-       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 pp.63–64"},
-      {type:"spot", note:true, label:"Prenotification", scope:"AP", prompt:"You update CC:E for a stroke patient going P1 to HGH ED. Which items go in the stroke prenotification?", tiles:[], src:"CPG 3.1 p.62"}
-     ]}
-    ]},
-    {title:"Handover and care", lessons:[
-     {id:"st-4", title:"Prenotification & Care", steps:[
-      {type:"choice", label:"Prenotification", scope:"AP", prompt:"You update CC:E and prenotify HGH: \"Male, 67. Last seen well at 07:30. BEFAST positive: right facial droop and right arm weakness. RACE 6. BP 182/96. ETA 15 minutes.\" What's missing?",
-       options:["RBS and anticoagulant status","Home address and next of kin","Past surgical history and occupation"], answer:0,
-       fb:[null,"These aren't on the stroke prenotification list. The handover is missing the RBS and anticoagulant status.","These aren't on the stroke prenotification list. The handover is missing the RBS and anticoagulant status."],
-       explain:"Stroke prenotification: age, time last seen well or symptom onset, BEFAST findings, RACE score if applicable, RBS, blood pressure, anticoagulant status (which drug, if known) and ETA.", src:"CPG 3.1 p.62"},
-      {type:"sort", drop:true, label:"Management", scope:"AP", prompt:"Stroke is time critical: manage symptomatically and transport rapidly. Do or don't?", bins:["Do","Don't"],
-       cards:[{t:"Lateral or semi-Fowler's position if consciousness is reduced",b:0,why:"Position the patient with a reduced level of consciousness laterally or semi-Fowler's."},
-        {t:"Check the RBS to rule out a mimic",b:0,why:"Rule out mimics such as hypo- or hyperglycaemia, seizures and hypoxia."},
-        {t:"Paracetamol for a headache, if required",b:0,why:"Paracetamol and an antiemetic if required."},
-        {t:"High-flow oxygen with SpO₂ 97% on room air",b:1,why:"Oxygen only as required."},
-        {t:"Penthrox for pain",b:1,why:"Penthrox has been removed from stroke management."},
-        {t:"GTN to bring down a BP of 210/110",b:1,why:"Don't try to reduce the BP with nitrates."},
-        {t:"Wait on scene for a CCP; airway and circulation are stable",b:1,why:"APs don't need a CCP without airway or haemodynamic compromise. Don't wait on scene; meet a CCP en route if one is needed."}],
-       explain:"Position appropriately, rule out mimics, oxygen only as required, paracetamol and an antiemetic if required. No Penthrox, no nitrates for high BP, and don't delay transport waiting for a CCP.", src:"CPG 3.1 pp.62–65"}
+       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 pp.63–64"}
      ]}
     ]},
     {title:"Module check", lessons:[{id:"st-x", title:"Stroke Check", mode:"exit", bank:"stroke"}]}

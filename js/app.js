@@ -351,7 +351,7 @@ function openLesson(lid,opts={}){
   benchResume(f);resetStep();
   document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();
 }
-function resetStep(){P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
+function resetStep(){P.tf=null;P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
 let simOpen=false;
 function openSim(){
   const w=document.getElementById("simwrap");simOpen=true;w.hidden=false;
@@ -433,6 +433,7 @@ function stepBody(s){
     <div class="sc-out" id="scOut">${D.view(v,C,P.scRes)}</div>${D.confirm&&!P.goalMet?`<button class="btn sc-confirm" data-scconfirm="1">Confirm</button>`:""}</div>${srcLine({src:D.src})}`;}
   if(s.type==="racebench") return raceBody(s);
   if(s.type==="raceclip") return rcBody(s);
+  if(s.type==="treefill") return tfBody(s);
   if(s.type==="chartpick") return chartpickBody(s);
   if(s.type==="chain") return chainBody(s);
   if(s.type==="walk"){const cur=P.cur||s.start,n=s.nodes[cur],yn=walkYN(n),ord=n.opts?(yn||P.wOrd[cur]||(P.wOrd[cur]=shuffle(n.opts.map((_,i)=>i)))):[];
@@ -645,6 +646,7 @@ function footHTML(s){
   if(s.type==="watch") return `<button class="btn wide" data-act="next" ${!s.src||P.watchDone?"":"disabled"}>Continue</button>`;
   if(s.type==="sim"){const ok=(S.sim&&S.sim.done)||P.simManual;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Finish independent mode to continue"}</button>`;}
   if(s.type==="scrub"){const D=SCRUB[s.scrub],ok=!D.goal||P.goalMet;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Complete the task to continue"}</button>`;}
+  if(s.type==="treefill") return tfDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>Place every decision to continue</button>`;
   if(s.type==="raceclip") return rcDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>${P.rc&&P.rc.i>=RC_ITEMS.length?"Choose the destination to continue":"Score every item to continue"}</button>`;
   if(s.type==="walk") return s.nodes[P.cur||s.start].end?(walkNeedsRerun(s)?`<button class="btn wide" data-walkrerun="1">Run it again</button>`:`<button class="btn wide" data-act="next">Continue</button>`):`<button class="btn wide" disabled>Work through the algorithm to continue</button>`;
   if(P.status==="idle"&&P.mode==="diag") return "";
