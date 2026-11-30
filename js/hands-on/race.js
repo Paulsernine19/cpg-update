@@ -153,7 +153,7 @@ function tfBody(s){const slots=s.rows.filter(r=>r.id);
   const msg=T.msg?`<p class="tf-msg ${T.msg.ok?"ok":"no"}" role="status">${T.msg.t}</p>`:"";
   return `${badges(s)}<span class="label">${s.label}</span><h2>${s.title}</h2>${s.body?`<p>${s.body}</p>`:""}
    <div class="tf"><div class="tf-tree${s.layout?" tf-flow":""}">${s.layout?tfFlow(s,T):s.rows.map(row).join("")}</div>
-   ${done?"":`<div class="tf-pool" role="group" aria-label="Decision cards">${pool.map(c=>`<button class="tf-card k-${c.k}${T.sel===c.i?" sel":""}" data-tfcard="${c.i}" aria-pressed="${T.sel===c.i}" aria-label="${s.cards[c.k]}, ${c.n} left">${s.cards[c.k]}${c.n>1?`<i aria-hidden="true">×${c.n}</i>`:""}</button>`).join("")}</div>`}${msg}</div>
+   ${done?"":`<div class="tf-pool" role="group" aria-label="Decision cards">${msg}${pool.map(c=>`<button class="tf-card k-${c.k}${T.sel===c.i?" sel":""}" data-tfcard="${c.i}" aria-pressed="${T.sel===c.i}" aria-label="${s.cards[c.k]}, ${c.n} left">${s.cards[c.k]}${c.n>1?`<i aria-hidden="true">×${c.n}</i>`:""}</button>`).join("")}</div>`}</div>
    ${done?`<div class="fb tf-done"><h3>${T.miss?"Tree complete":"Correct"}</h3><p>${s.explain}</p></div>`:""}${srcLine(s)}`;}
 // flowchart layout (step.layout): items placed on an 8-column grid, g = grid-area "row-start / col-start / row-end / col-end"; box {t, k: grey|green|red|amber|note},
 // slot {slot:id}, arrow {arr:"d"|"r"}, bus {bus:[centres in %]} (one bar feeding several boxes), diag {diag:1} (one box splitting into two)
@@ -169,18 +169,27 @@ function tfPlace(id,ci){const s=P.steps[P.i],T=P.tf,r=s.rows.find(x=>x.id===id),
   if(c.k===r.a){c.used=true;T.put[id]=true;T.sel=null;T.msg={ok:1,id,t:`<b>Correct.</b> ${r.c.replace(/<[^>]+>/g,"")}: ${s.cards[r.a]}.`};snd("ok");
     if(tfDone(s)){const first=!T.miss;P.asked++;if(first)P.right++;if(P.mode!=="diag"&&P.l){S.conf[P.l.id+"#"+P.i]={c:null,ok:first,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}T.msg=null;}}
   else{T.miss=true;T.sel=null;T.msg={ok:0,id,t:`<b>Not this one.</b> ${r.why}`};snd("err");}
-  drawPlayer(tfDone(s)?".p-foot .btn":"[data-tfcard]");}
-let TFD=null;
+  drawPlayer(tfDone(s)?".p-foot .btn":TFKEY?"[data-tfcard]":"#tf-none");}
+// drag: a fixed "ghost" copy follows the pointer (the card itself stays in the pool, dimmed), so nothing in the page moves or overflows.
+// Auto-scroll runs while the pointer is near the top of the lesson or just above the pinned card pool.
+let TFD=null,TFKEY=false; // TFKEY: last action came from the keyboard, so focus moves back to the cards
+document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")TFKEY=true;});document.addEventListener("pointerdown",()=>{TFKEY=false;},true);
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tfcard],[data-tfslot]");if(!t||!P||!P.tf||TFD&&TFD.moved)return;
-  if(t.dataset.tfcard!==undefined){const i=+t.dataset.tfcard;P.tf.sel=P.tf.sel===i?null:i;P.tf.msg=null;drawPlayer(`[data-tfcard="${i}"]`);return;}
+  if(t.dataset.tfcard!==undefined){const i=+t.dataset.tfcard;P.tf.sel=P.tf.sel===i?null:i;P.tf.msg=null;drawPlayer(TFKEY?`[data-tfcard="${i}"]`:"#tf-none");return;}
   if(P.tf.sel!=null)tfPlace(t.dataset.tfslot,P.tf.sel);});
-document.addEventListener("pointerdown",e=>{const c=e.target.closest&&e.target.closest("[data-tfcard]");if(!c||!P||!P.tf)return;TFD={c,x:e.clientX,y:e.clientY,moved:false};});
-document.addEventListener("pointermove",e=>{if(!TFD)return;const dx=e.clientX-TFD.x,dy=e.clientY-TFD.y;if(!TFD.moved&&Math.hypot(dx,dy)<8)return;
-  if(!TFD.moved){TFD.moved=true;TFD.c.classList.add("drag");try{TFD.c.setPointerCapture(e.pointerId);}catch(_){}}
-  TFD.c.style.transform=`translate(${dx}px,${dy}px)`;TFD.c.style.pointerEvents="none";
-  {const pb=document.querySelector("#player .p-body");if(pb){const r=pb.getBoundingClientRect(),edge=e.clientY<r.top+70?-1:e.clientY>r.bottom-70?1:0;if(edge){const before=pb.scrollTop;pb.scrollTop+=edge*14;TFD.y-=pb.scrollTop-before;}}}
-  const el=document.elementFromPoint(e.clientX,e.clientY),sl=el&&el.closest&&el.closest("[data-tfslot]");document.querySelectorAll(".tf-s.hot").forEach(x=>x!==sl&&x.classList.remove("hot"));if(sl)sl.classList.add("hot");});
-const tfEnd=e=>{if(!TFD)return;const d=TFD;setTimeout(()=>{TFD=null;},0);if(!d.moved)return;
-  const el=document.elementFromPoint(e.clientX,e.clientY),sl=el&&el.closest&&el.closest("[data-tfslot]");d.c.style.transform="";d.c.style.pointerEvents="";d.c.classList.remove("drag");
+const tfHot=(x,y)=>{const el=document.elementFromPoint(x,y),sl=el&&el.closest&&el.closest("[data-tfslot]");document.querySelectorAll(".tf-s.tf-hot").forEach(s=>s!==sl&&s.classList.remove("tf-hot"));if(sl)sl.classList.add("tf-hot");return sl;};
+function tfScroll(){if(!TFD||!TFD.moved)return;const pb=document.querySelector("#player .p-body"),pool=document.querySelector(".tf-pool");
+  if(pb){const r=pb.getBoundingClientRect(),low=pool?Math.min(r.bottom,pool.getBoundingClientRect().top):r.bottom,y=TFD.cy;
+    const v=y<r.top+60?-Math.ceil((r.top+60-y)/6):(TFD.armed&&y>low-50&&y<low+8)?Math.ceil((y-(low-50))/6):0;if(y<low-70)TFD.armed=true;if(v){pb.scrollTop+=v;tfHot(TFD.cx,TFD.cy);}}
+  TFD.raf=requestAnimationFrame(tfScroll);}
+document.addEventListener("pointerdown",e=>{const c=e.target.closest&&e.target.closest("[data-tfcard]");if(!c||!P||!P.tf||e.button>0)return;
+  e.preventDefault();const r=c.getBoundingClientRect();TFD={c,x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,moved:false,id:e.pointerId};});
+document.addEventListener("pointermove",e=>{if(!TFD||e.pointerId!==TFD.id)return;TFD.cx=e.clientX;TFD.cy=e.clientY;
+  if(!TFD.moved){if(Math.hypot(e.clientX-TFD.x,e.clientY-TFD.y)<8)return;TFD.moved=true;
+    const g=TFD.c.cloneNode(true);g.className+=" tf-ghost";g.removeAttribute("data-tfcard");g.setAttribute("aria-hidden","true");const cs=getComputedStyle(TFD.c);Object.assign(g.style,{width:TFD.w+"px",background:cs.backgroundColor,color:cs.color,border:`${cs.borderTopWidth} solid ${cs.borderTopColor}`,font:cs.font,padding:cs.padding,borderRadius:cs.borderRadius});document.body.appendChild(g);TFD.g=g;
+    TFD.c.classList.add("lift");TFD.raf=requestAnimationFrame(tfScroll);}
+  e.preventDefault();TFD.g.style.transform=`translate(${e.clientX-TFD.ox}px,${e.clientY-TFD.oy}px) rotate(-2deg)`;tfHot(e.clientX,e.clientY);},{passive:false});
+const tfEnd=e=>{if(!TFD||e.pointerId!==TFD.id)return;const d=TFD;cancelAnimationFrame(d.raf);setTimeout(()=>{if(TFD===d)TFD=null;},0);if(!d.moved)return;
+  d.g.remove();d.c.classList.remove("lift");const sl=e.type==="pointerup"?tfHot(e.clientX,e.clientY):null;document.querySelectorAll(".tf-s.tf-hot").forEach(s=>s.classList.remove("tf-hot"));
   if(sl)tfPlace(sl.dataset.tfslot,+d.c.dataset.tfcard);};
 document.addEventListener("pointerup",tfEnd);document.addEventListener("pointercancel",tfEnd);

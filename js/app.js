@@ -351,7 +351,7 @@ function openLesson(lid,opts={}){
   benchResume(f);resetStep();
   document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();
 }
-function resetStep(){P.tf=null;P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
+function resetStep(){P.ob=0;P.obDir=0;P.tf=null;P.rc=null;P.dq=null;P.dlast=null;P.dropMiss=false;P.dst=null;P.usI=0;P.usSeen=[0];P.watchDone=false;P.vfold=undefined;P.pinOpen=false;P.spBig=false;P.sx=null;P.chartOpen=false;P.sel=null;P.val="";P.multi=[];P.sort={};P.match={};P.matchSel=null;P.matchOrd=null;P.sortOrd=null;P.ord=[];P.ordMix=null;P.status="idle";P.firstTry=true;P.conf=null;P.tries=0;P.cur=null;P.trail=[];P.why=null;P.whyIdx=null;P.walkMiss=false;P.wOrd={};P.wMiss=[];P.wRun=1;P.sv=null;P.scC=null;P.goalMet=false;P.rb=null;P.rbPick={};P.ci=0;P.chainMiss=false;P.scRes=null;P.scMiss=false;}
 let simOpen=false;
 function openSim(){
   const w=document.getElementById("simwrap");simOpen=true;w.hidden=false;
@@ -434,6 +434,7 @@ function stepBody(s){
   if(s.type==="racebench") return raceBody(s);
   if(s.type==="raceclip") return rcBody(s);
   if(s.type==="treefill") return tfBody(s);
+  if(s.type==="onboard") return obBody(s);
   if(s.type==="chartpick") return chartpickBody(s);
   if(s.type==="chain") return chainBody(s);
   if(s.type==="walk"){const cur=P.cur||s.start,n=s.nodes[cur],yn=walkYN(n),ord=n.opts?(yn||P.wOrd[cur]||(P.wOrd[cur]=shuffle(n.opts.map((_,i)=>i)))):[];
@@ -646,6 +647,7 @@ function footHTML(s){
   if(s.type==="watch") return `<button class="btn wide" data-act="next" ${!s.src||P.watchDone?"":"disabled"}>Continue</button>`;
   if(s.type==="sim"){const ok=(S.sim&&S.sim.done)||P.simManual;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Finish independent mode to continue"}</button>`;}
   if(s.type==="scrub"){const D=SCRUB[s.scrub],ok=!D.goal||P.goalMet;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Complete the task to continue"}</button>`;}
+  if(s.type==="onboard"){const last=(P.ob||0)>=s.slides.length-1;return `<button class="btn wide ob-btn" ${last?'data-act="next"':"data-obnext=\"1\""}>${last?"Start the app tour":"Continue"}</button>`;}
   if(s.type==="treefill") return tfDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>Place every decision to continue</button>`;
   if(s.type==="raceclip") return rcDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>${P.rc&&P.rc.i>=RC_ITEMS.length?"Choose the destination to continue":"Score every item to continue"}</button>`;
   if(s.type==="walk") return s.nodes[P.cur||s.start].end?(walkNeedsRerun(s)?`<button class="btn wide" data-walkrerun="1">Run it again</button>`:`<button class="btn wide" data-act="next">Continue</button>`):`<button class="btn wide" disabled>Work through the algorithm to continue</button>`;
@@ -733,13 +735,28 @@ function casePin(el){if(casePinIO){casePinIO.disconnect();casePinIO=null}
   pin.addEventListener("click",()=>{P.pinOpen=!P.pinOpen;pin.classList.toggle("open",P.pinOpen);pin.querySelector(".cp-more").textContent=P.pinOpen?"Less":"Full case";});
   casePinIO=new IntersectionObserver(([e])=>pin.classList.toggle("on",!e.isIntersecting&&e.boundingClientRect.top<e.rootBounds.top+1),{root:pb,threshold:0});casePinIO.observe(src);}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".sp-zoom");if(!b)return;e.preventDefault();P.spBig=!P.spBig;const f=b.closest(".scenepic");f.classList.toggle("big",P.spBig);b.setAttribute("aria-label",P.spBig?"Make the picture smaller":"Enlarge the picture");});
+// onboarding step (type "onboard"): full-screen dark slides, one idea each (s.slides: {img|art, kicker, title, text, chips}).
+// Dots, a Continue pill, swipe or arrow keys; the last slide's Continue moves to the next step. OB_ART (svg) lives with the content.
+function obBody(s){const i=P.ob||0,sl=s.slides[i],dir=P.obDir||0;
+  const art=sl.img?`<div class="ob-photo"><img src="${sl.img}" alt="${sl.alt||""}"></div>`:`<div class="ob-art" aria-hidden="true">${OB_ART[sl.art]||""}</div>`;
+  return `<div class="ob${sl.img?" has-photo":""}" role="group" aria-roledescription="slide" aria-label="${i+1} of ${s.slides.length}: ${sl.title.replace(/<[^>]+>/g,"")}">
+   ${art}<div class="ob-txt ${dir>0?"in-r":dir<0?"in-l":"in"}">${sl.logo?`<img class="ob-logo" src="${sl.logo}" alt="Hamad Medical Corporation Ambulance Service">`:""}${sl.kicker?`<span class="ob-k">${sl.kicker}</span>`:""}<h2>${sl.title}</h2><p>${sl.text}</p>${sl.chips?`<div class="ob-chips">${sl.chips.map(c=>`<span>${c}</span>`).join("")}</div>`:""}</div>
+   <div class="ob-dots" role="tablist" aria-label="Slides">${s.slides.map((_,j)=>`<button role="tab" aria-selected="${j===i}" aria-label="Slide ${j+1}" class="${j===i?"on":""}" data-obgo="${j}"></button>`).join("")}</div></div>`;}
+function obGo(j){const s=P.steps[P.i];j=Math.max(0,Math.min(s.slides.length-1,j));if(j===(P.ob||0))return;P.obDir=j>(P.ob||0)?1:-1;P.ob=j;drawPlayer(".p-foot .btn");}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-obgo],[data-obnext]");if(!t||!P||!P.steps)return;
+  if(t.dataset.obgo!==undefined)return obGo(+t.dataset.obgo);obGo((P.ob||0)+1);});
+let OBX=null;
+document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest(".ob")&&!e.target.closest("button"))OBX={x:e.clientX,y:e.clientY};});
+document.addEventListener("pointerup",e=>{if(!OBX)return;const dx=e.clientX-OBX.x,dy=e.clientY-OBX.y;OBX=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)obGo((P.ob||0)+(dx<0?1:-1));});
+document.addEventListener("keydown",e=>{if(!P||!P.steps||P.status==="complete")return;const s=P.steps[P.i];if(!s||s.type!=="onboard"||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight"){e.preventDefault();obGo((P.ob||0)+1);}else if(e.key==="ArrowLeft"){e.preventDefault();obGo((P.ob||0)-1);}});
 function drawPlayer(keepFocus){
   const el=document.getElementById("player");
   // keep the scroll position when the same step is redrawn (a tap on the tray, a card opening), so the screen does not jump
   const pk=P&&P.l?P.l.id+"#"+P.i+"#"+P.status:null,ob=el.querySelector(".p-body"),keepY=ob&&pk&&el.dataset.pk===pk?ob.scrollTop:0;el.dataset.pk=pk||"";
   if(P.mode==="deck"){el.innerHTML=deckHTML();const f=el.querySelector(keepFocus||".p-foot .btn");if(f)f.focus();return;}
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="tour"){finishLesson();closeLesson();go("home");tourStart();return;}
-  el.classList.toggle("scene",!!(P.l&&P.l.scene));el.classList.remove("prepbench");
+  el.classList.toggle("scene",!!(P.l&&P.l.scene));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench");
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
     const bench=benchOn();el.classList.toggle("prepbench",bench);
