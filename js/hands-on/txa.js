@@ -85,7 +85,8 @@ function txSound(k){
     if(k==="alert"){txTone(880,.12,"square",.06);txTone(880,.12,"square",.06,.18)}
     if(k==="bin")txNoise(.12,1800,.35);
     if(k==="page"){const r=.88+Math.random()*.24;txFlip(.2+Math.random()*.08,.5,1700*r,4200*r)}
-    if(k==="cover"){txFlip(.55,.6,450,1300);txTone(80,.3,"sine",.14,.5)}
+    if(k==="pagesoft"){const r=.9+Math.random()*.2;txFlip(.17+Math.random()*.05,.28,1900*r,4400*r)}
+    if(k==="cover"){txFlip(.45,.35,380,1100);txTone(58,.32,"sine",.26,.32);txTone(96,.12,"sine",.12,.32)}
   }catch(e){}
 }
 let txVoice=null;

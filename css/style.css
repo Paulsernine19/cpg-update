@@ -2244,11 +2244,11 @@ button.tf-s.no{animation:dkZNo .35s ease;border-color:var(--bad)}
 
 /* Welcome onboarding (onboard step): dark full-screen slides, art or photo on top, short text, dots, white Continue pill */
 .player.ob-on{background:radial-gradient(120% 70% at 50% 18%,#1d2340 0%,#0c1020 62%,#090c18 100%);color:#eef1fb}
-.player.ob-on .p-top .x{color:#cfd5ea}.player.ob-on .p-top .bar{background:rgba(255,255,255,.12)}.player.ob-on .p-top .bar i{background:#FF9A4D}.player.ob-on .p-top .count{color:#9aa3c4}
+.player.ob-on .p-top .x{color:#cfd5ea}.player.ob-on .p-top .bar{background:rgba(255,255,255,.12)}.player.ob-on .p-top .bar i{background:#5EDDB0}.player.ob-on .p-top .count{color:#9aa3c4}
 .player.ob-on .p-body{background:transparent}
 .player.ob-on .p-foot{background:transparent;border-top:0}
 .player.ob-on .ob-btn{background:#f4f5fa;color:#10142a;border:0;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-weight:800}
-.player.ob-on .ob-btn:hover{background:#fff}.player.ob-on .ob-btn:focus-visible{outline:3px solid #FF9A4D;outline-offset:3px}
+.player.ob-on .ob-btn:hover{background:#fff}.player.ob-on .ob-btn:focus-visible{outline:3px solid #5EDDB0;outline-offset:3px}
 .ob{min-height:calc(100dvh - 200px);display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:end;gap:18px;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .ob-art{align-self:center;width:min(100%,340px);animation:obArt .5s cubic-bezier(.2,.8,.2,1)}
 .ob-art svg{width:100%;height:auto;display:block;max-height:42dvh}
@@ -2259,15 +2259,15 @@ button.tf-s.no{animation:dkZNo .35s ease;border-color:var(--bad)}
 .ob-txt{display:grid;justify-items:center;gap:8px;max-width:34ch}
 .ob-txt.in{animation:obIn .45s ease}.ob-txt.in-r{animation:obInR .4s cubic-bezier(.2,.8,.2,1)}.ob-txt.in-l{animation:obInL .4s cubic-bezier(.2,.8,.2,1)}
 .ob-logo{height:34px;width:auto;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.94);margin-bottom:6px}
-.ob-k{font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#FF9A4D}
+.ob-k{font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#5EDDB0}
 .ob h2{font-size:2.1rem;color:#f6f7fc;letter-spacing:-.02em}
 .ob p{margin:0;color:#aeb5d0;font-size:1rem;line-height:1.5}.ob p b{color:#eef1fb}
 .ob-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
 .ob-chips span{font-size:.78rem;font-weight:700;color:#dfe3f3;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
 .ob-dots{display:flex;gap:6px;align-items:center;padding:6px}
 .ob-dots button{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.25);cursor:pointer;transition:width .25s,background .25s}
-.ob-dots button.on{width:22px;background:#FF9A4D}
-.ob-dots button:focus-visible{outline:2px solid #FF9A4D;outline-offset:3px}
+.ob-dots button.on{width:22px;background:#5EDDB0}
+.ob-dots button:focus-visible{outline:2px solid #5EDDB0;outline-offset:3px}
 @keyframes obArt{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 @keyframes obIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes obInR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
@@ -2275,3 +2275,48 @@ button.tf-s.no{animation:dkZNo .35s ease;border-color:var(--bad)}
 @media (min-width:601px){.ob-photo{width:100%;margin:0;border-radius:24px}.ob{min-height:calc(100dvh - 220px)}}
 @media (max-width:600px){.ob h2{font-size:1.8rem}.ob p{font-size:.95rem}}
 @media (prefers-reduced-motion:reduce){.ob-art,.ob-photo,.ob-txt.in,.ob-txt.in-r,.ob-txt.in-l{animation:none}.ob-dots button{transition:none}}
+/* onboarding v2: no lesson bar (dots show the position), Skip, logo on the photo, module row, sentence objectives, text sits near the button */
+.player.ob-on .p-top .bar,.player.ob-on .p-top .count{visibility:hidden}
+.player.ob-on .p-body{padding-bottom:4px}
+.ob-skip{position:fixed;z-index:30;top:calc(16px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#dfe3f3;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ob-skip:hover{background:rgba(255,255,255,.16)}.ob-skip:focus-visible{outline:3px solid #5EDDB0;outline-offset:2px}
+@media (min-width:900px){.ob-skip{right:calc(50% - 330px)}}
+.ob{min-height:calc(100dvh - 150px);align-content:end;gap:14px}
+.ob-photo::after{background:linear-gradient(to bottom,rgba(9,12,24,.15) 0%,rgba(9,12,24,0) 22%,rgba(9,12,24,0) 62%,rgba(12,16,32,.85) 90%,#0c1020 100%)}
+.ob.has-photo .ob-txt{margin-top:-28px}
+.ob-photo .ob-logo{position:absolute;z-index:1;left:50%;top:14px;transform:translateX(-50%);height:30px;margin:0;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ob-sent{font-size:1.55rem;line-height:1.3;font-weight:500;letter-spacing:-.01em}
+.ob-sent em{font-style:normal;font-weight:800;color:#5EDDB0}
+.ob-mods{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
+.ob-mods li{display:grid;justify-items:center;gap:4px;width:62px}
+.ob-mods img{width:42px;height:42px;border-radius:12px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.ob-mods span{font-size:.7rem;font-weight:700;line-height:1.2;color:#cfd5ea}
+.ob-time{font-size:.8rem!important;color:#8f97b6!important;margin-top:4px!important}
+@media (max-width:600px){.ob h2.ob-sent{font-size:1.32rem}.ob-photo{min-height:38dvh}.ob-mods li{width:56px}.ob-mods img{width:38px;height:38px}}
+@media (max-height:700px){.ob-art svg{max-height:32dvh}.ob-photo{min-height:30dvh}.ob h2{font-size:1.5rem}.ob h2.ob-sent{font-size:1.15rem}.ob-mods img{width:32px;height:32px}.ob-mods li{width:50px}}
+.ob-photo img.ob-logo{inset:auto;top:14px;left:50%;width:auto;height:30px;object-fit:contain}
+.ob-mods{justify-self:stretch;width:100%}
+.ob{min-height:calc(100dvh - 178px)}
+@media (max-height:700px){.ob{min-height:calc(100dvh - 170px)}}
+.ob ul.ob-mods{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 10px;padding:0;margin:6px 0 0}.ob ul.ob-mods li{margin:0;padding:0}.ob ul.ob-mods li::before,.ob ul.ob-mods li::marker{content:none}
+@media (max-height:700px){.ob ul.ob-mods{gap:6px 6px}.ob-mods li{width:50px}.ob-photo{min-height:24dvh}.ob h2{font-size:1.35rem}.ob p{font-size:.88rem}.ob{gap:10px}.ob-time{margin-top:0!important}}
+
+/* CPG book v2: real cover under the fading start screen, highlighter on a changed line, single page on phones, navy dusk before the zoom */
+.gate.cbk-gclone{animation:cbkCv .35s ease forwards}
+@keyframes cbkCv{to{opacity:0;visibility:hidden}}
+.cbk-pg>.cbk-f>img{position:absolute;inset:0}
+.cbk-hl{position:absolute;z-index:3;pointer-events:none;border-radius:3px;background:rgba(70,214,160,.34);box-shadow:0 0 0 1px rgba(14,124,94,.25);backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-origin:0 50%;transform:scaleX(0);animation:cbkHl .25s cubic-bezier(.3,.7,.3,1) forwards}
+.cbk-hl b{position:absolute;right:-4px;bottom:calc(100% + 4px);padding:3px 8px;border-radius:999px;background:#0E7C5E;color:#fff;font:800 clamp(9px,1.9vw,13px)/1.2 var(--body,system-ui);white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.25);opacity:0;transform:translateY(4px) scale(.9);animation:cbkTag .25s ease forwards;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+@keyframes cbkHl{to{transform:scaleX(1)}}@keyframes cbkTag{to{opacity:1;transform:none}}
+.cbk-last{background:#0c1020}
+.cbk-wrap.dusk{background:radial-gradient(ellipse at 50% 45%,#141a30,#05070f 75%);transition:background .45s ease}
+.cbk-wrap.dusk .cbk-book::before{background:#151a2e;transition:background .45s ease}
+.cbk-wrap.dusk .cbk-b{background:#151a2e;transition:background .45s ease}
+.cbk-wrap.dusk .cbk-gut{opacity:.25!important;transition:opacity .45s ease}
+/* phones: one page at a time; a turned page swings toward you and fades instead of landing on an off-screen left page */
+.cbk-wrap.one .cbk-book::before,.cbk-wrap.one .cbk-gut{display:none}
+.cbk-wrap.one .cbk-pg.turn{animation-name:cbkTurn1}
+@keyframes cbkTurn1{0%{transform:rotateY(0)}100%{transform:rotateY(-105deg) translateZ(40px)}}
+/* fade the faces, not the page: opacity on a preserve-3d element flattens it and shows the back mirrored */
+.cbk-wrap.one .cbk-pg.turn>.cbk-f,.cbk-wrap.one .cbk-pg.turn>.cbk-b{animation:cbkOne both;animation-delay:inherit;animation-duration:inherit}
+@keyframes cbkOne{0%,45%{opacity:1}100%{opacity:0}}

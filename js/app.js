@@ -289,26 +289,36 @@ const gateHTML=()=>`<div class="gate-hero">
 // "Start the course": the photo screen shrinks into the CPG book and swings open as its cover (a copy of the screen is the turning cover, with a back),
 // real CPG pages (brand/cpg/) turn with a paper sound. The last page is a copy of the lesson's first slide (the lesson opens hidden at the start); it zooms to fill the screen and the real lesson shows in its place.
 // Full run once (S.bookSeen), short run after. A tap or Esc/Enter/Space skips
-const CPG_PAGES=["cover","contents","cardiac-arrest","newborn","txa"];
-const CBK_T=[[.35,.85],[.95,.7],[1.3,.58],[1.56,.5],[1.78,.45],[1.97,.42]],CBK_SHORT=[[.35,.7]];// [start, duration] in s of each turn (0 = photo cover): slow first, then faster
+// CPG book: the real v2.6 cover, then pages each with one line that changed in v2.6 (h = highlight box in % of the page: left, top, width, height).
+// Checked against v2.5 and v2.6: CPG 3.1 stroke updated (circular row 8); vector change by APs and CCPs (v2.6 p.34, v2.5 p.34 APs only);
+// preterm <32 weeks undried into a plastic bag (v2.6 p.53, not in v2.5); paediatric TXA indication (formulary v2.6 p.392, v2.5 p.377 CCP only).
+const CPG_COVER="cover",CPG_PAGES=[{p:"contents",h:[6.4,53.6,88,2.4]},{p:"cardiac-arrest",h:[8,63.2,84,4.4]},{p:"newborn",h:[15,14.4,15.2,8.4]},{p:"txa",h:[17.5,42.8,66,6]}];
+// [start, duration] in s of each turn (0 = cover): the shrink (.35 s), a short hold on the cover, then the pages, faster each time
+// each page stays open about .45 s so its highlight can be seen
+const CBK_T=[[.75,.7],[1.55,.45],[2.2,.44],[2.85,.42],[3.5,.42]],CBK_SHORT=[[.75,.65]],CBK_HOLD=.35;
 function gateBook(id){const g=document.getElementById("gate");if(!g||g.classList.contains("opening")||matchMedia("(prefers-reduced-motion: reduce)").matches){openLesson(id);return}
   const short=!!S.bookSeen;S.bookSeen=true;save();
-  const vw=innerWidth,vh=innerHeight,bw=Math.min(vw-28,(vh-48)*.707),bh=bw*1.415,k=Math.min(bw/vw,bh/vh),pages=short?[]:CPG_PAGES,T=short?CBK_SHORT:CBK_T,n=pages.length+2,tm=[];
+  const vw=innerWidth,vh=innerHeight,one=vw<600,bw=Math.min(vw-(one?56:28),(vh-48)*.707),bh=bw*1.415,k=Math.min(bw/vw,bh/vh),pages=short?[]:CPG_PAGES,T=short?CBK_SHORT:CBK_T,n=pages.length+2,tm=[];
   g.style.setProperty("--ct",(vh-bh)/2+"px");g.style.setProperty("--cl",(vw-bw)/2+"px");
+  // highlight sweeps across while the page is open: from halfway through the turn before it until it turns
+  const hl=(h,i)=>{const s=T[i-1],at=s[0]+s[1]*.5+.05;return `<span class="cbk-hl" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%;animation-delay:${at}s"><b style="animation-delay:${at+.18}s">Updated in v2.6</b></span>`};
   const pg=(i,html)=>{const t=T[i],s=T[i-1];return `<div class="cbk-pg${t?" turn":""}" style="--z:${n-i};--zt:${10+i}${t?`;animation-delay:${t[0]}s;animation-duration:${t[1]}s`:""}"><div class="cbk-f${t?"":" cbk-last"}">${html}${s?`<i class="cbk-sh" style="animation-delay:${s[0]}s;animation-duration:${s[1]}s"></i>`:""}</div>${t?`<div class="cbk-b"></div>`:""}</div>`};
-  const b=document.createElement("div");b.className="cbk-wrap";b.setAttribute("aria-hidden","true");
-  b.innerHTML=`<div class="cbk-book" style="width:${bw}px;--zs:${1/k};--lt:${T[0][0]+T[0][1]*.45}s"><i class="cbk-gut"></i>${pg(0,"")}${pages.map((p,i)=>pg(i+1,`<img src="brand/cpg/${p}.webp" alt="">`)).join("")}${pg(n-1,"")}</div>`;
+  const b=document.createElement("div");b.className="cbk-wrap"+(one?" one":"");b.setAttribute("aria-hidden","true");
+  b.innerHTML=`<div class="cbk-book" style="width:${bw}px;--zs:${1/k};--lt:${T[0][0]+T[0][1]*.45}s"><i class="cbk-gut"></i>${pg(0,`<img src="brand/cpg/${CPG_COVER}.webp" alt="">`)}${pages.map((x,i)=>pg(i+1,`<img src="brand/cpg/${x.p}.webp" alt="">${hl(x.h,i+1)}`)).join("")}${pg(n-1,"")}</div>`;
   const strip=e=>{e.removeAttribute("id");e.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));return e};
-  const cv=strip(g.cloneNode(true));cv.removeAttribute("style");cv.className="gate cbk-gclone";b.querySelector(".cbk-f").prepend(cv);
+  // the shrinking start screen lands on the book, then fades to show the real CPG cover underneath
+  const cv=strip(g.cloneNode(true));cv.removeAttribute("style");cv.className="gate cbk-gclone";cv.style.animationDelay=CBK_HOLD+"s";b.querySelector(".cbk-f").prepend(cv);
   openLesson(id);const pl=document.getElementById("player");
   const sl=strip(pl.cloneNode(true));sl.classList.add("cbk-pclone");sl.style.cssText=`width:${vw}px;height:${vh}px;transform:translate(-50%,-50%) scale(${k})`;b.querySelector(".cbk-last").prepend(sl);pl.classList.add("cbk-wait");
-  document.body.appendChild(b);g.classList.add("opening");tm.push(setTimeout(()=>g.classList.add("cbk-hide"),T[0][0]*1000));
-  const snd=s=>{if(typeof txSound==="function")txSound(s)};T.forEach((t,i)=>tm.push(setTimeout(()=>snd(i?"page":"cover"),(t[0]+t[1]*(i?.35:.25))*1000)));
+  document.body.appendChild(b);g.classList.add("opening");tm.push(setTimeout(()=>g.classList.add("cbk-hide"),.35*1000));
+  const snd=s=>{if(typeof txSound==="function")txSound(s)};T.forEach((t,i)=>tm.push(setTimeout(()=>snd(i?(i>1?"pagesoft":"page"):"cover"),(t[0]+t[1]*(i?.35:.25))*1000)));
+  // last turn: the open book darkens toward the navy of the Welcome pages before the zoom
+  const L=T[T.length-1];tm.push(setTimeout(()=>b.classList.add("dusk"),(L[0]+L[1]*.3)*1000));
   let done=false;const key=e=>{if(["Escape","Enter"," "].includes(e.key)){e.preventDefault();e.stopPropagation();fin(true)}};
   const fin=skip=>{if(done)return;done=true;tm.forEach(clearTimeout);document.removeEventListener("keydown",key,true);
     const show=()=>{pl.classList.remove("cbk-wait");g.classList.remove("opening","cbk-hide");g.style.removeProperty("--ct");g.style.removeProperty("--cl")};if(skip){show();b.classList.add("skip");setTimeout(()=>b.remove(),320)}else{b.classList.add("zoom");setTimeout(()=>{show();b.remove()},700)}};
   b.addEventListener("pointerdown",()=>fin(true));document.addEventListener("keydown",key,true);
-  const z=T[T.length-1];tm.push(setTimeout(()=>fin(false),(z[0]+z[1]+.2)*1000));}
+  tm.push(setTimeout(()=>fin(false),(L[0]+L[1]+.15)*1000));}
 function render(){
   renderNav();
   const mn=document.getElementById("main");mn.classList.toggle("wide",view==="reference");mn.classList.toggle("homewide",view==="home");
@@ -318,7 +328,7 @@ function render(){
   // first-launch gate: until Welcome is done, the only way in is Start Here (the player sits above it)
   let g=document.getElementById("gate");const need=!S.done["in-1"];
   if(need&&!g){g=document.createElement("div");g.id="gate";g.className="gate";g.setAttribute("role","dialog");g.setAttribute("aria-modal","true");g.setAttribute("aria-labelledby","gateT");document.body.appendChild(g);}
-  if(need&&!g.dataset.built){g.dataset.built=1;g.innerHTML=gateHTML();CPG_PAGES.forEach(p=>{new Image().src=`brand/cpg/${p}.webp`});let seen=false;try{seen=sessionStorage.getItem("cpg26-gate")==="1";sessionStorage.setItem("cpg26-gate","1")}catch(e){}
+  if(need&&!g.dataset.built){g.dataset.built=1;g.innerHTML=gateHTML();[CPG_COVER,...CPG_PAGES.map(x=>x.p)].forEach(p=>{new Image().src=`brand/cpg/${p}.webp`});let seen=false;try{seen=sessionStorage.getItem("cpg26-gate")==="1";sessionStorage.setItem("cpg26-gate","1")}catch(e){}
     if(GATE_INTRO&&!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches){g.classList.add("intro");const end=()=>g.classList.remove("intro");g.addEventListener("pointerdown",e=>{if(!e.target.closest(".gh-cta"))end()});setTimeout(end,3200);}
     if(!P)g.querySelector(".gh-cta").focus({preventScroll:true});}
   else if(!need&&g)g.remove();
@@ -737,11 +747,14 @@ function casePin(el){if(casePinIO){casePinIO.disconnect();casePinIO=null}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".sp-zoom");if(!b)return;e.preventDefault();P.spBig=!P.spBig;const f=b.closest(".scenepic");f.classList.toggle("big",P.spBig);b.setAttribute("aria-label",P.spBig?"Make the picture smaller":"Enlarge the picture");});
 // onboarding step (type "onboard"): full-screen dark slides, one idea each (s.slides: {img|art, kicker, title, text, chips}).
 // Dots, a Continue pill, swipe or arrow keys; the last slide's Continue moves to the next step. OB_ART (svg) lives with the content.
-function obBody(s){const i=P.ob||0,sl=s.slides[i],dir=P.obDir||0;
-  const art=sl.img?`<div class="ob-photo"><img src="${sl.img}" alt="${sl.alt||""}"></div>`:`<div class="ob-art" aria-hidden="true">${OB_ART[sl.art]||""}</div>`;
-  return `<div class="ob${sl.img?" has-photo":""}" role="group" aria-roledescription="slide" aria-label="${i+1} of ${s.slides.length}: ${sl.title.replace(/<[^>]+>/g,"")}">
-   ${art}<div class="ob-txt ${dir>0?"in-r":dir<0?"in-l":"in"}">${sl.logo?`<img class="ob-logo" src="${sl.logo}" alt="Hamad Medical Corporation Ambulance Service">`:""}${sl.kicker?`<span class="ob-k">${sl.kicker}</span>`:""}<h2>${sl.title}</h2><p>${sl.text}</p>${sl.chips?`<div class="ob-chips">${sl.chips.map(c=>`<span>${c}</span>`).join("")}</div>`:""}</div>
-   <div class="ob-dots" role="tablist" aria-label="Slides">${s.slides.map((_,j)=>`<button role="tab" aria-selected="${j===i}" aria-label="Slide ${j+1}" class="${j===i?"on":""}" data-obgo="${j}"></button>`).join("")}</div></div>`;}
+function obBody(s){const i=P.ob||0,sl=s.slides[i],dir=P.obDir||0,last=i===s.slides.length-1;
+  const mins=COURSES.reduce((t,c)=>t+(c.minutes||0),0),hrs=Math.round(mins/30)/2;
+  const art=sl.img?`<div class="ob-photo"><img src="${sl.img}" alt="${sl.alt||""}" style="object-position:${sl.pos||"center"}">${sl.logo?`<img class="ob-logo" src="${sl.logo}" alt="Hamad Medical Corporation Ambulance Service">`:""}</div>`:`<div class="ob-art" aria-hidden="true">${OB_ART[sl.art]||""}</div>`;
+  const head=sl.verb?`<h2 class="ob-sent"><em>${sl.verb}</em> ${sl.text}</h2>`:`<h2>${sl.title}</h2><p>${sl.text}</p>`;
+  const mods=sl.mods?`<ul class="ob-mods" aria-label="Course contents">${sl.mods.map(([id,n])=>`<li><img src="brand/modules/${id}.svg" alt=""><span>${n}</span></li>`).join("")}</ul><p class="ob-time">About ${String(hrs).replace(".5","½")} hours in total · progress is saved on this device</p>`:"";
+  return `${last?"":`<button class="ob-skip" data-act="next">Skip</button>`}<div class="ob${sl.img?" has-photo":""}" role="group" aria-roledescription="slide" aria-label="${i+1} of ${s.slides.length}">
+   ${art}<div class="ob-txt ${dir>0?"in-r":dir<0?"in-l":"in"}">${sl.kicker?`<span class="ob-k">${sl.kicker}</span>`:""}${head}${mods}</div>
+   <div class="ob-dots" role="tablist" aria-label="Slides">${s.slides.map((_,j)=>`<button role="tab" aria-selected="${j===i}" aria-label="Slide ${j+1} of ${s.slides.length}" class="${j===i?"on":""}" data-obgo="${j}"></button>`).join("")}</div></div>`;}
 function obGo(j){const s=P.steps[P.i];j=Math.max(0,Math.min(s.slides.length-1,j));if(j===(P.ob||0))return;P.obDir=j>(P.ob||0)?1:-1;P.ob=j;drawPlayer(".p-foot .btn");}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-obgo],[data-obnext]");if(!t||!P||!P.steps)return;
   if(t.dataset.obgo!==undefined)return obGo(+t.dataset.obgo);obGo((P.ob||0)+1);});
