@@ -51,8 +51,8 @@ COURSES.push(
      ]}
     ]},
     {title:"Thermal care: hands-on", lessons:[
-     {id:"th-g", title:"Guided Practice", scene:"thermo", steps:[{type:"stage",stage:"thintro"},{type:"stage",stage:"th",key:"dry"},{type:"stage",stage:"th",key:"cap"},{type:"stage",stage:"th",key:"towel"},{type:"stage",stage:"th",key:"thermal"},{type:"stage",stage:"th",key:"temp1"},{type:"stage",stage:"th",key:"ac"},{type:"stage",stage:"th",key:"door"},{type:"stage",stage:"th",key:"temp2"}]},
-     {id:"th-6", title:"Solo Round", scene:"thermo", thRun:true, steps:[{type:"stage",stage:"th",key:"dry"},{type:"stage",stage:"th",key:"cap"},{type:"stage",stage:"th",key:"towel"},{type:"stage",stage:"th",key:"thermal"},{type:"stage",stage:"th",key:"temp1"},{type:"stage",stage:"th",key:"ac"},{type:"stage",stage:"th",key:"door"},{type:"stage",stage:"th",key:"temp2"}]}
+     {id:"th-g", title:"Guided Practice", scene:"thermo", steps:[{type:"stage",stage:"thintro"},{type:"stage",stage:"th",key:"dry"},{type:"stage",stage:"th",key:"cap"},{type:"stage",stage:"th",key:"towel"},{type:"stage",stage:"th",key:"thermal"},{type:"stage",stage:"th",key:"temp1"},{type:"stage",stage:"th",key:"env"},{type:"stage",stage:"th",key:"temp2"}]},
+     {id:"th-6", title:"Solo Round", scene:"thermo", thRun:true, steps:[{type:"stage",stage:"th",key:"dry"},{type:"stage",stage:"th",key:"cap"},{type:"stage",stage:"th",key:"towel"},{type:"stage",stage:"th",key:"thermal"},{type:"stage",stage:"th",key:"temp1"},{type:"stage",stage:"th",key:"env"},{type:"stage",stage:"th",key:"temp2"}]}
     ]},
     {title:"Resuscitation", lessons:[
      {id:"nb-3", title:"Resuscitation Decisions", steps:[
@@ -98,8 +98,8 @@ COURSES.push(
      ]}
     ]},
     {title:"Newborn resuscitation: hands-on", lessons:[
-     {id:"nr-g", title:"Guided Practice", scene:"nbr", steps:[{type:"stage",stage:"nrintro"},{type:"stage",stage:"nrkit"},{type:"stage",stage:"nrcord"},{type:"stage",stage:"nrset"},{type:"stage",stage:"nrbreath"},{type:"stage",stage:"nrhr"},{type:"stage",stage:"nrcomp"},{type:"stage",stage:"nrmon"},{type:"stage",stage:"nrglu"}]},
-     {id:"nr-6", title:"Solo Run", scene:"nbr", rxRun:"nbr", steps:[{type:"stage",stage:"nrkit"},{type:"stage",stage:"nrcord"},{type:"stage",stage:"nrset"},{type:"stage",stage:"nrbreath"},{type:"stage",stage:"nrhr"},{type:"stage",stage:"nrcomp"},{type:"stage",stage:"nrmon"},{type:"stage",stage:"nrglu"}]}
+     {id:"nr-g", title:"Guided Practice", scene:"nbr", steps:[{type:"stage",stage:"nrintro"},{type:"stage",stage:"nrkit"},{type:"stage",stage:"nrcord"},{type:"stage",stage:"nrset"},{type:"stage",stage:"nrbreath"},{type:"stage",stage:"nrhr"},{type:"stage",stage:"nrcomp"},{type:"stage",stage:"nrmon"},{type:"stage",stage:"nrglu"},{type:"stage",stage:"nrxtra"}]},
+     {id:"nr-6", title:"Solo Run", scene:"nbr", rxRun:"nbr", steps:[{type:"stage",stage:"nrkit"},{type:"stage",stage:"nrcord"},{type:"stage",stage:"nrset"},{type:"stage",stage:"nrbreath"},{type:"stage",stage:"nrhr"},{type:"stage",stage:"nrcomp"},{type:"stage",stage:"nrmon"},{type:"stage",stage:"nrglu"},{type:"stage",stage:"nrxtra"}]}
     ]},
     {title:"Module check", lessons:[{id:"nb-x", title:"Newborn Check", mode:"exit", bank:"newborn"}]}
    ]},
