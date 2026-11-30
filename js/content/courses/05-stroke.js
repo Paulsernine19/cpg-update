@@ -12,7 +12,7 @@ COURSES.push(
        cards:[{t:"BEFAST positive, last known well 7 hours ago",b:0,why:"≤8 hours: P1 to HGH ED with prenotification via CC:E."},
         {t:"BEFAST positive, last known well exactly 8 hours ago",b:0,why:"Exactly 8 hours is in the ≤8-hour branch: P1 to HGH ED."},
         {t:"BEFAST positive, last known well 10 hours ago, RACE 6",b:0,why:">8 to <24 hours with RACE ≥5: P1 to HGH ED with prenotification."},
-        {t:"BEFAST positive, last known well 12 hours ago, RACE 3",b:1,why:">8 to <24 hours with RACE <5: P2 to the nearest appropriate ED."},
+        {t:"BEFAST positive, last known well 12 hours ago, RACE 3",old:"D8",ob:0,b:1,why:">8 to <24 hours with RACE <5: P2 to the nearest appropriate ED."},
         {t:"BEFAST positive, last known well exactly 24 hours ago",b:1,why:"≥24 hours: P2 to the nearest appropriate ED. RACE isn't used."},
         {t:"BEFAST positive, woke up with the symptoms, onset unknown",b:0,why:"Wake-up or unknown onset is treated as acute: P1 to HGH ED with prenotification."},
         {t:"BEFAST negative: no balance, vision, face, arm or speech change",b:2,why:"BEFAST negative: manage according to the clinical condition."}],

@@ -112,10 +112,10 @@ function thRunEnd(){
   const R=P.thRes,good=R.first===R.rows.length;
   return `<div></div><div class="p-body"><div class="done wide">
    <div class="mate big"><img src="${TXM((good?"avatar-celebrate":"avatar-happy")+"-half.webp")}" alt="Crew mate" width="150"><div class="bubble"><p><b>${good?"You protected the newborn.":"Your learning summary."}</b> ${good?"Every step first time, without hints.":"Review your decisions and revisit any steps that needed another attempt or a hint."}</p></div></div>
-   <span class="label">Solo round · newborn thermal care</span><h1 style="font-size:2rem">${R.first} / ${R.rows.length} first attempt</h1>
+   ${soloGate()}<span class="label">Solo round · newborn thermal care</span><h1 style="font-size:2rem">${R.first} / ${R.rows.length} first attempt</h1>
    <div class="tiles"><div class="tile"><b style="color:var(--good)">${R.first}</b><span>Without retries or hints</span></div><div class="tile"><b style="color:${R.errors?"var(--bad)":"var(--ink)"}">${R.errors}</b><span>Incorrect choices</span></div><div class="tile"><b style="color:var(--sun)">${R.hints}</b><span>Hints</span></div></div>
    <div class="res">${R.rows.map(r=>`<div class="resrow"><b>${r.title}</b><small class="${r.errors||r.hints?"no":"ok"}">${r.errors?r.errors+" incorrect":""}${r.errors&&r.hints?" · ":""}${r.hints?r.hints+" hint"+(r.hints>1?"s":""):""}${!r.errors&&!r.hints?"First attempt":""}</small>${r.choices.length?`<p class="note" style="grid-column:1/-1;margin:0">Choices to review: ${r.choices.map(x=>x.replace(/ is not the next choice$/,"")).join("; ")}.</p>`:""}${r.errors||r.hints?`<div class="revisit"><button class="btn ghost sm" data-revisit="${TH_LESSON}" data-step="${thStepOf(r.key)}" ${TH_LATE.includes(r.key)?'data-temp="36"':""}>Revisit: ${r.title}</button></div>`:""}</div>`).join("")}</div>
   </div></div>
-  <div class="p-foot"><div class="foot-in"><div class="foot-btns"><button class="btn ghost" data-act="retake">Run again</button>${finishBtns()}</div></div></div>`;
+  <div class="p-foot"><div class="foot-in"><div class="foot-btns">${soloBtns(`<button class="btn ghost" data-act="retake">Run again</button>${finishBtns()}`)}</div></div></div>`;
 }
 

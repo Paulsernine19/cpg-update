@@ -246,11 +246,11 @@ function wbRateHTML(){return `<div class="tr-card wb-ratecard" role="dialog" ari
 // feedback (shared card markup from the earlier prototype)
 function trMsgHTML(st){const m=st.msg;
   if(m.ok) return `<div class="tr-toast ok" role="status">${I.check}<span>${m.text}</span></div>`;
-  return `<div class="tr-card" role="alertdialog" aria-label="${m.title}"><h3>${m.title}</h3><p>${m.text}</p>${m.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${m.outcome}</p>`:""}<button class="btn bad wide" data-tr="msg-ok">Got it</button></div>`;}
+  return `<div class="tr-card" role="alertdialog" aria-label="${m.title}"><h3>${m.title}</h3><p>${m.text}</p>${m.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${m.outcome}</p>`:""}${oldHTML(m.old)}<button class="btn bad wide" data-tr="msg-ok">Got it</button></div>`;}
 const wbStage=st=>!st.room?"room":!st.added?"drawup":!st.labeled?"label":!st.mixed?"mix":(!st.doseOk||(wbCase().large&&!st.doseDiscarded))?"dose":"give";
 function wbOk(st,text){st.tag=wbStage(st);txLog(true,text);txSound("ok");st.msg={ok:true,text};clearTimeout(st.msgT);const m=st.msg;st.msgT=setTimeout(()=>{if(P&&P.sx===st&&st.msg===m){st.msg=null;const t=document.querySelector(".wb .tr-toast");if(t){t.classList.add("out");setTimeout(()=>t.remove(),250);}}},2800);}
 function wbInfo(st,text){st.msg={ok:true,text};clearTimeout(st.msgT);const m=st.msg;st.msgT=setTimeout(()=>{if(P&&P.sx===st&&st.msg===m){st.msg=null;const t=document.querySelector(".wb .tr-toast");if(t){t.classList.add("out");setTimeout(()=>t.remove(),250);}}},2400);}
-function wbErr(st,title,text,outcome){st.tag=wbStage(st);txLog(false,title);st.err=true;txSound("err");clearTimeout(st.msgT);st.msg={ok:false,title,text,outcome};if(P.txMode==="guided")txSay(text);}
+function wbErr(st,title,text,outcome,old){st.tag=wbStage(st);txLog(false,title);st.err=true;txSound("err");clearTimeout(st.msgT);st.msg={ok:false,title,text,outcome,old};if(P.txMode==="guided")txSay(text);}
 /* ---------- fluid physics ---------- */
 // move the plunger to a new syringe volume; fluid comes from / goes to whatever the syringe is docked in
 function wbSetV(st,target){const s=st.syr,at=s.at;if(!at||at==="tap")return;target=Math.round(target*10)/10;let v=wbV(s);if(target<.3&&target<v)target=0;let dv=Math.max(0,Math.min(50,target))-v;
@@ -277,7 +277,7 @@ function wbLeave(st,from){const s=st.syr,b=st.bag;
       else{const v=s.nss;b.nss+=v;s.nss=0;s.txa=0;wbErr(st,"Wrong volume drawn out","Draw out exactly 10 mL of NSS from the 100 mL bag.",`With ${v.toFixed(1)} mL removed, the bag would end up at about ${(1000/(100-v)).toFixed(1)} mg/mL instead of 10 mg/mL once the TXA is added.`);}
       return;}
     if(b.txa>.05){
-      if(!st.room){const o=TX_NEXT.find(x=>/Draw up TXA/i.test(x.text));wbErr(st,"Incorrect next action","Draw out 10 mL of NSS first to make room for the 10 mL of TXA. Start again with a fresh bag and ampoules.",o&&o.outcome);wbFresh(st);return;}
+      if(!st.room){const o=TX_NEXT.find(x=>/Draw up TXA/i.test(x.text));wbErr(st,"Incorrect next action","Draw out 10 mL of NSS first to make room for the 10 mL of TXA. Start again with a fresh bag and ampoules.",o&&o.outcome,"txa-room");wbFresh(st);return;}
       if(b.txa>=9.75&&wbV(s)<.25){b.txa=10;b.nss=90;s.nss=0;s.txa=0;st.added=true;wbOk(st,"Added 1 g TXA to the bag: 1 g in 100 mL (10 mg/mL).");return;}
       wbInfo(st,"Add all 10 mL of TXA to the bag.");}
     return;}
@@ -288,13 +288,13 @@ function wbLeave(st,from){const s=st.syr,b=st.bag;
 // checked before docking
 function wbCanDock(st,to){const s=st.syr;
   if(to==="a0"||to==="a1"){
-    if(!st.room){const o=TX_NEXT.find(x=>/Draw up TXA/i.test(x.text));wbErr(st,"Incorrect next action","Draw out 10 mL of NSS first to make room for the 10 mL of TXA.",o&&o.outcome);return false;}
+    if(!st.room){const o=TX_NEXT.find(x=>/Draw up TXA/i.test(x.text));wbErr(st,"Incorrect next action","Draw out 10 mL of NSS first to make room for the 10 mL of TXA.",o&&o.outcome,"txa-room");return false;}
     // part of the TXA already in the bag: fluid drawn back from the bag goes back in, it is not the 10 mL of NSS to discard
     if(s.nss>.05&&st.bag.txa>.05){wbInfo(st,"Push the fluid in the syringe back into the bag, then draw up the second ampoule.");return false;}
     if(s.nss>.05){const o=TX_DISCARD.find(x=>/flush/i.test(x.text));wbErr(st,"Drawn NSS not discarded","The 10 mL of NSS drawn out must be discarded before you draw up the TXA.",o&&o.outcome);return false;}
     if(!st.amps[+to[1]].open){if(!st.checked){st.ask=true;return false;}wbInfo(st,"Snap the ampoule open first: press and hold it.");return false;}}
   if(to==="bag"&&st.added&&wbV(s)<.05&&!st.doseOk){
-    if(!st.labeled){wbErr(st,"Bag not labelled","Label the bag immediately after preparation, before you mix it or draw from it.","An unlabelled bag is an unknown drug.");return false;}
+    if(!st.labeled){wbErr(st,"Bag not labelled","Label the bag immediately after preparation, before you mix it or draw from it.","An unlabelled bag is an unknown drug.","txa-label");return false;}
     if(!st.mixed){wbErr(st,"Inadequate mixing","Turn the bag slowly at least 3 times to mix before drawing the dose.","If the TXA is not mixed through, the first millilitres drawn may be much stronger or weaker than 10 mg/mL.");return false;}}
   if(to==="bag"&&st.doseOk){wbInfo(st,wbCase().large?"Discard the drawn-out volume in the kidney basin.":"The dose is drawn up. Connect the syringe to the three-way tap.");return false;}
   if(to==="tap"){const c=wbCase();
@@ -325,7 +325,7 @@ function wbLabelCheck(st){const c=wbCase(),L=st.label;
   st.labBad=null;st.labFocus=null;st.labShow=null;
   P.lab={...L};if(P.txMode==="guided"){S.txLabel={...L};save();}st.labeled=true;st.label=null;wbOk(st,"Bag labelled immediately: 1 g in 100 mL, 10 mg/mL.");}
 function wbTurn(st,fast){if(!st.added)return;
-  if(!st.labeled){wbErr(st,"Bag not labelled","Label the bag immediately after preparation, before you mix it.","An unlabelled bag is an unknown drug.");return;}
+  if(!st.labeled){wbErr(st,"Bag not labelled","Label the bag immediately after preparation, before you mix it.","An unlabelled bag is an unknown drug.","txa-label");return;}
   if(fast){wbErr(st,"Shook the bag vigorously","Turn the bag slowly and gently, no more than a quarter turn to each side. Do not shake it.","Vigorous shaking froths the solution and puts air bubbles into the bag and line.");return;}
   if(st.mixed)return;st.turns++;txSound("slosh");if(st.turns>=3){st.mixed=true;wbOk(st,"Mixed the bag gently.");}}
 function wbRateOpen(st){const c=wbCase();if(!st.doseOk||(c.large&&!st.doseDiscarded)){wbInfo(st,c.large?"Draw out and discard the chart volume first.":"Draw up the dose from the bag first.");return;}
@@ -341,7 +341,7 @@ function wbConnect(st,id){const c=wbCase();
   if(!st.doseOk||!st.doseDiscarded){wbInfo(st,"Draw out and discard the chart volume before you connect the giving set.");return;}
   st.setOn=true;txSound("click");txLog(true,"IV giving set connected to the bag.");wbOk(st,"Giving set connected to the bag. Now connect its end to the three-way tap.");}
 
-function wbRate(st,n){if(n===10){st.rate=false;st.rateOk=true;st.done=true;if(wbCase().large)st.running=true;txLog(true,"Rate set: over 10 minutes.");wbOk(st,wbCase().large?"Infusion running: the remaining volume over 10 minutes. Preparation complete.":"Syringe connected to the three-way tap: give the dose over 10 minutes. Preparation complete.");}else wbErr(st,"Incorrect administration rate","TXA is given slowly over 10 minutes.",TX_RATE[n]);}
+function wbRate(st,n){if(n===10){st.rate=false;st.rateOk=true;st.done=true;if(wbCase().large)st.running=true;txLog(true,"Rate set: over 10 minutes.");wbOk(st,wbCase().large?"Infusion running: the remaining volume over 10 minutes. Preparation complete.":"Syringe connected to the three-way tap: give the dose over 10 minutes. Preparation complete.");}else wbErr(st,"Incorrect administration rate","TXA is given slowly over 10 minutes.",TX_RATE[n],n<10?"txa-push":undefined);}
 /* ---------- input ---------- */
 /* ---------- drawing close-up: while docked, a large syringe opens over the tray ----------
    Photo units (barrel photo at scale 1): 0 mL at x=254, 23.6 px per mL; drag away from the needle to draw, towards it to push.

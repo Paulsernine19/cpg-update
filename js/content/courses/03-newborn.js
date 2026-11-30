@@ -57,7 +57,7 @@ COURSES.push(
     {title:"Resuscitation", lessons:[
      {id:"nb-3", title:"Resuscitation Decisions", steps:[
       {type:"choice", label:"Airway", scope:"AP", prompt:"The liquor is meconium-stained and the baby is not breathing. You cannot see any obstruction. What do you do about suction?",
-       options:["Suction routinely before giving breaths","Don't suction; start five inflation breaths","Suction until the liquor runs clear"], answer:1,
+       old:{0:"D4",2:"D4"},options:["Suction routinely before giving breaths","Don't suction; start five inflation breaths","Suction until the liquor runs clear"], answer:1,
        fb:["Suction is used only for obstruction seen under direct vision.",null,"Prolonged suction delays ventilation. Suction only for visible obstruction."],
        explain:"With no visible obstruction, move straight on to the five inflation breaths. Assess breathing, heart rate, response to stimulation and tone (not skin colour). Stimulate gently, head neutral with a pad under the shoulders if needed, jaw thrust preferred. Suction only for obstruction under direct vision: mouth, then nose. OPA if BVM ventilation is expected to be difficult; SGA if BVM is ineffective, apnoea persists or prolonged ventilation and compressions are needed.", src:"CPG 2.5 pp.50–51"},
       {type:"choice", label:"Inflation breaths", scope:"AP", prompt:"A baby born at 38 weeks is apnoeic. Which settings do you use for the inflation breaths?",

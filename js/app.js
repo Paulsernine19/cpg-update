@@ -1,9 +1,17 @@
 function shuffleOpts(q){
   const idx=q.options.map((_,i)=>i).sort(()=>Math.random()-.5);
-  return {...q,options:idx.map(i=>q.options[i]),answer:idx.indexOf(q.answer),fb:q.fb?idx.map(i=>q.fb[i]):undefined};
+  return {...q,options:idx.map(i=>q.options[i]),answer:idx.indexOf(q.answer),fb:q.fb?idx.map(i=>q.fb[i]):undefined,old:q.old?Object.fromEntries(idx.map((i,j)=>[j,q.old[i]]).filter(e=>e[1])):undefined};
 }
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const vsHTML=s=>s.was?`<div class="vs"><span><small>v2.5</small>${s.was}</span><i aria-hidden="true">→</i><span class="now"><small>v2.6</small>${s.now}</span></div>`:"";
+// old practice: a wrong answer that matches the previous CPG (k = habit card id in CHANGES, or a DQ id with was/now). Shown with the feedback; S.oldHits marks the habit cards on the module deck.
+function oldItem(k){for(const m in CHANGES){const c=CHANGES[m].find(x=>x.id===k);if(c)return {c};}const d=DQ.find(x=>x.id===k&&x.was);return d?{d}:null;}
+function oldHTML(k){const o=k&&oldItem(k);if(!o)return "";if(!S.oldHits)S.oldHits={};if(!S.oldHits[k]){S.oldHits[k]=today();save();}
+  const [was,now,src]=o.c?[`“${o.c.f}”`,o.c.b,o.c.src]:[o.d.was,o.d.now,o.d.src];
+  return `<div class="oldp" role="note"><span class="oldp-t">${o.c?"Old habit":"v2.5 practice"}</span><p class="oldp-was">${was}</p><p><b>v2.6:</b> ${now}</p><p class="src">${src}</p></div>`;}
+// the old-practice key for the current wrong answer: choice/multi options (s.old = {index: key}), sort cards (card.old, optional card.ob = only when placed in that bin)
+function oldKey(s){if(s.old&&s.type==="choice")return s.old[P.sel];if(s.old&&s.type==="multi"){const i=P.multi.find(i=>s.old[i]&&!s.answer.includes(i));return i===undefined?null:s.old[i];}
+  if(s.type==="sort"){for(const ci in P.sort){const cd=s.cards[ci],b=P.sort[ci];if(cd&&cd.old&&b!==cd.b&&(cd.ob===undefined||cd.ob===b))return cd.old;}}return null;}
 function stepsFor(l){
   if(l.bank==="diag") return shuffle(DQ).map(q=>({type:"choice",label:"Still true or changed? · "+MODS[q.mod],...q}));
   if(l.bank==="all") return shuffle(FINAL_BANK).map(q=>({type:"choice",label:"Question",...shuffleOpts(q)}));
@@ -14,7 +22,7 @@ const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.
 
 /* ============================ STATE ============================ */
 const KEY="stepwise-cpg26-v1";
-const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{}});
+const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{}});
 let S=blank();
 try{const raw=localStorage.getItem(KEY); if(raw) S={...blank(),...JSON.parse(raw)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -223,16 +231,16 @@ function profileView(){
   const chk=["tr-x","nb-x","ca-x","st-x"].map(id=>({id,r:S.results[id],L:lessonById(id)}));
   const review=chk.filter(x=>x.r&&x.r.r<x.r.n).length;
   const rx=k=>S.rx&&S.rx[k];
-  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),!!S.video,!!(S.sim&&S.sim.done),!!(S.thermo&&S.thermo.done),!!rx("nbr"),!!rx("code")];
+  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),!!S.video,...["tx-10","th-6","nr-6","cc-7"].map(id=>!!S.done[id])];
   const nDone=done.filter(Boolean).length;
   const nRev=reviewCount();
   const rows=(nRev?pRow(hueIcon("--bad","warn"),"Review queue","Questions answered incorrectly on the first try, asked again until correct",nRev,`data-act="review"`):"")+chk.map(({id,r,L})=>pRow(iconBox(L.c),L.l.title,r?(r.r===r.n?"All correct":(r.n-r.r)+" to review before the final"):open(id)?"Not taken yet":"Unlocks after the module lessons",r?r.r+"/"+r.n:"–",open(id)?`data-lesson="${id}"`:"")).join("")
    +pRow(iconBox(courseById("final")),"Final assessment",f?(f.met?"Passed":"Not passed yet · 100% needed to pass"):"Unlocks after all four modules · 100% needed to pass",f?f.pct+"%":"–",open("fa-1")?`data-lesson="fa-1"`:"")
    +pRow(iconBox(courseById("stroke")),"Required RACE video",S.video?"Marked as watched":"Not yet watched",S.video?"Done":"–",`data-course-open="stroke"`)
-   +pRow(hueIcon("--c-trauma","syringe"),"TXA hands-on: solo run",S.sim&&S.sim.done?(S.sim.mode==="pressure"?"Pressure run":"Independent run")+" · "+(S.sim.comp?"Competent":"Needs review"):"Not completed yet",S.sim&&S.sim.done?(S.sim.score!=null?S.sim.score+"%":"Done"):"–",`data-course-open="trauma"`)
-   +pRow(hueIcon("--c-newborn","newborn"),"Thermal care: solo round",S.thermo&&S.thermo.done?S.thermo.errors+" incorrect · "+S.thermo.hints+" hints":"Not completed yet",S.thermo&&S.thermo.done?S.thermo.first+"/"+S.thermo.of:"–",`data-course-open="newborn"`)
-   +[["nbr","Newborn resuscitation: solo run","--c-newborn","newborn","newborn"],["code","Code clock: solo run","--c-cardiac","cardiac","cardiac"]].map(([k,t,hue,ic,c])=>{const r=rx(k);
-     return pRow(hueIcon(hue,ic),t,r?r.errors+" errors · "+r.hints+" hints"+(r.label?" · "+r.label:""):"Not completed yet",r?r.first+"/"+r.of:"–",`data-course-open="${c}"`)}).join("");
+   +pRow(hueIcon("--c-trauma","syringe"),"TXA hands-on: solo run",S.sim&&S.sim.done?(S.sim.mode==="pressure"?"Pressure run":"Independent run")+" · "+(S.sim.comp?"Competent":"Needs review")+(S.done["tx-10"]?"":" · clean run needed"):"Not completed yet",S.sim&&S.sim.done?(S.sim.score!=null?S.sim.score+"%":"Done"):"–",`data-course-open="trauma"`)
+   +pRow(hueIcon("--c-newborn","newborn"),"Thermal care: solo round",S.thermo&&S.thermo.done?S.thermo.errors+" incorrect · "+S.thermo.hints+" hints"+(S.done["th-6"]?"":" · clean run needed"):"Not completed yet",S.thermo&&S.thermo.done?S.thermo.first+"/"+S.thermo.of:"–",`data-course-open="newborn"`)
+   +[["nbr","Newborn resuscitation: solo run","--c-newborn","newborn","newborn","nr-6"],["code","Code clock: solo run","--c-cardiac","cardiac","cardiac","cc-7"]].map(([k,t,hue,ic,c,lid])=>{const r=rx(k);
+     return pRow(hueIcon(hue,ic),t,r?r.errors+" errors · "+r.hints+" hints"+(r.label?" · "+r.label:"")+(S.done[lid]?"":" · clean run needed"):"Not completed yet",r?r.first+"/"+r.of:"–",`data-course-open="${c}"`)}).join("");
   const mods=COURSES.map(c=>{const d=doneCount(c),t=allLessons(c).length;
     return `<button class="row go" data-course-open="${c.id}">${iconBox(c)}<div style="min-width:0"><b>${c.title}</b><div class="bar"><i style="width:${d/t*100}%"></i></div></div><small>${d}/${t}</small></button>`}).join("");
   return topbar()+`<div class="hello"><h1>Your progress</h1><p>Saved in this browser only. This is not an official training record.</p></div>
@@ -437,7 +445,7 @@ function stepBody(s){
       ${miss?`<ul>${P.wMiss.map(m=>`<li><span>${m.q}</span><b>${m.a}</b></li>`).join("")}</ul>${P.mode==="practice"?`<p class="note">Missed steps are added to the review queue.</p>`:""}`:""}
       ${again?`<p class="note">2 or more steps were missed. Complete one more run to continue.</p>`:""}</div>${s.group?"</div>":""}
       ${s.ref?`<button class="wref" data-refpeek="${s.ref}">${I.book} Open this algorithm in Reference</button>`:""}`
-      :`<div class="wq"><span class="label">Step ${walkPath(s).indexOf(cur)+1} of ${walkPath(s).length-1}</span><h3>${n.q}</h3>${P.why?`<div class="why" role="status"><b>Incorrect.</b> <span class="wpick">You chose: ${n.opts[P.whyIdx].t}</span> ${P.why}${ev!==undefined?`<span class="wev">The deciding fact is highlighted in the case.</span>`:""}</div><button class="btn ghost" data-walkretry="1">Try again</button>`
+      :`<div class="wq"><span class="label">Step ${walkPath(s).indexOf(cur)+1} of ${walkPath(s).length-1}</span><h3>${n.q}</h3>${P.why?`<div class="why" role="status"><b>Incorrect.</b> <span class="wpick">You chose: ${n.opts[P.whyIdx].t}</span> ${P.why}${ev!==undefined?`<span class="wev">The deciding fact is highlighted in the case.</span>`:""}</div>${oldHTML(n.opts[P.whyIdx].old)}<button class="btn ghost" data-walkretry="1">Try again</button>`
         :`<div class="wopts">${ord.map(i=>{const o=n.opts[i],ic=o.ic&&WIC[o.ic];return `<button class="opt${ic?" has-ic":""}" data-walk="${i}">${ic?`<span class="oic ${o.ic}${WIC_ART[o.ic]?" art":""}" aria-hidden="true">${ic}</span>`:""}<span>${o.t}</span></button>`}).join("")}</div>`}</div>`}</div></div>${srcLine(s)}`;}
   return "";
 }
@@ -605,7 +613,7 @@ function deckHTML(){
   return `<div class="p-top"><button class="x" data-act="close" aria-label="Close">${I.x}</button><div class="bar" role="progressbar" aria-label="Deck progress" aria-valuenow="${Math.round(P.ci/n*100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${P.ci/n*100}%"></i></div><span class="count">${P.ci+1}/${n}</span></div>
    <div class="p-body"><div class="deck"><span class="label">${MODS[P.mod]} · habits to unlearn</span>
     <div class="card3d ${P.flipped?"flipped":""}"><button class="inner" data-act="flip" aria-label="${P.flipped?"Show the question side":"Flip to see the v2.6 answer"}">
-     <div class="face front" aria-hidden="${P.flipped}"><span class="kind ${c.kind}">${KIND[c.kind]}</span><p class="ftxt">${c.f}</p></div>
+     <div class="face front" aria-hidden="${P.flipped}"><span class="kind ${c.kind}">${KIND[c.kind]}</span>${c.id&&S.oldHits&&S.oldHits[c.id]?`<span class="oldhit">You chose this in the course</span>`:""}<p class="ftxt">${c.f}</p></div>
      <div class="face back" aria-hidden="${!P.flipped}"><span class="kind now">v2.6</span><p class="ftxt">${c.b}</p>${c.pend?`<span class="badge pend" style="justify-self:start">Details pending verification</span>`:""}<span class="src">Source: ${c.src}</span></div>
     </button></div><p class="note">Tap the card or press Space to flip.</p></div></div>
    <div class="p-foot"><div class="foot-in">${P.flipped?`<div class="foot-btns"><button class="btn ghost" data-act="deck-again1">Still learning</button><button class="btn good" data-act="deck-got">Got it</button></div>`:`<button class="btn wide" data-act="flip">Flip card</button>`}</div></div>`;
@@ -638,7 +646,7 @@ function footHTML(s){
   const fbv=s.type==="chain"?s.fields[P.ci].fbv:s.fbv,fbKey=numKey(P.val);
   const fbText=s.type==="chartpick"&&P.sel!==null?cpickFb(s):fbv&&fbv[fbKey]?fbv[fbKey]:s.type==="chain"?(s.fields[P.ci].hint||"Have another look at this line and try again."):s.fb&&P.sel!==null&&s.fb[P.sel]?s.fb[P.sel]:s.type==="order"?"Items in red are in the wrong position.":s.type==="match"?"Definitions in red are on the wrong term.":s.type==="racebench"?"Rows in red are scored incorrectly. Check them against the RACE table.":"Have another look and try again.";
   if(P.status==="right") return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3>${vsHTML(s)}<p>${s.explain||""}</p>${confNote(true)}${s.src?`<p class="src">Source: ${s.src}</p>`:""}</div><button class="btn good wide" data-act="next">Continue</button>`;
-  if(P.status==="wrong") return `<div class="fb"><h3>Incorrect</h3><p>${fbText}</p>${confNote(false)}</div><div class="foot-btns">${P.tries>=2?`<button class="btn ghost" data-act="reveal">Show answer</button>`:""}<button class="btn bad" data-act="retry">Try again</button></div>`;
+  if(P.status==="wrong") return `<div class="fb"><h3>Incorrect</h3><p>${fbText}</p>${oldHTML(oldKey(s))}${confNote(false)}</div><div class="foot-btns">${P.tries>=2?`<button class="btn ghost" data-act="reveal">Show answer</button>`:""}<button class="btn bad" data-act="retry">Try again</button></div>`;
   if(P.status==="revealed") return `<div class="fb">${P.mode==="diag"?"<h3>Incorrect</h3>":`<h3 style="color:var(--ink)">Answer</h3>`}${vsHTML(s)}<p>${s.explain||""}</p>${s.src?`<p class="src">Source: ${s.src}</p>`:""}</div><button class="btn wide" data-act="next">Continue</button>`;
 }
 /* ---------- phones: keep cases readable without scrolling back (pinned case, smaller scene photo, folded tables) ---------- */
@@ -660,15 +668,23 @@ function dropHTML(s,lab){if(!P.dq)P.dq=[...P.sortOrd];P.dst=P.dst||{};const n=s.
   const dots=P.sortOrd.map(k=>`<i class="${P.dst[k]||""}${k===ci?" cur":""}"></i>`).join("");
   const keys=two?"Left or right arrow places it in a zone.":`Keys 1 to ${s.bins.length} place it in a zone.`;
   const next=ci!=null?` Next card: ${s.cards[ci].t}.`:"";
-  const fb=last?`<div class="dk-fb ${last.ok?"ok":"no"}" role="status"><b>${last.ok?"Correct.":"Not quite. Back in the deck."}</b> ${s.cards[last.ci].t}${s.cards[last.ci].why?": "+s.cards[last.ci].why:last.ok?": "+s.bins[s.cards[last.ci].b]:""}<span class="vh">${next}</span></div>`:"";
+  const fb=last?`<div class="dk-fb ${last.ok?"ok":"no"}" role="status"><b>${last.ok?"Correct.":"Not quite. Back in the deck."}</b> ${s.cards[last.ci].t}${s.cards[last.ci].why?": "+s.cards[last.ci].why:last.ok?": "+s.bins[s.cards[last.ci].b]:""}<span class="vh">${next}</span></div>${!last.ok&&s.cards[last.ci].old&&(s.cards[last.ci].ob===undefined||s.cards[last.ci].ob===last.bi)?oldHTML(s.cards[last.ci].old):""}`:"";
   return `${badges(s)}${lab}<h2>${s.prompt}</h2><div class="dk${two?" dk2":""}" style="--n:${s.bins.length}">
    <div class="dk-dots" aria-hidden="true">${dots}</div>
-   <div class="dk-stage">${ci!=null?`<div class="dk-card${!placed&&!last?" nudge":""}" data-dc="${ci}" tabindex="0" role="button" aria-roledescription="card" aria-label="Card ${placed+1} of ${n}: ${s.cards[ci].t}. ${keys}"><span class="dk-grip" aria-hidden="true"></span><p>${s.cards[ci].t}</p></div>`:""}<div class="dk-shadow" aria-hidden="true"></div></div>
+   <div class="dk-stage">${P.dq.slice(1,3).map((_,j)=>`<div class="dk-back b${j}" aria-hidden="true"></div>`).reverse().join("")}${ci!=null?`<div class="dk-card${!placed&&!last?" nudge":last?" rise":""}" data-dc="${ci}" tabindex="0" role="button" aria-roledescription="card" aria-label="Card ${placed+1} of ${n}: ${s.cards[ci].t}. ${keys}"><span class="dk-num" aria-hidden="true">${placed+1}<small>/${n}</small></span><p>${s.cards[ci].t}</p></div>`:""}</div>
    <div class="dk-zones">${s.bins.map(zone).join("")}</div>
    <div class="dk-fbslot">${fb}</div></div>${srcLine(s)}`;}
-function dropPlace(bi){const s=P.steps[P.i];if(!P.dq||!P.dq.length||locked()||bi<0||bi>=s.bins.length)return;const ci=P.dq[0],ok=s.cards[ci].b===bi;P.dlast={ci,ok};P.dst=P.dst||{};
+// card leaves before the redraw: flies toward the chosen zone when right, shakes and tucks back into the deck when wrong
+function dropPlace(bi){const s=P.steps[P.i];if(!P.dq||!P.dq.length||locked()||P.dkBusy||bi<0||bi>=s.bins.length)return;const ci=P.dq[0],ok=s.cards[ci].b===bi,c=document.querySelector(".dk-card"),z=document.querySelector(`.dk-z[data-dz="${bi}"]`);
+  if(c&&z&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const a=c.getBoundingClientRect(),b=z.getBoundingClientRect(),dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
+    P.dkBusy=true;if(typeof txSound==="function")txSound(ok?"ok":"err");c.classList.remove("drag","nudge","rise");
+    if(ok){c.style.transition="transform .34s cubic-bezier(.5,0,.75,0),opacity .34s ease";c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx<0?-22:dx>0?22:0}deg) scale(.35)`;c.style.opacity="0";}
+    else{c.style.transition="";c.style.transform="";c.classList.add("miss");}
+    z.classList.add(ok?"got":"nope");setTimeout(()=>{P.dkBusy=false;dropApply(bi,true);},ok?320:520);return;}
+  dropApply(bi);}
+function dropApply(bi,quiet){const s=P.steps[P.i];const ci=P.dq[0],ok=s.cards[ci].b===bi;P.dlast={ci,ok,bi};P.dst=P.dst||{};
   if(ok){P.sort[ci]=bi;P.dq.shift();P.dst[ci]=P.dst[ci]==="miss"?"fix":"ok";}else{P.dropMiss=true;P.dst[ci]="miss";P.dq.push(P.dq.shift());}
-  if(typeof txSound==="function")txSound(ok?"ok":"err");
+  if(!quiet&&typeof txSound==="function")txSound(ok?"ok":"err");
   if(!P.dq.length)return dropDone();drawPlayer(".dk-card");}
 document.addEventListener("keydown",e=>{const c=e.target.closest&&e.target.closest(".dk-card");if(!c||!P||locked())return;const s=P.steps[P.i],two=s.bins.length===2;
   let bi=null;if(two&&e.key==="ArrowLeft")bi=0;else if(two&&e.key==="ArrowRight")bi=1;else if(/^[1-9]$/.test(e.key))bi=+e.key-1;
@@ -789,6 +805,10 @@ function nextStep(){
   if(P.i>=P.steps.length) finishLesson();
   drawPlayer();
 }
+// Solo Run mastery: the lesson counts as complete only after a clean run (every stage right first time, no hints); otherwise run again on a new random case. A lesson already completed stays completed.
+const soloClean=()=>P.l.txRun?!P.runRes.errs.length:P.l.thRun?P.thRes.first===P.thRes.rows.length:P.rxRes.first===P.rxRes.rows.length;
+const soloGate=()=>P.soloOpen?`<div class="solo-gate" role="status">${I.warn}<div><b>Run it again to complete this lesson</b><p>The Solo Run counts once every stage is right first time, without hints. The next run uses a new case.</p></div></div>`:"";
+const soloBtns=other=>P.soloOpen?`<button class="btn ghost" data-act="finish">Back to modules</button><button class="btn" data-act="retake">Run again</button>`:other;
 function tally(answers){
   const by={};for(const a of answers){(by[a.mod]=by[a.mod]||{r:0,n:0,miss:[]});by[a.mod].n++;if(a.ok)by[a.mod].r++;else by[a.mod].miss.push(a);}
   return by;
@@ -803,7 +823,8 @@ function finishLesson(){
   if(P.l.txRun){P.runRes=txRunResult();const R=P.runRes;S.sim={done:true,score:R.score,comp:R.comp,mode:P.txMode,date:today()};clearInterval(P.tick);}
   if(P.mode==="final"){const by=tally(A),pct=Math.round(r/A.length*100);const crit=A.filter(a=>!a.ok&&CRITICAL.includes(a.id)).map(a=>a.id);
     S.results[P.l.id]={pct,r,n:A.length,by,crit,met:r===A.length,date:today()};} // pass mark: 100%
-  S.done[P.l.id]=true; const t=today();
+  P.soloOpen=!!(P.l.txRun||P.l.thRun||P.l.rxRun)&&!soloClean()&&!S.done[P.l.id];
+  if(!P.soloOpen)S.done[P.l.id]=true; const t=today();
   if(!S.days.includes(t))S.days.push(t);S.days=S.days.slice(-60);
   if(courseDone(P.c)){const nx=COURSES.find(x=>reqMet(x)&&nextLesson(x));if(nx)S.current=nx.id;}
   save();P.status="complete";

@@ -33,7 +33,7 @@ COURSES.push(
      ]},
      {id:"ca-2", title:"Adult Trauma Arrest", steps:[
       {type:"choice", label:"Case", pop:"Adult trauma arrest", scope:"AP", prompt:"An adult in traumatic cardiac arrest after a high-speed collision. Which approach fits v2.6?",
-       options:["Prioritise adrenaline, following adult medical drug timing","Prioritise HOTT causes; adrenaline after volume replacement","Delay all interventions until you reach the hospital"], answer:1,
+       old:{0:"tarr"},options:["Prioritise adrenaline, following adult medical drug timing","Prioritise HOTT causes; adrenaline after volume replacement","Delay all interventions until you reach the hospital"], answer:1,
        fb:["Adult medical timing must not be reused for trauma arrest.",null,"Trauma arrest priorities start on scene."],
        explain:"Prioritise the HOTT causes, keep scene time to the minimum and give adrenaline only after volume replacement. Trauma arrest has its own priorities and its own drug timing.", src:"CPG 2.2 p.35"},
       {type:"read", title:"Trauma arrest priorities", pop:"Adult trauma arrest", scope:"AP", body:"Treat the reversible traumatic causes first (<b>HOTT</b>: hypovolaemia, oxygenation, tension pneumothorax, tamponade) and keep scene time to a minimum.",
@@ -113,11 +113,11 @@ COURSES.push(
      {id:"ca-6", title:"Cardioversion & Antiemetics", steps:[
       {type:"read", title:"Who cardioverts?", scope:"CCP", body:"Synchronised cardioversion is <b>CCP scope of practice only</b>. Your role as an AP is to recognise a life-threatening tachycardia, get a 12-lead ECG, apply the pads and request a CCP early. Know the energies so you can anticipate and support.", src:"HMCAS scope of practice · CPG 4.3–4.4"},
       {type:"choice", label:"Cardioversion", scope:"CCP", prompt:"A colleague says: \"It's 150 J for all synchronised cardioversion now.\" Is that right?",
-       options:["Yes, for both broad- and narrow-complex","No. 150 J is for broad-complex only","No, it's unchanged from v2.5"], answer:1,
+       old:{0:"cv150"},options:["Yes, for both broad- and narrow-complex","No. 150 J is for broad-complex only","No, it's unchanged from v2.5"], answer:1,
        fb:["Narrow-complex is different: 120 J if regular, 200 J if irregular.",null,"It has changed: adult broad-complex is now 150 J (was 200 J)."],
        explain:"Adult broad-complex: 150 J (was 200 J). Adult narrow-complex: 120 J if regular, 200 J if irregular. Escalate stepwise if the first shock fails.", src:"CPG 4.3 p.77 · CPG 4.4 p.79"},
       {type:"sort", label:"Anticipate the energy", scope:"CCP", prompt:"Adult, life-threatening compromise. Which first energy will the CCP select?", bins:["120 J","150 J","200 J"],
-       cards:[{t:"Regular narrow-complex (SVT)",b:0},{t:"Broad-complex tachycardia",b:1},{t:"Irregular narrow-complex (AF)",b:2}],
+       cards:[{t:"Regular narrow-complex (SVT)",old:"cv150",ob:1,b:0},{t:"Broad-complex tachycardia",old:"D7",ob:2,b:1},{t:"Irregular narrow-complex (AF)",old:"cv150",ob:1,b:2}],
        explain:"Broad 150 J · narrow regular 120 J · narrow irregular 200 J. Paediatric: 1–2 J/kg, escalating to max 4 J/kg.", src:"CPG 4.3–4.4"},
       {type:"read", title:"Sign-off after an antiemetic", scope:"CCP", body:"A CCP may give an antiemetic and sign the patient off to the AP crew for transport <b>only if all</b> of these are true:",
        points:["The patient is stable","There are no adverse effects","No other CCP medications have been given that aren't approved for sign-off to APs","Remember: antiemetics aren't routine; prophylaxis only for long transfers where motion sickness could be harmful (ondansetron doesn't treat motion sickness)"], src:"CPG 6.4 · ondansetron formulary"},
@@ -126,7 +126,7 @@ COURSES.push(
        fb:["Synchronised cardioversion is CCP scope only.",null,"A life-threatening tachycardia needs a CCP now, not at hospital. Request early and prepare for arrest."],
        explain:"Recognise, prepare and escalate. Pads on means the CCP can shock straight away, and you're ready if the patient goes pulseless.", src:"HMCAS scope of practice · CPG 4.3"},
       {type:"choice", label:"Case", scope:"CCP", prompt:"A CCP gave ondansetron and ketamine analgesia and wants to sign off to you. The patient is stable. Do you accept?",
-       options:["Yes, because the patient is stable","Not unless ketamine is approved for AP sign-off","Yes, antiemetic sign-off covers every drug"], answer:1,
+       old:{0:"handover",2:"handover"},options:["Yes, because the patient is stable","Not unless ketamine is approved for AP sign-off","Yes, antiemetic sign-off covers every drug"], answer:1,
        fb:["Stability alone isn't enough. There must also be no other CCP medications that aren't approved for sign-off.",null,"Antiemetic sign-off doesn't cover other CCP medications that aren't approved for sign-off."],
        explain:"Sign-off after an antiemetic needs all three conditions, including no other CCP medications not approved for sign-off. Otherwise the CCP continues care.", src:"CPG 6.4"}
      ]}

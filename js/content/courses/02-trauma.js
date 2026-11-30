@@ -15,7 +15,7 @@ const XT_EXIT={s:{Yes:0},a:{No:1},b:{No:1},c:{Yes:1},d:{No:2,Yes:3}},XT_D=[];
 // d: {n, pic, after, afterCap, case, facts, path:[[node,"yes"|"no",ev,why]...], m: correct method index, mWhy:[why per method], end}
 const xtWalk=d=>{XT_D.push(d);const nodes={},ids=d.path.map(p=>p[0]);d.path.forEach(([id,yes,ev,why],i)=>{const to=i<ids.length-1?ids[i+1]:"m",
   Y={t:"Yes",ic:"yes"},N={t:"No",ic:"no"},ok=yes?Y:N,bad=yes?N:Y;ok.to=to;bad.why=why;{const k=XT_EXIT[id][bad.t];bad.alt=`If ${bad.t.toLowerCase()}: ${k===undefined?"next question":XT_M[k].x}`;if(k!==undefined)bad.amk=XT_M[k].mk;}if(ev!==undefined)bad.ev=ev;nodes[id]={short:XT_Q[id][0],q:XT_Q[id][1],opts:[N,Y].map(o=>o)};});
-  nodes.m={short:"Method",q:"Which extrication method?",opts:XT_M.map(({t,ic,mk},i)=>i===d.m?{t,ic,mk,to:"e"}:{t,ic,mk,why:d.mWhy[i]})};
+  nodes.m={short:"Method",q:"Which extrication method?",opts:XT_M.map(({t,ic,mk},i)=>i===d.m?{t,ic,mk,to:"e"}:{t,ic,mk,why:d.mWhy[i],...(i===1&&d.m>=2?{old:"xt"}:{})})}; // rapid (board) extrication when the driver can get out = old habit
   nodes.e={end:d.end,tone:"p1",mk:XT_M[d.m].mk,ic:XT_M[d.m].ic};
   return {type:"walk",group:"xt",mk:XT_M[d.m].mk,gl:XT_M[d.m].sh,pic:d.pic,after:d.after,afterCap:d.afterCap,label:`Interactive algorithm · Driver ${d.n} of 4`,title:"Work through the extrication decision",scope:"AP",case:d.case,facts:d.facts,ref:"trauma-3",start:ids[0],nodes,src:d.src};};
 const XT_DRIVERS=[
@@ -48,21 +48,26 @@ const XT_CUE=["Soft signs","Needs help up","One leg","Unconscious"];
 Object.defineProperty(V,"xtroutes",{get:()=>`<div class="xr" role="table" aria-label="Route of each driver through the extrication decision"><div class="xr-r xr-h" role="row"><span role="columnheader"></span>${XT_D.map((d,j)=>`<span class="xr-d mk-${XT_M[d.m].mk}" role="columnheader"><b>${d.n}</b>${XT_CUE[j]}</span>`).join("")}</div>
 ${Object.keys(XT_Q).map((q,r)=>`<div class="xr-r" role="row"><span class="xr-q" role="rowheader">${XT_Q[q][0]}</span>${XT_D.map(d=>{const k=d.path.findIndex(p=>p[0]===q),last=k===d.path.length-1,M=XT_M[d.m];
   return k<0?`<span class="xr-c" role="cell"></span>`:`<span class="xr-c on mk-${M.mk}${k===0?" first":""}${last?" exit":""}" role="cell"><i>${d.path[k][1]?"Yes":"No"}</i>${last?`<em>${WICX(M.ic)}${M.sh}</em>`:""}</span>`;}).join("")}</div>`).join("")}</div>`});
+// method overview for the opening read (CPG 10.13 pp.200–202), same colours and icons as the decision walks
+const XT_WHEN=["Immediate threat to life, or unconscious with absent or ineffective breathing.","Hard neurological signs (loss of motor and sensory function), or a contraindication to self-extrication. Combi-carrier or trauma board and a rigid c-collar as extrication devices; consider removing both on the stretcher.","Cannot self-extricate independently. Gentle support or guidance only, e.g. an arm to stand up or holding the belt for stability. No dragging or uncontrolled lifting.","First line for all patients without a contraindication, including neck or back pain, soft neurological signs, signs of central cord syndrome and children who can follow instructions."];
+Object.defineProperty(V,"xtmethods",{get:()=>`<ul class="xm" aria-label="Extrication methods">${[3,2,1,0].map((i,j)=>`<li class="mk-${XT_M[i].mk}" style="--r:${[-3,2.5,-2,3][j]}deg">${j?`<svg class="xm-link" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 C0,70 100,30 100,100" vector-effect="non-scaling-stroke"/></svg>`:""}<span class="xm-pin" aria-hidden="true"></span><div class="xm-in"><div class="xm-h">${WICX(XT_M[i].ic)}<b>${XT_M[i].t}</b></div><p>${XT_WHEN[i]}</p></div></li>`).join("")}</ul>`});
 COURSES.push(
  { id:"trauma", title:"Trauma", category:"Module 1", hue:"--c-trauma", icon:"trauma", minutes:45, requires:["intro"],
    desc:"Extrication, the changed TXA indications, hands-on paediatric TXA preparation, seat belt sign bypass, and spinal or neurogenic shock.",
    coverage:"CPG 10.1, 10.2, 10.3, 10.4–10.7, 10.10, 10.11, 10.13 · TXA formulary · obstetric TXA crossover 12.1–12.4",
    units:[
     {title:"Extrication", lessons:[
-     {id:"tr-1", title:"Trapped Patient Case", steps:[
-      {type:"read", pic:"arrival", title:"Two-car collision", scope:"AP", body:"You arrive at a two-car collision on a main road. Civil Defence are on scene. One driver is still seated in the vehicle."},
-      {type:"choice", pic:"driver-window", after:"self-extrication", afterCap:"Self-extrication: guided by voice, supported only if needed.", label:"Case · before the update", scope:"AP", prompt:"Road traffic collision. The driver is alert, has neck pain, follows instructions and says they can stand. You find no neurological deficit. What is your first-choice extrication approach?",
-       options:["Full immobilised extraction because of the neck pain","Self-extrication or minimally assisted extrication","Leave the patient in the vehicle until the pain settles"], answer:1,
+     {id:"tr-1", title:"Extrication Options", steps:[
+      {type:"read", title:"New: CPG 10.13 extrication", scope:"AP", body:"All RTA patients are time dependent: plan to keep entrapment as short as possible. Self-extrication or minimally assisted extrication is now first line for every patient without a contraindication, guided by the U-STEP Out tool. <b>Contraindications:</b> unable to understand or follow instructions, or unable to stand on at least one leg. Four methods are available:", visual:"xtmethods", src:"CPG 10.13 pp.200–202"},
+      {type:"choice", pic:"driver-window", after:"self-extrication", afterCap:"Self-extrication: guided by voice, supported only if needed.", label:"Case", scope:"AP", prompt:"Road traffic collision. The driver is alert, has neck pain, follows instructions and says they can stand. You find no neurological deficit. What is your first-choice extrication approach?",
+       old:{0:"xt"},options:["Full immobilised extraction because of the neck pain","Self-extrication or minimally assisted extrication","Leave the patient in the vehicle until the pain settles"], answer:1,
        fb:["Neck or back pain is no longer a reason for an immobilised extraction. Self-extrication is now first line unless there's a contraindication.",null,"Trapped patients are time critical. Extricate as soon as possible."],
        explain:"CPG 10.13 is new. Self-extrication or minimal assistance is now first line for every patient without a contraindication, including neck or back pain, soft neurological signs and children who can follow instructions. <b>Contraindications:</b> unable to follow instructions, or unable to stand on at least one leg.", src:"CPG 10.13 p.200"},
       {type:"sort", drop:true, label:"Sort the patients", scope:"AP", prompt:"Self-extrication first line, or contraindicated?", bins:["Self-extrication first line","Contraindicated"],
        cards:[{t:"Adult with neck pain who follows instructions and can stand",b:0,why:"Neck or back pain is no longer a reason for an immobilised extraction."},{t:"9-year-old who follows instructions and can stand",b:0,why:"Children who can follow instructions are in the self-extrication group."},{t:"Tingling in one hand that doesn't follow a nerve pathway (non-dermatomal tingling)",b:0,why:"Non-dermatomal tingling is a soft neurological sign: self-extrication still applies."},{t:"Weakness or burning pain in the arms and hands, worse than in the legs (signs of central cord syndrome)",b:0,why:"Signs of central cord syndrome are in the self-extrication group."},{t:"Confused and unable to follow instructions",b:1,why:"Unable to understand or follow instructions is a contraindication."},{t:"Unable to stand on at least one leg",b:1,why:"Unable to stand on at least one leg is a contraindication."}],
-       explain:"Neck or back pain, soft neurological signs such as non-dermatomal tingling, signs of central cord syndrome and children who can follow instructions are all in the self-extrication group. Contraindications: unable to understand or follow instructions, or unable to stand on at least one leg.", src:"CPG 10.13 p.200"},
+       explain:"Neck or back pain, soft neurological signs such as non-dermatomal tingling, signs of central cord syndrome and children who can follow instructions are all in the self-extrication group. Contraindications: unable to understand or follow instructions, or unable to stand on at least one leg.", src:"CPG 10.13 p.200"}
+     ]},
+     {id:"tr-1b", title:"Extrication Decision", steps:[
       ...XT_DRIVERS,
       {type:"read", title:"Four drivers, four routes", scope:"AP", body:"The same CPG 10.13 decisions, in the same order, led each driver to a different extrication method. Patients who can't follow instructions or can't stand on at least one leg also need rapid extrication with gentle handling (manual extrication), using the combi-carrier or trauma board and a rigid c-collar. Consider removing both once the patient is on the stretcher.", visual:"xtroutes", src:"CPG 10.13 pp.200–202"}
      ]},
@@ -111,7 +116,7 @@ COURSES.push(
     {title:"Tranexamic acid (TXA)", lessons:[
      {id:"tr-3", title:"TXA Indications", steps:[
       {type:"choice", label:"Case", scope:"AP", prompt:"A 7-year-old fell 40 minutes ago. Isolated head injury, GCS 10. You're the AP on scene. TXA?",
-       options:["No. APs give TXA to adults only","Yes. Isolated TBI with GCS ≤12 qualifies","No. Paediatric TXA is for CCPs only"], answer:1,
+       old:{0:"D1",2:"D1"},options:["No. APs give TXA to adults only","Yes. Isolated TBI with GCS ≤12 qualifies","No. Paediatric TXA is for CCPs only"], answer:1,
        fb:["That was v2.5. Paediatric IV TXA is now within AP scope.",null,"In v2.5, paediatric TXA was CCP only and for haemorrhage. v2.6 brings it into AP scope and adds isolated TBI with GCS ≤12."],
        explain:"Paediatric IV TXA is now within AP scope. Indication: a child under 14 with major trauma less than 3 hours old and either suspected or confirmed major haemorrhage, or isolated TBI with GCS ≤12. <b>Contraindications:</b> TXA hypersensitivity, injury over 3 hours old, significant blood loss unlikely.", src:"Formulary TXA v2.6 p.392 (v2.5 p.377) · HMCAS Paediatric IV TXA poster"},
       {type:"walk", label:"Interactive algorithm", title:"Decide on TXA", scope:"AP",
@@ -123,7 +128,7 @@ COURSES.push(
               d:{short:"Any contraindication?",q:"Any contraindication: TXA hypersensitivity, injury over 3 hours old, or significant blood loss unlikely?",opts:[{t:"No",ic:"no",to:"e"},{t:"Yes",ic:"yes",ev:5,why:"Check the case: no known allergies, the injury is 50 minutes old and significant blood loss is likely."}]},
               e:{end:"Give TXA. 15 mg/kg from the chart, given over 10 minutes. Within AP scope.",tone:"p1"}},
        src:"HMCAS Paediatric IV TXA poster"},
-      {type:"sort", label:"Sort the cases", scope:"AP", prompt:"Give or withhold TXA?", bins:["Give TXA","Withhold TXA"],
+      {type:"sort", drop:true, label:"Sort the cases", scope:"AP", prompt:"Give or withhold TXA?", bins:["Give TXA","Withhold TXA"],
        cards:[{t:"5 years, pelvic injury 2 hours 45 minutes ago, pale and tachycardic",b:0,why:"Suspected major haemorrhage, still under 3 hours: give."},
         {t:"9 years, isolated head injury 1 hour ago, GCS 12",b:0,why:"TBI with GCS ≤12: GCS 12 qualifies. Give."},
         {t:"4 years, abdominal injury 3 hours 15 minutes ago, suspected internal bleeding",b:1,why:"Injury over 3 hours old: withhold."},
@@ -132,7 +137,7 @@ COURSES.push(
         {t:"11 years, isolated head injury 30 minutes ago, GCS 14",b:1,why:"GCS above 12 with no major haemorrhage: TXA not indicated."}],
        explain:"Give (under 14 years, injury under 3 hours): suspected or confirmed major haemorrhage, or TBI with GCS ≤12. Withhold: injury over 3 hours old, significant blood loss unlikely, or hypersensitivity to TXA.", src:"CPG TXA formulary p.392 · HMCAS Paediatric IV TXA poster"},
       {type:"sort", drop:true, label:"Sort the cards", scope:"AP", prompt:"Is TXA an indication in v2.6?", bins:["TXA indication","Not a TXA indication"],
-       cards:[{t:"Postpartum haemorrhage",b:0,why:"PPH is the only obstetric TXA indication."},{t:"Ectopic pregnancy with bleeding",b:1,why:"TXA was removed from the ectopic pregnancy algorithm."},{t:"Miscarriage",b:1,why:"TXA was removed from the miscarriage algorithm."},{t:"Placental abruption",b:1,why:"TXA was removed from the placental abruption algorithm."},{t:"Placenta praevia",b:1,why:"TXA was removed from the placenta praevia algorithm."}],
+       cards:[{t:"Postpartum haemorrhage",b:0,why:"PPH is the only obstetric TXA indication."},{t:"Ectopic pregnancy with bleeding",old:"D3",b:1,why:"TXA was removed from the ectopic pregnancy algorithm."},{t:"Miscarriage",old:"D3",b:1,why:"TXA was removed from the miscarriage algorithm."},{t:"Placental abruption",old:"D3",b:1,why:"TXA was removed from the placental abruption algorithm."},{t:"Placenta praevia",old:"D3",b:1,why:"TXA was removed from the placenta praevia algorithm."}],
        explain:"PPH is the only obstetric TXA indication (CPG 12.1–12.4). TXA was removed from the abruption, praevia, ectopic and miscarriage algorithms; this does not reduce the urgency of haemorrhage care.", src:"Formulary TXA v2.6 p.392 (v2.5 p.377) · Circular rows 22–25, 29"}
      ]},
      {id:"tr-4", title:"TXA Dose Chart", steps:[
@@ -142,7 +147,7 @@ COURSES.push(
        fbv:{"240":"240 is the dose in mg. The question asks for the volume in mL: divide by 10 mg/mL.","2.4":"At 10 mg/mL, every 10 mg is 1 mL: 240 ÷ 10.","100":"The whole 100 mL bag holds 1 g, far more than this child's 240 mg dose."},
        explain:"240 mg ÷ 10 mg/mL = 24 mL, given over 10 minutes.", src:"HMCAS Paediatric IV TXA poster"},
       {type:"choice", label:"Practice · give", scope:"AP", prompt:"The 4-year-old's 24 mL is drawn up from the bag into the 50 mL syringe. How do you give it?",
-       options:["From the syringe through the three-way tap, over 10 minutes","Through a giving set from the bag, over 10 minutes","From the syringe through the three-way tap, over 1 minute"], answer:0,
+       old:{2:"txa-push"},options:["From the syringe through the three-way tap, over 10 minutes","Through a giving set from the bag, over 10 minutes","From the syringe through the three-way tap, over 1 minute"], answer:0,
        fb:[null,"Under 8 years and under 30 kg, the dose is drawn up and given from the syringe. The bag holds 1 g: running it through a giving set risks giving far more than the dose.","TXA is given over 10 minutes. A rapid push can drop the child's blood pressure."],
        explain:"Under 8 years: draw the chart volume up into the syringe and give it through the three-way tap over 10 minutes. From 8 years or over 30 kg, the remaining volume in the bag is given through the giving set instead.", src:"HMCAS Paediatric IV TXA poster"},
       {type:"chain", label:"Practice · baby", scope:"AP", intro:"For babies aged 0–12 months, estimate the weight: <b>(age in months × 0.5) + 4</b>.", prompt:"An 8-month-old baby meets the criteria. Work through the calculation.",
@@ -153,7 +158,7 @@ COURSES.push(
       {type:"scrub", scrub:"txabag", label:"Try it", scope:"AP"},
       {type:"chartpick", label:"Case · dose", scope:"AP", story:"Hana, 9 years. Fell from a second-floor balcony 1 hour ago. Open femur fracture with active bleeding and cool peripheries: suspected major haemorrhage, so TXA is indicated.", age:9, col:"drawOut", prompt:"Tap Hana's row: how much do you draw out and discard?", explain:"9 years: 34 kg, 500 mg. Draw out and discard 40 mL.", src:"HMCAS Paediatric IV TXA poster"},
       {type:"choice", label:"Case · give", scope:"AP", prompt:"You've drawn out and discarded 40 mL. How do you give Hana's dose?",
-       options:["Give the remaining 60 mL over 10 minutes","Give the remaining 60 mL as a 1-minute push","Draw up 50 mL in a syringe, give over 10 minutes"], answer:0,
+       old:{1:"txa-push"},options:["Give the remaining 60 mL over 10 minutes","Give the remaining 60 mL as a 1-minute push","Draw up 50 mL in a syringe, give over 10 minutes"], answer:0,
        fb:[null,"TXA is given over 10 minutes. A rapid push can drop the child's blood pressure.","From 8 years or over 30 kg you don't draw the dose up. Give the remaining volume through the set: it includes 10 mL to compensate for the set."],
        explain:"The remaining 60 mL is Hana's 50 mL dose plus 10 mL to compensate for the administration set. Give it over 10 minutes.", src:"HMCAS Paediatric IV TXA poster"}
      ]},

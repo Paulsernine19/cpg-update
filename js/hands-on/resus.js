@@ -352,7 +352,7 @@ TXS.ccice={phases:["decide","place","temp"],init:st=>{st.tag="ccice";st.rx=1;st.
 
 /* ====================== ON THE STRETCHER (SMR) ====================== */
 TXS.smr={phases:["board","blocks","secure","angle"],init:(st,c)=>{st.tag="smr";st.rx=1;st.ang=0;},
-  guide:s=>P.txMode==="guided"?[["thinking",s.variant==="unc"?"Unconscious motorcyclist, GCS 6, extricated on the combi-carrier and now on the stretcher.":"Alert driver, GCS 15, neck pain. Self-extricated to the stretcher via the combi-carrier. She's distressed lying flat on the board."]]:null,
+  guide:s=>P.txMode==="guided"?[["thinking",s.variant==="unc"?"Unconscious motorcyclist, GCS 6, extricated on the combi-carrier and now on the stretcher.":"Alert driver, GCS 15, neck pain. Manually extricated on the combi-carrier and now on the stretcher. She's distressed lying flat on the board."]]:null,
   hint:(c,st)=>({board:c.conscious?"Consider removing the board once on the stretcher, particularly if it's causing distress.":"Keep the unconscious trauma patient on the combi-carrier.",blocks:"Head blocks apply on the board or on the stretcher.",secure:"On the board: spider harness plus stretcher straps. Off the board: stretcher straps.",angle:"Up to 30° if lying flat causes distress."}[st.phase]),
   body:(st,c)=>{
    const who=c.conscious?"Alert, GCS 15, neck pain, distressed lying flat":"Unconscious, GCS 6";
@@ -366,7 +366,7 @@ TXS.smr={phases:["board","blocks","secure","angle"],init:(st,c)=>{st.tag="smr";s
 /* ====================== actions ====================== */
 function rxClick(t,st){
   const a=t.dataset.tx,s=P.steps[P.i],c=rxCase(s),i=t.dataset.i!==undefined?+t.dataset.i:null;
-  const pick=(ok,okMsg,next,badTitle,badWhy,outcome)=>ok?txOk(okMsg,{next}):txErr(badTitle,badWhy,outcome,{always:true});
+  const pick=(ok,okMsg,next,badTitle,badWhy,outcome,old)=>ok?txOk(okMsg,{next}):txErr(badTitle,badWhy,outcome,{always:true,old});
   switch(a){
   case "noop": return true;
   case "rxkit": st.sel[t.dataset.id]=!st.sel[t.dataset.id];txSound("click");drawPlayer(`[data-id="${t.dataset.id}"]`);return true;
@@ -447,7 +447,7 @@ function rxClick(t,st){
       if(Math.abs(v-want)>0.005) return txErr(`Adrenaline ${v||"blank"} mg`,`0.01 mg/kg × ${c.w} kg = ${want} mg (${(want*10).toFixed(1)} ml of 1:10,000).`,v>want?"A tenfold error with adrenaline in a child can cause dangerous arrhythmias.":undefined,{always:true}),true;
     } else if(!due){
       const why=c.pop==="trauma"?(!ccTxDone(st)||st.fluid<500?`Not yet: treat the reversible causes and give at least 500 ml normal saline first (${st.fluid} ml so far).`:"Adrenaline repeats every 4 minutes (every second cycle)."):st.lastAdr!=null?"Adrenaline repeats every 4 minutes (every second cycle).":"Adult medical shockable arrest: first adrenaline after the third shock.";
-      return txErr("Adrenaline not due",why,c.pop==="trauma"&&st.fluid<500?"Adrenaline into an empty circulation won't restore output.":undefined,{always:true}),true;}
+      return txErr("Adrenaline not due",why,c.pop==="trauma"&&st.fluid<500?"Adrenaline into an empty circulation won't restore output.":undefined,{always:true,old:c.pop==="trauma"&&st.lastAdr==null?"tarr":undefined}),true;}
     st.given.push("adr");st.lastAdr=st.cyc;st.log.push(c.pop==="paed"?`Adr ${(c.w*.01).toFixed(2)} mg`:"Adr 1 mg");txLog(true,"Adrenaline cycle "+st.cyc);txSound("ok");drawPlayer();return true;}
   case "ccamio": {const d=ccDue(c,st),first=!st.amio1,want=c.pop==="paed"?Math.min(c.w*5,first?300:150):(first?300:150);
     const v=c.pop==="paed"?+(document.getElementById("ccamin")||{}).value:+t.dataset.v;
@@ -460,7 +460,7 @@ function rxClick(t,st){
     const ek=c.ev&&c.ev[st.cyc];if(ek&&!st.evd[st.cyc]){st.evd[st.cyc]=1;st.evk=ek;st.phase="event";txSound("alert");drawPlayer();return true;}
     st.cyc++;st.given=[];st.phase="check";txSound("click");drawPlayer();return true;}
   case "ccfi": {const S2=[0,1,2,3,4,5,6,7,9,12,15,25],k=S2.indexOf(st.fi)+ +t.dataset.d;if(k<0||k>=S2.length)return true;st.fi=S2[k];txSound("click");drawPlayer(`[data-tx="ccfi"][data-d="${t.dataset.d}"]`);return true;}
-  case "ccspo": {const s2=st.spo;if(s2>=94&&s2<=98)txOk(`SpO₂ ${s2}%: within 94–98%. Avoid hyperoxaemia after ROSC.`,{next:"bp"});else txErr(`SpO₂ ${s2}%`,s2>98?"Too high. Titrate oxygen down to 94–98%; prolonged 100% is hyperoxaemia.":"Too low. Titrate oxygen up to 94–98%.",undefined,{always:true});return true;}
+  case "ccspo": {const s2=st.spo;if(s2>=94&&s2<=98)txOk(`SpO₂ ${s2}%: within 94–98%. Avoid hyperoxaemia after ROSC.`,{next:"bp"});else txErr(`SpO₂ ${s2}%`,s2>98?"Too high. Titrate oxygen down to 94–98%; prolonged 100% is hyperoxaemia.":"Too low. Titrate oxygen up to 94–98%.",undefined,{always:true,old:s2>98?"spo2":undefined});return true;}
   case "ccbp": return pick(i===0,c.pop==="paed"?"10 ml/kg fluid boluses as required, titrated to the age-based SBP target.":"250 ml boluses to SBP >90 / MAP >65, reassessing after each.","co2","Fluid",c.pop==="paed"?(i===1?`The SBP target for ${c.age} year${c.age>1?"s":""} is (age × 2) + 70 = ${c.age*2+70} mmHg. 66 is below it.`:"Give a fluid bolus first. An adrenaline infusion is only considered if vasopressor support is still needed."):(i===1?"Give 250 ml boluses and reassess. Avoid overload.":"SBP 82 is below the >90 mmHg target.")),true;
   case "ccco2": return pick(i===1,"A high EtCO₂ is expected after ROSC. Don't try to normalise it on scene, and don't hyperventilate: use tidal volumes for ideal body weight.",c.pop==="adult"?"dest":"END","Ventilation","Don't try to normalise EtCO₂ before hospital; it is corrected over time in hospital. Use tidal volumes for ideal body weight and don't hyperventilate."),true;
   case "ccdest": return pick(i===1,"Avoid rapid movement for up to 10 minutes after ROSC, as it can cause re-arrest. A STEMI goes to a PCI facility, with hospital prenotification.","END","Plan",i===0?"A STEMI needs a facility for PCI, and moving him straight away risks re-arrest.":"Avoid rapid movement for up to 10 minutes after ROSC, and prenotify before arrival, not on arrival."),true;
@@ -469,7 +469,7 @@ function rxClick(t,st){
     st.wrongId=null;st.ice.push(z.id);txSound("snap");if(st.ice.length===3)txOk("Ice packs in both axillae and the groin.",{next:"temp"});else drawPlayer();return true;}
   case "cctemp": return pick(i===0,"Don't let the temperature fall below 33 °C, and update the hospital on the cooling measures.","END","Temperature",i===1?"Temperature must not fall below 33 °C.":"Ice packs go to the axillae and groin, and cooling should now be reduced, not increased.","Over-cooling below 33 °C risks arrhythmias and bleeding."),true;
   /* SMR */
-  case "smrb": {const ok=(t.dataset.v==="keep")!==c.conscious;return pick(ok,c.conscious?"Remove the board once she's on the stretcher, particularly as it's causing distress.":"Keep the unconscious trauma patient on the combi-carrier.","blocks","Combi-carrier",c.conscious?"The combi-carrier is mainly an extrication and carrying device. Consider removing it on the stretcher.":"Unconscious trauma patients should be kept on the combi-carrier."),true;}
+  case "smrb": {const ok=(t.dataset.v==="keep")!==c.conscious;return pick(ok,c.conscious?"Remove the board once she's on the stretcher, particularly as it's causing distress.":"Keep the unconscious trauma patient on the combi-carrier.","blocks","Combi-carrier",c.conscious?"The combi-carrier is mainly an extrication and carrying device. Consider removing it on the stretcher.":"Unconscious trauma patients should be kept on the combi-carrier.",undefined,c.conscious?"combi":undefined),true;}
   case "smrh": return pick(t.dataset.v==="1","Head blocks always, on the board or the stretcher.","secure","Head blocks","Head blocks should be applied whether on the board or the stretcher."),true;
   case "smrs": return pick(i===0,c.conscious?"Off the board: secure with the stretcher straps.":"On the board: spider harness, plus the board secured with the stretcher straps.",c.conscious?"angle":"END","Securing",c.conscious?"Patients on the stretcher without the board are secured with the stretcher straps.":"On the board, use the spider harness and secure it to the stretcher with the stretcher straps."),true;
   case "smra": st.ang=Math.max(0,Math.min(60,st.ang+ +t.dataset.d));txSound("click");drawPlayer(`[data-tx="smra"][data-d="${t.dataset.d}"]`);return true;
@@ -492,18 +492,18 @@ function rxRunEnd(){
   const R=P.rxRes,good=R.first===R.rows.length;
   return `<div></div><div class="p-body"><div class="done wide">
    <div class="mate big"><img src="${TXM((good?"avatar-celebrate":"avatar-happy")+"-half.webp")}" alt="Crew mate" width="150"><div class="bubble"><p><b>${good?"Clean run.":"Your learning summary."}</b> ${good?"Every stage first time, without hints.":"Review the stages that needed another attempt or a hint."}</p></div></div>
-   <span class="label">${RX_RUNS[R.kind].title}${R.label?" · "+R.label:""} · ${txFmt(R.time)}</span><h1 style="font-size:2rem">${R.first} / ${R.rows.length} stages first attempt</h1>
+   ${soloGate()}<span class="label">${RX_RUNS[R.kind].title}${R.label?" · "+R.label:""} · ${txFmt(R.time)}</span><h1 style="font-size:2rem">${R.first} / ${R.rows.length} stages first attempt</h1>
    <div class="tiles"><div class="tile"><b style="color:var(--good)">${R.first}</b><span>Without retries or hints</span></div><div class="tile"><b style="color:${R.errors?"var(--bad)":"var(--ink)"}">${R.errors}</b><span>Errors</span></div><div class="tile"><b style="color:var(--sun)">${R.hints}</b><span>Hints</span></div></div>
    <div class="res">${R.rows.map(r=>`<div class="resrow"><b>${r.title}</b><small class="${r.errors||r.hints?"no":"ok"}">${r.errors?r.errors+" error"+(r.errors>1?"s":""):""}${r.errors&&r.hints?" · ":""}${r.hints?r.hints+" hint"+(r.hints>1?"s":""):""}${!r.errors&&!r.hints?"First attempt":""}</small>${r.choices.length?`<p class="note" style="grid-column:1/-1;margin:0">To review: ${r.choices.join("; ")}.</p>`:""}${r.errors||r.hints?`<div class="revisit"><button class="btn ghost sm" data-revisit="${r.lesson}" data-step="${Math.max(0,lessonById(r.lesson).l.steps.findIndex(s=>s.stage===r.k||s.key===r.k))}">Revisit: ${lessonById(r.lesson).l.title}</button></div>`:""}</div>`).join("")}</div>
   </div></div>
-  <div class="p-foot"><div class="foot-in"><div class="foot-btns"><button class="btn ghost" data-act="retake">Run again</button>${finishBtns()}</div></div></div>`;
+  <div class="p-foot"><div class="foot-in"><div class="foot-btns">${soloBtns(`<button class="btn ghost" data-act="retake">Run again</button>${finishBtns()}`)}</div></div></div>`;
 }
 function rxTop(s){
   const c=rxCase(s),k=P.l.scene;
   if(["nrintro","ccintro"].includes(s.stage)) return "";
   if(k==="nbr") return `<div class="pt"><div class="pt-id"><b>Newborn</b><span>${c.gest} weeks · ${c.weight} kg</span></div><div class="pt-v"><span>${c.gest<37?"Preterm":"Term"}</span><span>O₂ start <b>${nbO2(c)===21?"room air":"30%"}</b></span></div></div>`;
   if(k==="code") return `<div class="pt"><div class="pt-id"><b>${c.label.split(" · ")[0]}</b><span>${c.label.split(" · ").slice(1).join(" · ")}</span></div><div class="pt-v"><span>${c.pop==="paed"?"Weight <b>"+c.w+" kg</b>":"Monitor <b>"+c.device+"</b>"}</span></div></div>`;
-  return `<div class="pt"><div class="pt-id"><b>Trauma patient</b><span>${c.conscious?"GCS 15 · neck pain":"GCS 6 · unconscious"}</span></div><div class="pt-v"><span>SMR</span></div></div>`;
+  return `<div class="pt"><div class="pt-id"><b>${c.conscious?"Woman":"Motorcyclist"}</b><span>${c.conscious?"GCS 15 · neck pain":"GCS 6 · unconscious"}</span></div><div class="pt-v"><span>SMR</span></div></div>`;
 }
 
 function txTurn(st){st.turns++;txSound("slosh");const t=document.getElementById("txturns");if(t)t.textContent=st.turns;const s=document.getElementById("txstreak");if(s)s.style.opacity=Math.max(0,1-st.turns/3);}
@@ -633,7 +633,7 @@ function txBody(s){
 function txFoot(s){
   const st=P.sx;
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
-  if(st.fb) return `<div class="fb"><h3>Not quite</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
+  if(st.fb) return `<div class="fb"><h3>Not quite</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
   const hint=(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!(st.phase==="process");
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";
   if(!main&&!hint) return `<p class="note" style="text-align:center;margin:0">${P.txMode==="guided"?"Choose an option above.":"Work through the task above."}</p>`;
@@ -668,12 +668,12 @@ function txRunEnd(){
   const R=P.runRes;
   return `<div></div><div class="p-body"><div class="done wide">
    <div class="mate big"><img src="${TXM((R.comp?"avatar-celebrate":"avatar-happy")+"-half.webp")}" alt="Crew mate" width="150"><div class="bubble"><p><b>${R.comp?"Well done.":"Good effort."}</b> ${R.comp?"You prepared and gave the TXA safely.":"Review the steps below, then try again."}</p></div></div>
-   <span class="label">${P.txMode==="pressure"?"Pressure":"Independent"} run · ${P.runCase.name}, ${P.runCase.ageLabel}</span>
+   ${soloGate()}<span class="label">${P.txMode==="pressure"?"Pressure":"Independent"} run · ${P.runCase.name}, ${P.runCase.ageLabel}</span>
    <h1 style="font-size:2rem">${R.score}% · ${R.comp?"Competent":"Needs review"}</h1>
    <div class="tiles"><div class="tile"><b style="color:var(--accent)">${R.score}%</b><span>Score</span></div><div class="tile"><b style="color:${R.over?"var(--bad)":"var(--ink)"}">${txFmt(R.time)}</b><span>${P.txMode==="pressure"?"Time · target 08:00":"Time"}</span></div><div class="tile"><b style="color:${R.errs.length?"var(--bad)":"var(--good)"}">${R.errs.length}</b><span>Errors</span></div></div>
    <div class="res">${R.byStage.map(b=>`<div class="resrow"><b>${b.name}</b><small class="${b.n?"no":"ok"}">${b.n?b.n+" error"+(b.n>1?"s":""):"First try"}</small>${b.n?`<div class="revisit"><button class="btn ghost sm" data-revisit="${TX_STAGE_LESSON[b.k]}">Revisit: ${TX_STAGE_NAMES[b.k]}</button></div>`:""}</div>`).join("")}</div>
    <div class="res"><div class="resrow" style="display:block"><b>Technique ${R.tech.filter(x=>x.ok).length}/${R.tech.length}</b><p class="note" style="margin:4px 0 8px">A skill counts only if it was done right first time.</p><ul class="techlist">${R.tech.map(x=>`<li class="${x.ok?"ok":"no"}">${x.ok?I.check:I.x}${x.n}</li>`).join("")}</ul></div></div>
   </div></div>
-  <div class="p-foot"><div class="foot-in"><div class="foot-btns">${P.txMode==="independent"?`<button class="btn ghost" data-act="tx-pressure">Try pressure mode</button>`:`<button class="btn ghost" data-act="retake">Run again</button>`}${finishBtns()}</div></div></div>`;
+  <div class="p-foot"><div class="foot-in"><div class="foot-btns">${soloBtns(`${P.txMode==="independent"?`<button class="btn ghost" data-act="tx-pressure">Try pressure mode</button>`:`<button class="btn ghost" data-act="retake">Run again</button>`}${finishBtns()}`)}</div></div></div>`;
 }
 

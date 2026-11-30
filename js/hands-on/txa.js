@@ -119,7 +119,7 @@ function txOk(msg,o={}){
 function txErr(title,why,outcome,o={}){
   txLog(false,title); P.sx.err=true; txSound("err");
   const guided=P.txMode==="guided";
-  P.sx.fb={ok:false,title,msg:guided||o.always?(why||title):"Incorrect — review and try again.",outcome};
+  P.sx.fb={ok:false,title,msg:guided||o.always?(why||title):"Incorrect — review and try again.",outcome,old:o.old};
   P.sx.mood=TX_CRIT.test(title)?"warning":"sad";
   if(guided||o.always) txSay(P.sx.fb.msg);
   drawPlayer();
