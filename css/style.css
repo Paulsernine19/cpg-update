@@ -2130,3 +2130,39 @@ details.vfold[open]>summary{margin-bottom:10px}details.vfold[open]>summary::afte
  .step.is-walk .wq{padding:12px 14px}.step.is-walk .wq h3{font-size:1.05rem;line-height:1.35;margin:0 0 6px}.step.is-walk .wq .label{font-size:.68rem}
  .step.is-walk .wopts.yn .oic{width:36px;height:36px}
 }
+
+/* RACE clip practice (raceclip): clip frame (placeholder until vid/stroke/ has the file), score buttons, results table */
+.rc-dots{display:flex;gap:6px;justify-content:center;margin:4px 0 10px}
+.rc-dots i{width:22px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.rc-dots i.cur{background:var(--accent)}.rc-dots i.ok,.rc-dots i.done{background:var(--good)}.rc-dots i.miss{background:var(--sun)}
+.rc-item{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.rc-item h3{margin:0;font-size:1.15rem}
+.rc-clip{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0d1021}
+.rc-clip video{width:100%;height:100%;display:block;object-fit:contain;background:#0d1021}
+.rc-ph{display:none;position:absolute;inset:0;place-content:center;justify-items:center;gap:4px;padding:12px;text-align:center;color:#e8ebf9;background:repeating-linear-gradient(135deg,#161a30 0 14px,#1b2040 14px 28px)}
+.rc-clip.ph video{display:none}.rc-clip.ph .rc-ph{display:grid}
+.rc-play{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);margin-bottom:4px}.rc-play svg{width:22px;height:22px}
+.rc-ph span{font-size:.85rem;opacity:.85}.rc-ph code{font-size:.75rem;opacity:.7}.rc-ph small{font-size:.75rem;color:#f5c26b}
+.rc-ask{margin:0;font-size:.92rem;color:var(--muted)}
+.rc-sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:8px}
+.rc-sc.g{grid-auto-flow:row;grid-template-columns:1fr}
+.rc-b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.rc-b b{font-size:1.25rem;min-width:1ch;text-align:center}.rc-sc.g .rc-b{justify-content:flex-start}.rc-sc.g .rc-b span{font-size:.95rem}
+.rc-sc.two .rc-b{flex-direction:column;gap:2px;text-align:center}.rc-sc.two .rc-b span{font-size:.78rem;color:var(--muted)}
+.rc-b:hover:not(:disabled){border-color:var(--accent)}.rc-b:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rc-b.sel{border-color:var(--accent);background:var(--accent-soft)}
+.rc-b.ok{border-color:var(--good);background:var(--good-soft)}.rc-b.no{border-color:var(--bad);background:var(--bad-soft)}
+.rc-b:disabled{cursor:default}
+.rc-fb{margin:0;padding:10px 12px;border-radius:12px;font-size:.95rem}.rc-fb.ok{background:var(--good-soft)}.rc-fb.no{background:var(--bad-soft)}
+.rc-fb.ok>b:first-child{color:var(--good)}.rc-fb.no>b:first-child{color:var(--bad)}
+.rc-nav{display:flex;gap:8px;justify-content:flex-end}.rc-nav:empty{display:none}
+.rc-res{display:grid;gap:10px}
+.rc-tot{margin:0;padding:12px 14px;border-radius:14px;font-size:.98rem}.rc-tot.ok{background:var(--good-soft)}.rc-tot.no{background:var(--sun-soft)}
+.rc-tab{width:100%;border-collapse:collapse;font-size:.95rem;background:var(--surface);border-radius:14px;overflow:hidden}
+.rc-tab th,.rc-tab td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.rc-tab th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.rc-tab tr.no td:nth-child(2){color:var(--bad);font-weight:700}.rc-tab tr.ok td:nth-child(2){color:var(--good);font-weight:700}
+.rc-rp{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer}.rc-rp svg{width:16px;height:16px}
+.rc-view{display:grid;gap:6px}.rc-view p{margin:0;font-size:.92rem}
+.rc-route{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}.rc-route p{margin:0}
+.rc-clip{width:100%;max-width:calc(46vh * 16 / 9);margin:0 auto}

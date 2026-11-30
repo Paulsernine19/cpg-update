@@ -90,3 +90,53 @@ function rbNote(){let c=P.rbLast;if(!c||c.kind!=="mid"||c.dest!==0){c=rbCase("mi
    {k:"Home address",v:"Zone 38",why:"Not on the prenotification list"},{k:"Occupation",v:"Retired",why:"Not on the prenotification list"},{k:"Past surgery",v:"Appendix",why:"Not on the prenotification list"},{k:"Next of kin",v:c.male?"Wife":"Husband",why:"Not on the prenotification list"}];
   for(let i=tiles.length-1;i>0;i--){const j=rbR(i+1);[tiles[i],tiles[j]]=[tiles[j],tiles[i]];}
   c.note={tiles,msg:`CC:E, stroke prenotification for HGH ED: ${c.male?"male":"female"}, ${c.age}. Last seen well ${rbClock(c.lkwT)}. BEFAST positive: ${bef.join(", ")}. RACE ${c.total}. RBS ${c.rbs} mmol/L. BP ${c.bp}. ${c.ac==="No anticoagulants"?"No anticoagulants":"On "+ac}. ETA ${c.eta} minutes.`};return c.note;}
+/* ============================ RACE CLIP PRACTICE (step type "raceclip") ============================
+   One patient, scored item by item from short clips of the patient's response (CPG 3.1 p.63 RACE table).
+   mode:"guided": each score button shows its RACE description, feedback after every item.
+   mode:"solo": numbers only, no feedback until the end; the end screen compares every item and, with route:{lkw}, asks the destination.
+   Clips: vid/stroke/<patient>_<item>.mp4 (items face, arm, leg, gaze, cort). A missing file shows a placeholder frame.
+   score:{face,arm,leg,gaze,cort} = the instructor's label for each clip. side "right" → aphasia, "left" → agnosia. */
+const RC_ITEMS=[{k:"face",t:"Facial palsy",a:["Absent","Mild","Moderate / severe"]},{k:"arm",t:"Arm motor impairment",a:["Normal / mild","Moderate","Severe"]},
+ {k:"leg",t:"Leg motor impairment",a:["Normal / mild","Moderate","Severe"]},{k:"gaze",t:"Head and gaze deviation",a:["Absent","Present"]},
+ {k:"test",t:"Which cortical test?",test:1},{k:"cort",t:""}];
+const RC_CORT={right:{t:"Aphasia",ask:"Tasks: “Close your eyes” and “Make a fist”.",a:["Performs both tasks","Performs 1 task","Performs neither task"]},
+ left:{t:"Agnosia",ask:"Tasks: showing the weak arm, “Whose arm is this?”, then “Can you lift both arms and clap?”",a:["Recognises the arm and the impairment","Doesn't recognise the arm or the impairment","Doesn't recognise both"]}};
+const rcWant=(s,k)=>k==="test"?(s.side==="right"?0:1):s.score[k];
+const rcItem=(s,i)=>{const it=RC_ITEMS[i];return it.k==="cort"?{...it,t:RC_CORT[s.side].t,a:RC_CORT[s.side].a,ask:RC_CORT[s.side].ask}:it;};
+const rcTotal=o=>["face","arm","leg","gaze","cort"].reduce((a,k)=>a+(o[k]||0),0);
+const rcDest=s=>rcTotal(s.score)>=5?0:1;
+function rcClip(s,k){const f=`vid/stroke/${s.patient}_${k}.mp4`;
+  return `<div class="rc-clip"><video class="rc-vid" src="${f}" controls playsinline preload="metadata" aria-label="Patient ${s.patient}: ${k} response"></video>
+   <div class="rc-ph" aria-hidden="true"><span class="rc-play">${I.play}</span><b>Clip placeholder</b><span>Patient ${s.patient} · ${k} response</span><code>${f}</code>${s.placeholder?`<small>Labelled score: ${rcWant(s,k)} (placeholder)</small>`:""}</div></div>`;}
+function rcResult(s){const R=P.rc,show=(it,v)=>v===undefined?"–":it.test?["Aphasia","Agnosia"][v]:v;
+  const rows=RC_ITEMS.map((it,i)=>{const t=rcItem(s,i),y=R.pick[it.k],w=rcWant(s,it.k);
+    return `<tr class="${y===w?"ok":"no"}"><td>${it.test?"Cortical test":t.t}</td><td>${show(it,y)}</td><td><b>${show(it,w)}</b></td><td>${it.test?"":`<button class="rc-rp" data-rcview="${i}" aria-label="Replay: ${t.t}">${I.play}</button>`}</td></tr>`;}).join("");
+  const yt=rcTotal(R.pick),wt=rcTotal(s.score),allOk=RC_ITEMS.every(it=>R.pick[it.k]===rcWant(s,it.k));
+  const vi=R.view,view=vi!=null?`<div class="rc-view">${rcClip(s,RC_ITEMS[vi].k)}<p><b>${rcItem(s,vi).t}: ${rcWant(s,RC_ITEMS[vi].k)}</b> · ${rcItem(s,vi).a[rcWant(s,RC_ITEMS[vi].k)]}</p></div>`:"";
+  const d=rcDest(s),rt=s.route?`<div class="rc-route"><p><b>Last known well ${s.route.lkw}.</b> RACE ${wt}. Where does this patient go?</p><div class="rc-sc two">${["P1 to HGH ED","P2 to nearest ED"].map((b,i)=>`<button class="rc-b${R.route===i?(i===d?" ok":" no"):""}" data-rcroute="${i}" ${R.route===d?"disabled":""}>${b}</button>`).join("")}</div>
+    ${R.route!=null?`<p class="rc-fb ${R.route===d?"ok":"no"}" role="status">${R.route===d?`<b>Correct.</b> More than 8 and less than 24 hours: RACE decides. RACE ${wt} ${d?"&lt;5: P2 to the nearest appropriate ED.":"≥5: P1 to HGH ED with prenotification via CC:E."}`:"<b>Not quite.</b> In this window RACE decides: ≥5 P1 to HGH ED, &lt;5 P2 to the nearest appropriate ED."}</p>`:""}</div>`:"";
+  return `<div class="rc-res"><p class="rc-tot ${allOk?"ok":"no"}" role="status">${allOk?"Every item scored correctly.":"Some items differ from the labelled score."} Your RACE: <b>${yt}</b> / 9 · Labelled: <b>${wt}</b> / 9${wt>=5?" · ≥5 suggests a large vessel occlusion":""}</p>
+   <table class="rc-tab"><thead><tr><th>Item</th><th>You</th><th>Labelled</th><th><span class="vh">Replay</span></th></tr></thead><tbody>${rows}</tbody></table>${view}</div>${rt}`;}
+function rcBody(s){if(!P.rc)P.rc={i:0,pick:{},miss:{},fb:null,route:null,view:null};const R=P.rc,g=s.mode==="guided",n=RC_ITEMS.length;
+  const head=`${badges(s)}<span class="label">${s.label}</span><h2>${s.title}</h2><div class="case"><span class="label">Case</span><p>${s.case}</p></div>`;
+  if(R.i>=n) return `${head}${rcResult(s)}${pendingBox(s.pending)}${srcLine(s)}`;
+  const it=rcItem(s,R.i),y=R.pick[it.k],w=rcWant(s,it.k),fb=R.fb;
+  const dots=`<div class="rc-dots" aria-hidden="true">${RC_ITEMS.map((x,j)=>`<i class="${j<R.i?(g?(R.miss[x.k]?"miss":"ok"):"done"):j===R.i?"cur":""}"></i>`).join("")}</div>`;
+  const opts=it.test?(g?["<b>Aphasia</b><span>if right hemiparesis</span>","<b>Agnosia</b><span>if left hemiparesis</span>"]:["<b>Aphasia</b>","<b>Agnosia</b>"]):it.a.map((d,v)=>g?`<b>${v}</b><span>${d}</span>`:`<b>${v}</b>`);
+  const btns=`<div class="rc-sc${it.test?" two":""}${g?" g":""}" role="group" aria-label="${it.t}">${opts.map((o,v)=>{const cls=fb?(v===w?" ok":v===y?" no":""):(!g&&v===y?" sel":"");return `<button class="rc-b${cls}" data-rcv="${v}" ${fb?"disabled":""} aria-pressed="${v===y}">${o}</button>`;}).join("")}</div>`;
+  const fbH=fb?`<p class="rc-fb ${fb.ok?"ok":"no"}" role="status"><b>${fb.ok?"Correct.":"Not quite."}</b> ${it.test?(s.side==="right"?"Right hemiparesis → aphasia.":"Left hemiparesis → agnosia."):`This response is <b>${it.a[w].toLowerCase()}</b>: score ${w}.`}</p>`:"";
+  const nav=g?(fb?`<button class="btn" data-rcnext="1">${R.i===n-1?"See the total":"Next item"}</button>`:""):`${R.i?`<button class="btn ghost" data-rcback="1">Back</button>`:""}<button class="btn" data-rcnext="1" ${y===undefined?"disabled":""}>${R.i===n-1?"Finish":"Next item"}</button>`;
+  return `${head}${dots}<div class="rc-item"><span class="label">Item ${R.i+1} of ${n}</span><h3>${it.t}</h3>${it.test?`<p class="rc-ask">Patient ${s.patient}: ${s.side}-sided weakness.</p>`:rcClip(s,it.k)}${it.ask?`<p class="rc-ask">${it.ask}</p>`:""}${btns}${fbH}<div class="rc-nav">${nav}</div></div>${g?"":`<p class="note">No feedback until the end. You can go back and change a score.</p>`}${pendingBox(s.pending)}${srcLine(s)}`;}
+const rcDone=s=>!!P.rc&&P.rc.i>=RC_ITEMS.length&&(!s.route||P.rc.route===rcDest(s));
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-rcv],[data-rcnext],[data-rcback],[data-rcview],[data-rcroute]");if(!t||!P||!P.rc)return;
+  const s=P.steps[P.i],R=P.rc,g=s.mode==="guided",snd=k=>{if(typeof txSound==="function")txSound(k);};
+  if(t.dataset.rcv!==undefined){const it=RC_ITEMS[R.i],v=+t.dataset.rcv;R.pick[it.k]=v;
+    if(g){const ok=v===rcWant(s,it.k);if(!ok)R.miss[it.k]=true;R.fb={ok};snd(ok?"ok":"err");}else snd("click");
+    drawPlayer("[data-rcnext]");return;}
+  if(t.dataset.rcnext){R.i++;R.fb=null;R.view=null;drawPlayer(R.i>=RC_ITEMS.length?(s.route?"[data-rcroute]":".p-foot .btn"):"[data-rcv]");
+    const pb=document.querySelector("#player .p-body"),a=pb&&pb.querySelector(".rc-dots,.rc-res");if(a&&PHONE())pb.scrollTop=Math.max(0,a.offsetTop-70);return;}
+  if(t.dataset.rcback){R.i=Math.max(0,R.i-1);drawPlayer("[data-rcv]");return;}
+  if(t.dataset.rcview!==undefined){R.view=+t.dataset.rcview;drawPlayer();return;}
+  if(t.dataset.rcroute!==undefined){R.route=+t.dataset.rcroute;snd(R.route===rcDest(s)?"ok":"err");drawPlayer(".p-foot .btn");}});
+// a clip that isn't in vid/stroke/ yet shows the placeholder frame instead
+document.addEventListener("error",e=>{const v=e.target;if(v&&v.classList&&v.classList.contains("rc-vid"))v.closest(".rc-clip").classList.add("ph");},true);

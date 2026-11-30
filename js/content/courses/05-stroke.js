@@ -22,22 +22,22 @@ COURSES.push(
     {title:"RACE", lessons:[
      {id:"st-1", title:"RACE Video", steps:[
       {type:"video", title:"Required RACE video", scope:"AP", body:"Circular AS/SC 26-56 requires all crews to watch this RACE educational video. Watching it is recorded separately and does not by itself show accurate scoring.",
-       url:"https://youtu.be/9-65gGKgx_k?si=fyOk2lX7LI0lJ4PY", src:"Circular p.2"}
+       url:"https://youtu.be/9-65gGKgx_k?si=fyOk2lX7LI0lJ4PY", src:"Circular p.2"},
+      {type:"watch", title:"Performing the RACE assessment", scope:"AP", body:"How to perform each RACE item and score the patient's response.", src:"CPG 3.1 p.63"}
      ]},
-     {id:"st-2", title:"RACE Scoring", steps:[
+     {id:"st-2", title:"RACE Guided Practice", steps:[
       {type:"read", title:"The RACE scale", scope:"AP", visual:"race", body:"RACE (Rapid Arterial oCclusion Evaluation) is used with BEFAST to spot a likely <b>large vessel occlusion</b>. It decides the destination only for BEFAST-positive patients last known well <b>more than 8 and less than 24 hours</b> ago.", src:"CPG 3.1 pp.63–64"},
-      {type:"choice", label:"Cortical test", scope:"AP", prompt:"The patient's weakness is on the right side. Which cortical test do you score?",
-       options:["Aphasia: \"Close your eyes\" and \"Make a fist\"","Agnosia: \"Whose arm is this?\" and \"Lift both arms and clap\"","Both"], answer:0,
-       fb:[null,"Agnosia is scored for left hemiparesis. Right-sided weakness means aphasia.","Score one test only: aphasia for right hemiparesis, agnosia for left."],
-       explain:"Right hemiparesis → aphasia. Left hemiparesis → agnosia. Score one or the other.", src:"CPG 3.1 p.63"},
-      {type:"input", label:"Score it", scope:"AP", visual:"race", prompt:"Right-sided stroke. Moderate facial droop, can't lift the right arm against gravity (severe), moderate leg weakness, eyes deviated to the left, and does only one of the two commands. Total RACE?", answer:"7", unit:"/ 9",
-       explain:"Face 2 + arm 2 + leg 1 + gaze 1 + aphasia 1 = 7. RACE ≥5 suggests LVO.", src:"CPG 3.1 p.63"}
+      // PLACEHOLDER scores: replace with the instructor's label for each clip of patient A
+      {type:"raceclip", mode:"guided", label:"Guided practice · Patient A", title:"Score each RACE item", scope:"AP", patient:"A", side:"right", placeholder:true,
+       case:"Suspected stroke with right-sided weakness. Watch each clip and score the response.", score:{face:1,arm:2,leg:1,gaze:1,cort:1},
+       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 p.63"}
      ]},
      {id:"st-rb", title:"RACE Practice", steps:[
-      {type:"racebench", label:"Patient 1 of 3", onset:"mid", hi:true, scope:"AP", pending:["The arm, leg and face descriptions (arm held up 10 seconds, leg 5 seconds, slight asymmetry = mild) follow the original RACE scale (Pérez de la Ossa et al., Stroke 2014), not CPG 3.1. Confirm they match the HMCAS RACE video."]},
-      {type:"spot", note:true, label:"Prenotification", scope:"AP", prompt:"You update CC:E for this patient. Which items go in the stroke prenotification?", tiles:[], src:"CPG 3.1 p.62"},
-      {type:"racebench", label:"Patient 2 of 3", onset:"other", scope:"AP", pending:["The arm, leg and face descriptions (arm held up 10 seconds, leg 5 seconds, slight asymmetry = mild) follow the original RACE scale (Pérez de la Ossa et al., Stroke 2014), not CPG 3.1. Confirm they match the HMCAS RACE video."]},
-      {type:"racebench", label:"Patient 3 of 3", onset:"any", more:true, scope:"AP", pending:["The arm, leg and face descriptions (arm held up 10 seconds, leg 5 seconds, slight asymmetry = mild) follow the original RACE scale (Pérez de la Ossa et al., Stroke 2014), not CPG 3.1. Confirm they match the HMCAS RACE video."]}
+      // PLACEHOLDER scores: replace with the instructor's label for each clip of patient B
+      {type:"raceclip", mode:"solo", label:"Practice · Patient B", title:"Score RACE on your own", scope:"AP", patient:"B", side:"left", placeholder:true, route:{lkw:"14 hours ago"},
+       case:"Suspected stroke with left-sided weakness, BEFAST positive. Watch each clip and score the response.", score:{face:2,arm:1,leg:0,gaze:0,cort:1},
+       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 pp.63–64"},
+      {type:"spot", note:true, label:"Prenotification", scope:"AP", prompt:"You update CC:E for a stroke patient going P1 to HGH ED. Which items go in the stroke prenotification?", tiles:[], src:"CPG 3.1 p.62"}
      ]}
     ]},
     {title:"Handover and care", lessons:[
