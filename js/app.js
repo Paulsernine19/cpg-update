@@ -684,35 +684,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 /* ---------- card drop (sort step with drop:true): one card at a time, drop it on a zone (drag, swipe left/right with two zones, or tap a zone).
    Immediate feedback with the card's why; a wrong card goes to the back of the deck. Done when every card is placed; first try = no wrong drop. ---------- */
 // card drop look: zones keep a quiet tone (s.binTone per zone: p1 | p2 | n, else by position) and a growing pile with a count;
-// a card can carry a kind label (s.cardLabel) and a patient portrait (card.pt, dkPt); a wrong drop flips the card to show the reason on its back
-// patient portrait on a card (card.pt = DK_PT key): flat illustration, neutral expression, decorative (the sentence carries the facts)
-// p: skin, hair colour, wear (none | ghutra | hijab | cap), shirt, bg, grey (older), glasses, beard, bed (lying on a pillow)
-const DK_PT={
- a:{skin:"#C98E63",hair:"#2B1D14",wear:"ghutra",shirt:"#E9EEF7",bg:"#DCE6FF",beard:1},
- b:{skin:"#E2B48D",hair:"#3A2A20",wear:"hijab",hijabC:"#5B6C9A",shirt:"#5B6C9A",bg:"#EEE3FF"},
- c:{skin:"#8D5A3B",hair:"#BFBFBF",wear:"none",shirt:"#2F6E5A",bg:"#DDF3EA",grey:1,glasses:1},
- d:{skin:"#D9A37A",hair:"#1E1A17",wear:"none",shirt:"#B8553A",bg:"#FFE7DC",beard:1},
- e:{skin:"#F0C8A4",hair:"#9A9A9A",wear:"hijab",hijabC:"#2E4A62",shirt:"#2E4A62",bg:"#E0EEF6",grey:1,glasses:1},
- f:{skin:"#B57B52",hair:"#2B1D14",wear:"none",shirt:"#7C4DDB",bg:"#ECE6FB",bed:1},
- g:{skin:"#C98E63",hair:"#C9C9C9",wear:"ghutra",shirt:"#E9EEF7",bg:"#FFF1D6",grey:1,beard:1}};
-function dkPt(k){const p=DK_PT[k];if(!p)return "";const S=p.skin,H=p.hair;
-  const body=p.bed?`<rect x="6" y="66" width="88" height="34" rx="10" fill="#fff"/><rect x="6" y="78" width="88" height="22" fill="#cfd8ea"/><path d="M22 92q28-18 56 0v8H22z" fill="${p.shirt}"/>`:`<path d="M18 100q2-26 32-28 30 2 32 28z" fill="${p.shirt}"/><path d="M42 72h16v8q-8 6-16 0z" fill="${S}"/>`;
-  const hy=p.bed?44:46,hx=50;
-  let hair="",wear="";
-  let back="";
-  if(p.wear==="ghutra"){back=`<path d="M${hx-22} ${hy-6}q0-18 22-18 22 0 22 18l6 40q-28 8-56 0z" fill="#fff" stroke="#d8dbe6"/>`;
-    wear=`<path d="M${hx-18} ${hy-4}q0-17 18-17 18 0 18 17q-18-5-36 0z" fill="#fff" stroke="#d8dbe6"/><path d="M${hx-19} ${hy-9}q19-6 38 0" fill="none" stroke="#1f2433" stroke-width="4" stroke-linecap="round"/><path d="M${hx-18} ${hy-4}q18-5 36 0" fill="none" stroke="#1f2433" stroke-width="2.4" stroke-linecap="round"/>`;}
-  else if(p.wear==="hijab")wear=`<path d="M${hx-22} ${hy+4}q0-27 22-27 22 0 22 27l2 22q-24 12-48 0z" fill="${p.hijabC}"/>`;
-  else hair=`<path d="M${hx-17} ${hy-2}q-1-17 17-17 18 0 17 17q-4-8-17-8-13 0-17 8z" fill="${H}"/>`;
-  const face=`<ellipse cx="${hx}" cy="${hy+4}" rx="${p.wear==="hijab"?15:17}" ry="19" fill="${S}"/>`;
-  const eyes=`<circle cx="${hx-6}" cy="${hy+3}" r="1.8" fill="#1f2433"/><circle cx="${hx+6}" cy="${hy+3}" r="1.8" fill="#1f2433"/>`;
-  const brows=p.grey?`<path d="M${hx-9} ${hy-2}h6M${hx+3} ${hy-2}h6" stroke="#8a8a8a" stroke-width="1.6" stroke-linecap="round"/>`:"";
-  const glasses=p.glasses?`<g fill="none" stroke="#3b4256" stroke-width="1.4"><circle cx="${hx-6}" cy="${hy+3}" r="4.5"/><circle cx="${hx+6}" cy="${hy+3}" r="4.5"/><path d="M${hx-1.5} ${hy+3}h3"/></g>`:"";
-  const beard=p.beard?`<path d="M${hx-14} ${hy+8}q14 18 28 0q0 12-14 14-14-2-14-14z" fill="${H}" opacity=".9"/>`:"";
-  const mouth=`<path d="M${hx-4} ${hy+12}h8" stroke="#7a4a3a" stroke-width="1.8" stroke-linecap="round"/>`;
-  const lines=p.grey?`<path d="M${hx-13} ${hy+9}q2 2 4 2M${hx+13} ${hy+9}q-2 2-4 2" stroke="#00000033" stroke-width="1.2" fill="none"/>`:"";
-  const pillow=p.bed?`<ellipse cx="50" cy="${hy+22}" rx="34" ry="12" fill="#fff" stroke="#d8dbe6"/>`:"";
-  return `<span class="dk-pt" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="dkc-${k}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#dkc-${k})"><rect width="100" height="100" fill="${p.bg}"/>${pillow}${back}${body}${p.wear==="hijab"?wear:""}${face}${hair}${p.wear==="ghutra"?wear:""}${lines}${beard}${brows}${eyes}${glasses}${mouth}</g></svg></span>`;}
+// a card can carry a kind label (s.cardLabel), or a full photo (card.img) with an age/sex label (card.who) and the case at the bottom; a wrong drop flips the card to show the reason on its back
 const dkTone=(s,i)=>s.binTone?" t-"+s.binTone[i]:" t"+i;
 function dropHTML(s,lab){if(!P.dq)P.dq=[...P.sortOrd];P.dst=P.dst||{};const n=s.cards.length,ci=P.dq[0],two=s.bins.length===2,last=P.dlast,placed=n-P.dq.length;
   const stack=i=>{const k=Object.values(P.sort).filter(v=>v===i).length;return `<span class="dk-pile" aria-hidden="true">${Array.from({length:Math.min(k,4)},(_,j)=>`<i style="--j:${j}"></i>`).join("")}</span>${k?`<span class="dk-cnt" aria-hidden="true">${k}</span>`:""}<span class="vh">${k} placed</span>`;};
@@ -722,10 +694,10 @@ function dropHTML(s,lab){if(!P.dq)P.dq=[...P.sortOrd];P.dst=P.dst||{};const n=s.
   const next=ci!=null?` Next card: ${s.cards[ci].t}.`:"";
   const fb=last?`<div class="dk-fb ${last.ok?"ok":"no"}" role="status"><b>${last.ok?"Correct.":"Not quite. Back in the deck."}</b> ${s.cards[last.ci].t}${s.cards[last.ci].why?": "+s.cards[last.ci].why:last.ok?": "+s.bins[s.cards[last.ci].b]:""}<span class="vh">${next}</span></div>${!last.ok&&s.cards[last.ci].old&&(s.cards[last.ci].ob===undefined||s.cards[last.ci].ob===last.bi)?oldHTML(s.cards[last.ci].old):""}`:"";
   const cd=ci!=null?s.cards[ci]:null,hint=PHONE()&&!S.dkHint&&!placed&&!last?`<p class="dk-hint">${two?"Swipe the card left or right, or tap a zone":"Drag the card onto a zone, or tap a zone"}</p>`:"";
-  return `${badges(s)}${lab}<h2>${s.prompt}</h2>${s.tree&&typeof tfMini==="function"?tfMini(s):""}<div class="dk${two?" dk2":""}" style="--n:${s.bins.length}">
+  return `${badges(s)}${lab}<h2>${s.prompt}</h2>${s.tree&&typeof tfMini==="function"?tfMini(s):""}<div class="dk${two?" dk2":""}${s.cards.some(c=>c.img)?" ph":""}" style="--n:${s.bins.length}">
    <div class="dk-dots" aria-hidden="true">${dots}</div>
    <div class="dk-stage">${P.dq.slice(1,3).map((_,j)=>`<div class="dk-back b${j}" aria-hidden="true"></div>`).reverse().join("")}${cd?`<div class="dk-card${!placed&&!last?" nudge":last?" rise":""}" data-dc="${ci}" tabindex="0" role="button" aria-roledescription="card" aria-label="Card ${placed+1} of ${n}: ${cd.t}. ${keys}">
-     <div class="dk-ff"><span class="dk-top" aria-hidden="true">${s.cardLabel?`<span class="dk-kind">${s.cardLabel}</span>`:"<span></span>"}<span class="dk-num">${placed+1}/${n}</span></span>${cd.pt?dkPt(cd.pt):""}<p>${cd.t}</p></div>
+     <div class="dk-ff">${cd.img?`<img class="dk-photo" src="${cd.img}" alt="" draggable="false">`:""}<span class="dk-top" aria-hidden="true">${cd.who?`<span class="dk-who">${cd.who}</span>`:s.cardLabel?`<span class="dk-kind">${s.cardLabel}</span>`:"<span></span>"}<span class="dk-num">${placed+1}/${n}</span></span><p>${cd.t}</p></div>
      <div class="dk-fbk" aria-hidden="true"></div></div>`:""}</div>
    ${hint}<div class="dk-zones">${s.bins.map(zone).join("")}</div>
    <div class="dk-fbslot">${fb}</div></div>${srcLine(s)}`;}

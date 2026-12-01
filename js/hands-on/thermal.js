@@ -2,9 +2,9 @@
    Steps, scene items, feedback and explanations come from the HMCAS newborn thermoregulation
    practice activity (thermal-care explanations reference: WHO, Thermal protection of the newborn). */
 const THM=n=>"th/"+n+".webp";
-const TH_DIM={"6environment":[1672,941],offac:[1672,941],closingdoor:[1672,941],coveringwiththermal:[1448,1086],placingheadcap:[1588,991]};
+const TH_DIM={"6environment":[1672,941],offac:[1672,941],doorclosed:[1672,941],closingdoor:[1672,941],coveringwiththermal:[1448,1086],placingheadcap:[1588,991]};
 const thDim=n=>TH_DIM[n]||[1536,1024];
-const TH_IMG={wet:'1wet',drying:'drying',dry:'2drybaby',capping:'placingheadcap',capped:'3headcovered',toweling:'coveringwithb',toweled:'4coveredblanket',thermal:'coveringwiththermal',wrapped:'5wraped',checking:'checkingtemp',environment:'6environment',acTurning:'offac',acOff:'offac',doorClosing:'closingdoor',secondCheck:'7secondcheck',final:'final'};
+const TH_IMG={wet:'1wet',drying:'drying',dry:'2drybaby',capping:'placingheadcap',capped:'3headcovered',toweling:'coveringwithb',toweled:'4coveredblanket',thermal:'coveringwiththermal',wrapped:'5wraped',checking:'checkingtemp',environment:'6environment',acTurning:'offac',acOff:'offac',doorClosed:'doorclosed',doorClosing:'closingdoor',secondCheck:'7secondcheck',final:'final'};
 const TH_SEQ=[
  {key:'dry',scene:'wet',title:'Dry the newborn',guide:'Select one of the dry towels and dry the newborn immediately.',processScene:'drying',process:'Drying the newborn',next:'dry',mood:'pointing'},
  {key:'cap',scene:'dry',title:'Cover the head',guide:'The head is a major source of heat loss. Select the baby cap and cover it now.',processScene:'capping',process:'Placing the baby cap',next:'capped',mood:'pointing'},
@@ -12,7 +12,9 @@ const TH_SEQ=[
  {key:'thermal',scene:'toweled',title:'Add thermal protection',guide:'Choose the thermal blanket to provide another protective layer.',processScene:'thermal',process:'Applying the thermal blanket',next:'wrapped',mood:'pointing'},
  {key:'temp1',scene:'wrapped',title:'Check the temperature',guide:'It is time for a temperature check. Select the ThermoScan.',processScene:'checking',process:'Checking the temperature',special:'range',mood:'thinking'},
  {key:'env',scene:'environment',title:'Warm the environment',guide:'The temperature is still below target. Turn off the air conditioner and close the door, in either order.',processScene:'doorClosing',process:'Warming the room',next:'secondCheck',mood:'thinking',both:['ac','door']},
- {key:'temp2',scene:'secondCheck',title:'Reassess',guide:'Select the ThermoScan and check the newborn’s temperature again.',processScene:'final',process:'Rechecking the temperature',special:'read2',mood:'thinking'}
+ {key:'temp2',scene:'secondCheck',title:'Reassess',guide:'Select the ThermoScan and check the newborn’s temperature again.',processScene:'final',process:'Rechecking the temperature',special:'read2',mood:'thinking'},
+ {key:'obs',custom:'obs',title:'Assess the newborn',guide:'Check the observations. Select every finding that is not normal, then check.',mood:'thinking'},
+ {key:'glu',custom:'glu',title:'Check the blood glucose',guide:'Check the RBS, then decide on treatment.',mood:'thinking'}
 ];
 const TH_WHY={dry:'Drying removes moisture from the skin and reduces heat lost by evaporation. Dry thoroughly, with particular attention to the head (CPG 12.13 p.247).',cap:'The head is a major source of heat loss: the poster puts it at up to 50%. A warm hat is mandatory (CPG 12.13 p.247).',towel:'A dry towel or blanket insulates the baby after drying. Wrapping is mandatory (CPG 12.13 p.247).',thermal:'The thermal foil wrap adds a layer that holds the heat in (CPG 12.13 p.247).',temp1:'Measure the temperature soon after birth: the first of at least three checks (CPG 12.13 p.248).',env:'Air conditioner off and door closed. Ideally the room or ambulance is warm from the start: AC off or at the lowest setting, doors and windows closed (CPG 12.13 p.247).',temp2:'Reassess to see whether the warming measures are working.'};
 const TH_RANGE_WHY=t=>`Target 36.5–37.5 °C (CPG 12.13; HMCAS thermoregulation poster). ${t.toFixed(1)} °C is below it, so warming and reassessment continue.`;
@@ -38,6 +40,7 @@ const TH_ITEMS=(()=>{
     toweled:[item('newborn','Wrapped newborn',[13,11,28,78]),wornCap(),item('applied-towel','Towel around newborn',[13,30,27,59]),bins()[0],item('thermometer','ThermoScan',[68,10,6,23],'temperature'),item('thermal','Thermal blanket',[57,47,20,32],'thermal')],
     wrapped:[item('newborn','Wrapped newborn',[14,12,30,78]),wornCap(),item('applied-thermal','Thermal blanket on newborn',[14,27,30,63]),bins()[0],item('thermometer','ThermoScan',[65,10,9,26],'temperature')],
     environment:[...room(),item('vase','Vase',[96,32,4,22])],
+    doorClosed:[...room(),item('vase','Vase',[96,32,4,22])],
     acOff:[...room(),item('vase','Vase',[96,32,4,22]),item('remote','Air conditioner remote',[21,43,10,37])],
     secondCheck:[...room(true),item('thermometer','ThermoScan',[55,66,11,21],'temperature')]
   };
@@ -58,23 +61,46 @@ function thScene(name,inner="",cls=""){
   const [w,h]=thDim(name);
   return `<div class="thscene ${cls}" style="aspect-ratio:${w}/${h};width:min(100%,calc(58vh * ${(w/h).toFixed(3)}))"><img src="${THM(name)}" alt="" draggable="false">${inner}</div>`;
 }
-function thHint(st){ return st.phase==="range"?"Set the lower limit to 36.5 °C and the upper limit to 37.5 °C.":st.phase==="read2"?"Compare the reading with 36.5–37.5 °C.":st.phase==="quiz"?"Consider all three points in the patient journey: on scene, en route, and at hospital handover.":st.step.guide; }
+/* routine newborn care steps (CPG 12.13): observations, glucose. Photos are placeholders until supplied (thPh). */
+const TH_CASES=[{risk:"Mother has diabetes",jit:1,rbs:2.2},{risk:"Birth weight 2.3 kg",jit:0,rbs:2.1},{risk:"Mother takes a beta-blocker",jit:1,rbs:3.1},{risk:"No risk factors identified",jit:0,rbs:3.6}];
+const thCase=()=>P.thc||(P.thc=P.l&&P.l.thRun?txPick(TH_CASES):TH_CASES[0]);
+const thPh=t=>`<div class="phold" role="img" aria-label="Photo to come: ${t}"><b>Photo to come</b><small>${t}</small></div>`;
+const TH_GLU_LOW=["Pea-sized amount of oral glucose buccally, repeated as required","Dextrose 10% 2 ml/kg IV","Glucagon IM"];
+const TH_GLU_OK=["No glucose: keep the baby warm and continue monitoring","Pea-sized amount of buccal glucose to prevent a low","Glucagon IM"];
+function thObs(){const c=thCase(),t=P.thTemp||thT2();return [
+  {k:"Respiratory rate",v:"52",u:"/min · irregular, abdominal",bad:0,why:"Normal: 40–60/min counted over 1 minute. Irregular, abdominal breathing is normal."},
+  {k:"Heart rate",v:"138",u:"/min · auscultated 1 min",bad:0,why:"Normal: 100–160/min."},
+  {k:"Temperature",v:t.toFixed(1),u:"°C",bad:t<36.5,why:t<36.5?"Below 36.5 °C: the newborn must be kept above it.":"At or above 36.5 °C."},
+  {k:"Tone",v:"Flexed",u:"",bad:0,why:"Well flexed with good tone: generally a well baby."},
+  {k:"Mucous membranes",v:"Pink",u:"skin tone uneven",bad:0,why:"Centrally pink mucous membranes are normal. Skin tone can differ for the first few minutes."},
+  {k:"Behaviour",v:c.jit?"Jittery":"Settled",u:c.jit?"irritable":"crying normally",bad:c.jit,why:c.jit?"Jitteriness and irritability are signs of hypoglycaemia.":"Normal."}];}
+// heel-prick picture (rx/heel-prick.webp, plantar view: little toe side = lateral, on the left); zones in % of the picture
+const HEEL_SITES=[{id:"lat",label:"Lateral heel (outer side)",z:[15.5,57,12.5,24],ok:1},{id:"mid",label:"Centre of the heel",z:[28,62,13,18]},{id:"toe",label:"Big toe",z:[46,7.5,11.5,14.5]},{id:"arch",label:"Arch of the foot",z:[40,35,10.5,17]}];
+const heelHTML=(act,st)=>`<div class="rxheel"><img src="rx/heel-prick.webp" alt="Newborn foot, sole facing up, and gloved hands holding a lancet" draggable="false">${HEEL_SITES.map(z=>`<button class="hot ${st.hint&&z.ok?"hint":""} ${st.wrongId===z.id?"wrong":""}" data-tx="${act}" data-z="${z.id}" data-ok="${z.ok||0}" aria-label="${z.label}" style="left:${z.z[0]}%;top:${z.z[1]}%;width:${z.z[2]}%;height:${z.z[3]}%"><span>${z.label}</span></button>`).join("")}</div>`;
+function thCustom(st,head){const s=st.step,c=thCase(),op=(l)=>`<div class="opts">${l.map((o,i)=>`<button class="opt" data-tx="thc" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${o}</button>`).join("")}</div>`;
+  if(st.phase==="obs"){const T=thObs(),done=st.fb&&st.fb.ok;
+    return head+`<p class="note">History: <b>${c.risk}</b></p><div class="spm" role="group" aria-label="Observations">${T.map((t,i)=>{const on=st.sel.includes(i);return `<button class="spt ${done?(t.bad?"bad":"okv"):""}${on&&!done?" on":""}" data-tx="thobs" data-i="${i}" aria-pressed="${on}" ${done?"disabled":""}><span class="spk">${t.k}</span><b>${t.v}<small>${t.u?" "+t.u:""}</small></b>${done?`<em>${t.why}</em>`:""}</button>`;}).join("")}</div>`;}
+  if(st.phase==="site") return head+`<h3 class="q3">Where do you prick for the RBS?</h3>`+heelHTML("thsite",st);
+  const low=c.rbs<2.6;
+  return head+`<div class="split"><div>${thPh("Pea-sized amount of oral glucose gel applied to the inside of the cheek")}</div><div><div class="readout2"><span class="label">Glucometer</span><b>${c.rbs.toFixed(1)} mmol/L</b><span>History: ${c.risk}</span></div><h3 class="q3">What do you do with this result?</h3>${op(low?TH_GLU_LOW:TH_GLU_OK)}</div></div>`;}
+function thHint(st){ if(st.phase==="obs")return "RR 40–60, HR 100–160, temperature at or above 36.5 °C, flexed tone, centrally pink. Look at the behaviour too.";if(st.phase==="site")return "Use the side of the heel.";if(st.phase==="treat")return thCase().rbs<2.6?"Below 2.6 mmol/L in routine care: which route is preferred?":"Treatment starts below 2.6 mmol/L."; return st.phase==="range"?"Set the lower limit to 36.5 °C and the upper limit to 37.5 °C.":st.phase==="read2"?"Compare the reading with 36.5–37.5 °C.":st.phase==="quiz"?"Consider all three points in the patient journey: on scene, en route, and at hospital handover.":st.step.guide; }
 
 TXS.thintro={phases:["intro"],
   guide:()=>null,
-  body:()=>`<div class="scn"><img src="${THM("1wet")}" alt="" loading="lazy"><div class="scn-t"><span class="label">Newborn thermal care · hands-on</span><h2>Keep the newborn warm</h2></div></div>
-   <div class="mate big"><img src="${TXM("avatar-welcome-half.webp")}" alt="Your crew mate" width="150"><div class="bubble"><p>You have just attended a birth. The newborn is wet and vulnerable to rapid heat loss.</p><p>Your priority is to begin the warm chain. Select items in the scene to choose each action.</p></div></div>
+  body:()=>`<div class="scn"><img src="${THM("1wet")}" alt="" loading="lazy"><div class="scn-t"><span class="label">Routine newborn care · hands-on</span><h2>Routine newborn care</h2></div></div>
+   <div class="mate big"><img src="${TXM("avatar-welcome-half.webp")}" alt="Your crew mate" width="150"><div class="bubble"><p>You have just attended a birth. The baby is crying with good tone: routine newborn care. The newborn is wet and vulnerable to rapid heat loss.</p><p>Start the warm chain, then assess the baby and check the glucose. Select items in the scene to choose each action.</p></div></div>
    <ol class="stages">${TH_SEQ.map((x,i)=>`<li><b>${i+1}</b>${x.title}</li>`).join("")}</ol>`,
   foot:()=>`<button class="btn wide" data-tx="intro-go">Start</button>`};
 
-TXS.th={phases:["pick","process","range","read2","quiz"],
-  init:(st,c,s)=>{st.step=TH_SEQ.find(x=>x.key===s.key);st.tag=s.key;st.lo=36.0;st.hi=37.0;st.hintSeen={};st.envDone=[];},
+TXS.th={phases:["pick","process","range","read2","quiz","obs","site","treat"],
+  init:(st,c,s)=>{st.step=TH_SEQ.find(x=>x.key===s.key);st.tag=s.key;st.lo=36.0;st.hi=37.0;st.hintSeen={};st.envDone=[];st.sel=[];if(st.step.custom)st.phase={obs:"obs",glu:"site"}[st.step.custom];},
   guide:(s)=>{const t=TH_SEQ.find(x=>x.key===s.key);return P.txMode==="guided"?[[t.mood,t.guide]]:[["neutral","What do you do next? Select the next item. Ask for a hint if you need support."]];},
   hint:(c,st)=>thHint(st),
   body:(st)=>{
    const s=st.step,guided=P.txMode==="guided",head=`<h3 class="q3">${guided?s.title:"What do you do next?"}</h3>`;
-   if(st.phase==="pick"){const items=TH_ITEMS[s.scene];
-     return head+thScene(TH_IMG[s.scene],`<button class="thmiss" data-tx="thmiss" tabindex="-1" aria-label="Scene background"></button>${items.map((it,i)=>{const z=it.zone;return `<button class="hot ${st.hint&&thExpected(it,s)?"hint":""} ${st.wrongId===it.id?"wrong":""} ${z[1]<14?"lb":""}" data-tx="thpick" data-i="${i}" aria-label="${it.label}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"><span>${it.label}</span></button>`}).join("")}`)
+   if(s.custom) return thCustom(st,`<h3 class="q3">${s.title}</h3>`);
+   if(st.phase==="pick"){const sk=thSk(st),items=TH_ITEMS[sk];
+     return head+thScene(TH_IMG[sk],`<button class="thmiss" data-tx="thmiss" tabindex="-1" aria-label="Scene background"></button>${items.map((it,i)=>{const z=it.zone;return `<button class="hot ${st.hint&&thExpected(it,s)?"hint":""} ${st.wrongId===it.id?"wrong":""} ${z[1]<14?"lb":""}" data-tx="thpick" data-i="${i}" aria-label="${it.label}" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"><span>${it.label}</span></button>`}).join("")}`)
        +(s.both?`<p class="note" role="status" style="text-align:center">${st.envDone.length?st.envDone.map(a=>a==="ac"?"Air conditioner off ✓":"Door closed ✓").join(" · ")+". ":""}${st.envDone.length?"Now the other one.":""}</p>`:"")+`<p class="note" style="text-align:center">Tap or click an item in the scene. Hover or focus shows its name.</p>`;}
    if(st.phase==="process"){const img=s.key==="temp2"?thImg2():st.fb&&st.fb.ok?TH_IMG[s.next||s.processScene]:TH_IMG[s.processScene];
      return head+thScene(img,st.fb?"":`<div class="thproc"><span>${s.process}<i class="dots"><b></b><b></b><b></b></i></span></div>`);}
@@ -85,15 +111,27 @@ TXS.th={phases:["pick","process","range","read2","quiz"],
       ${st.rangeNote?`<p class="note" role="status">${st.rangeNote}</p>`:""}</div></div>`;
    if(st.phase==="read2") return head+`<div class="split"><div>${thScene(thImg2(),"","small")}</div><div><div class="readout2"><span class="label">ThermoScan · second check</span><b>${thT2().toFixed(1)} °C</b><span>After warming the environment</span></div><h3 class="q3">What does this reading mean for your care?</h3><div class="opts">${TH_R2.map((o,i)=>`<button class="opt" data-tx="thr2" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${o}</button>`).join("")}</div></div></div>`;
    return head+`<div class="split"><div>${thScene(thImg2(),"","small")}</div><div><h3 class="q3">Minimum temperature monitoring: how many checks are required, and when?</h3><div class="opts">${TH_QUIZ.map((o,i)=>`<button class="opt" data-tx="thq" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${o}</button>`).join("")}</div></div></div>`;},
-  foot:(st)=>st.phase==="range"?`<button class="btn wide" data-tx="th-check">Check answer</button>`:"",
+  foot:(st)=>st.phase==="range"?`<button class="btn wide" data-tx="th-check">Check answer</button>`:st.phase==="obs"&&!(st.fb&&st.fb.ok)?`<button class="btn wide" data-tx="thobsok">Check</button>`:"",
   after:(st)=>{ if(st.phase==="process"&&!st.fb&&!st.timer){st.timer=setTimeout(()=>{if(P&&P.sx===st){const n=st.step.special;txOk(TH_WHY[st.step.key],{next:n||"END"});}},1500);} }
 };
+// environment step: after the first of the two actions the scene shows it done (AC off: offac; door closed, AC still on: doorclosed)
+const thSk=st=>st.step.both&&st.envDone.length===1?(st.envDone[0]==="ac"?"acOff":"doorClosed"):st.step.scene;
 function thClick(t,st){
   const a=t.dataset.tx,s=st.step,guided=P.txMode==="guided";
-  if(a==="thpick"){const it=TH_ITEMS[s.scene][+t.dataset.i];
+  if(a==="thpick"){const it=TH_ITEMS[thSk(st)][+t.dataset.i];
     if(thExpected(it,s)){st.wrongId=null;st.hint=false;txLog(true,"Selected "+it.label);txSound("ok");if(s.both){st.envDone.push(it.action);if(st.envDone.length<s.both.length){drawPlayer();return true;}}st.phase="process";drawPlayer();}
     else{st.wrongId=it.id;txErr(`${it.label} is not the next choice`,`${it.label}: ${thReason(it,s)}${guided?" Next: "+s.title+".":" Try another item."}`,undefined,{always:true});}
     return true;}
+  if(a==="thc"){const i=+t.dataset.i,c=thCase();
+    if(st.phase==="treat"){const low=c.rbs<2.6;
+      if(i===0)txOk(low?"RBS below 2.6 mmol/L: a pea-sized amount of oral glucose buccally, repeated as required. IV dextrose is generally not needed, and glucagon is never given to a newborn. Good thermal care helps prevent hypoglycaemia (CPG 12.13 pp.248–249).":`RBS ${c.rbs.toFixed(1)} mmol/L is not below 2.6 mmol/L, so no glucose is needed. Keep the baby warm: thermoregulation helps prevent hypoglycaemia (CPG 12.13 p.248).`,{next:"END"});
+      else txErr((low?TH_GLU_LOW:TH_GLU_OK)[i],i===2?"Glucagon should not be given to a newborn.":low?"IV dextrose is generally not needed in routine newborn care. Buccal glucose is the preferred treatment.":"Buccal glucose is given when the RBS is below 2.6 mmol/L.",undefined,{always:true});return true;}
+    return true;}
+  if(a==="thobs"){const i=+t.dataset.i;st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i];txSound("click");drawPlayer(`[data-tx="thobs"][data-i="${i}"]`);return true;}
+  if(a==="thobsok"){const T=thObs(),miss=T.filter((x,i)=>x.bad&&!st.sel.includes(i)),extra=T.filter((x,i)=>!x.bad&&st.sel.includes(i));
+    if(!miss.length&&!extra.length){const c=thCase();txOk("Normal: RR 40–60/min over 1 minute, HR 100–160/min auscultated for 1 minute (with SpO₂ and ECG), temperature 36–37.5 °C and kept at or above 36.5 °C, flexed tone, centrally pink mucous membranes (CPG 12.13 pp.246–247)."+(c.jit?" Jitteriness is a sign of hypoglycaemia: check the RBS.":""),{next:"END"});}
+    else txErr(miss.length?`Missed: ${miss.map(x=>x.k).join(", ")}`:`Normal: ${extra.map(x=>x.k).join(", ")}`,(miss.length?`Not normal: ${miss.map(x=>x.k.toLowerCase()).join(", ")}. `:"")+(extra.length?`Within the normal range: ${extra.map(x=>x.k.toLowerCase()).join(", ")}.`:""),undefined,{always:true});return true;}
+  if(a==="thsite"){const z=HEEL_SITES.find(x=>x.id===t.dataset.z);if(z&&z.ok){st.wrongId=null;st.hint=false;txOk("Lateral aspect of the heel. The result is on the glucometer (CPG 2.5 p.52).",{next:"treat"});}else{st.wrongId=t.dataset.z;txErr(z?z.label:"Site","Prick the lateral aspect of the heel.",undefined,{always:true});}return true;}
   if(a==="thmiss"){txErr("Scene background","No item selected. Choose an item in the scene.",undefined,{always:true});return true;}
   if(a==="thstep"){const k=t.dataset.k,v=st[k]+Number(t.dataset.d),lo=k==="lo"?v:st.lo,hi=k==="hi"?v:st.hi;
     if(v<35||v>39)st.rangeNote="Limit reached: choose a value from 35.0 to 39.0 °C.";else if(lo>hi)st.rangeNote="The lower limit cannot exceed the upper limit. Adjust the other limit first.";else{st[k]=v;st.rangeNote="";txSound("click");}
