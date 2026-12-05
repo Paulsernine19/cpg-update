@@ -223,7 +223,8 @@ TXS.nrkit={phases:["pick"],init:st=>{st.sel={};st.tag="nrkit";st.rx=1;},
 const NB_BR=["Regular: breathing satisfactory","Slow, gasping or grunting: breathing inadequate","Not breathing: breathing absent"];
 const NB_HR0=["Over 100/min: fast and satisfactory","60–100/min: inadequate, intervention may be required","Below 60/min: very slow, intervention required"];
 const nbHr0Ok=c=>c.hr0>100?0:c.hr0>=60?1:2;
-const nbBabyHTML=c=>`<div class="rxbaby nbbr ${c.br}"><svg viewBox="0 0 240 150" role="img" aria-label="${c.br==="gasping"?"Floppy newborn on a towel with an occasional gasp":"Floppy newborn on a towel with no chest movement"}"><rect x="14" y="104" width="214" height="22" rx="11" class="towel"/><path d="M178 112q22 2 42 4" class="limb"/><path d="M180 100q24 0 42 -4" class="limb"/><path d="M146 106q4 12 0 18" class="limb"/><ellipse class="sk nbchest" cx="160" cy="98" rx="50" ry="20"/><circle cx="92" cy="94" r="25" class="sk"/><path d="M68 88a25 25 0 0 1 32 -18q-6 10 -6 18z" class="cap"/><path d="M80 100q4 3 8 0" class="ln"/><ellipse class="nbmouth" cx="72" cy="104" rx="2.5" ry="2" fill="#7a4a3a"/></svg><p class="note" style="text-align:center;margin:4px 0 0">Observe the chest</p></div>`;
+const nbBabyFallback=c=>`<div class="rxbaby nbbr ${c.br}"><svg viewBox="0 0 240 150" role="img" aria-label="${c.br==="breathing"?"Newborn breathing regularly":c.br==="gasping"?"Floppy newborn on a towel with an occasional gasp":"Floppy newborn on a towel with no chest movement"}"><rect x="14" y="104" width="214" height="22" rx="11" class="towel"/><path d="M178 112q22 2 42 4" class="limb"/><path d="M180 100q24 0 42 -4" class="limb"/><path d="M146 106q4 12 0 18" class="limb"/><ellipse class="sk nbchest" cx="160" cy="98" rx="50" ry="20"/><circle cx="92" cy="94" r="25" class="sk"/><path d="M68 88a25 25 0 0 1 32 -18q-6 10 -6 18z" class="cap"/><path d="M80 100q4 3 8 0" class="ln"/><ellipse class="nbmouth" cx="72" cy="104" rx="2.5" ry="2" fill="#7a4a3a"/></svg><p class="note" style="text-align:center;margin:4px 0 0">Observe the chest</p></div>`;
+const nbBabyHTML=c=>c.gest<37?nbBabyFallback(c):nbPatientHTML(c.br,nbBabyFallback(c));
 TXS.nrcord={phases:["cord","breath","hr0","airway"],init:st=>{st.tag="nrcord";st.rx=1;},
   guide:rxG([["thinking","The baby is floppy and not breathing well. The cord is still intact. Decide what happens to the cord, assess her breathing and heart rate, then open the airway."]],"Floppy newborn, not breathing well. Cord intact."),
   hint:(c,st)=>st.phase==="cord"?"Delayed clamping is for well babies. What does this baby need right now?":st.phase==="breath"?"Watch the chest: regular breathing, occasional gasps, or no movement at all?":st.phase==="hr0"?"Beats in 6 seconds × 10, then compare with 60 and 100.":"Neutral position is the starting point. Which manoeuvre is preferred?",
@@ -247,38 +248,11 @@ TXS.nrset={phases:["probe","set"],init:st=>{st.tag="nrset";st.rx=1;st.peep=10;st
 TXS.nrbreath={phases:["breaths","fix"],init:st=>{st.tag="nrbreath";st.rx=1;st.good=0;st.last=null;},
   guide:rxG([["pointing","Mask sealed with a jaw thrust. Press and hold to squeeze the bag. Each inflation breath lasts 2 to 3 seconds. Give five."]],"Give the inflation breaths."),
   hint:(c,st)=>st.phase==="fix"?"No chest rise: start with the airway and the mask.":"Hold each squeeze until the gauge reaches the green band (2–3 seconds), then release. Five in total.",
-  body:st=>st.phase==="fix"?rxHead("No chest rise with that breath. What do you do?")+rxOpts("nrq",["Reposition: neutral head, jaw thrust, check the mask seal","Squeeze harder and faster until the chest moves","Stop the breaths and start chest compressions"]):rxHead("Five inflation breaths",`Hold for 2–3 seconds, then release. <b id="nrcount">${st.good}</b> of 5 given.`)+`<div class="split"><div class="rxbaby"><svg viewBox="0 0 240 150" role="img" aria-label="Newborn on a towel with a mask and bag over the face">
-<rect x="14" y="104" width="214" height="22" rx="11" class="towel"/>
-<ellipse cx="128" cy="134" rx="100" ry="6" class="shadow"/>
-<path d="M176 108q20 -2 34 6" class="limb"/><path d="M178 92q22 -4 32 -16" class="limb"/>
-<path d="M136 78q4 -18 -8 -26" class="limb"/>
-<ellipse id="nrchest" cx="160" cy="98" rx="50" ry="22" class="sk"/>
-<circle cx="92" cy="92" r="25" class="sk"/>
-<path d="M68 86a25 25 0 0 1 32 -18q-6 10 -6 18z" class="cap"/>
-<path d="M104 96q4 2 8 0" class="ln"/>
-<path d="M80 70l26 -2 2 8 -30 4z" class="mask"/>
-<rect x="88" y="54" width="12" height="15" rx="3" class="valve"/>
-<rect x="100" y="57" width="16" height="9" rx="3" class="peep"/>
-<g id="nrbag"><ellipse cx="94" cy="32" rx="44" ry="17" class="bagb"/><path d="M62 28q32 -10 64 0" class="ln" opacity=".35"/></g>
-<rect x="132" y="28" width="10" height="7" rx="2" class="valve"/>
-</svg><span class="peeptag">PEEP 6</span></div>
+  body:(st,c)=>st.phase==="fix"?rxHead("No chest rise with that breath. What do you do?")+rxOpts("nrq",["Reposition: neutral head, jaw thrust, check the mask seal","Squeeze harder and faster until the chest moves","Stop the breaths and start chest compressions"]):rxHead("Five inflation breaths",`Hold for 2–3 seconds, then release. <b id="nrcount">${st.good}</b> of 5 given.`)+`<div class="split">${nbVentHTML(c)}
    <div class="thtemp"><div class="readout2"><span class="label">Inflation time</span><b id="nrsec">0.0 s</b><span id="nrmsg" role="status">${st.last||"Press and hold Squeeze"}</span></div>
    <div class="gbar"><span class="gz" style="left:50%;width:25%"></span><i id="nrgi" style="left:0%"></i></div><p class="note" style="margin:0">Green band = 2–3 s</p></div></div>`,
-  after:(st)=>{const b=document.getElementById("nrhold");if(!b||b._b)return;b._b=1;let t0=0,raf=null;
-    const sec=document.getElementById("nrsec"),gi=document.getElementById("nrgi"),ch=document.getElementById("nrchest"),bag=document.getElementById("nrbag");
-    const tick=n=>{const s=(n-t0)/1000;sec.textContent=s.toFixed(1)+" s";gi.style.left=Math.min(100,s/4*100)+"%";raf=requestAnimationFrame(tick);};
-    const down=e=>{e.preventDefault();if(t0||P.sx!==st||st.fb)return;t0=performance.now();ch.classList.add("rise");bag.classList.add("sq");raf=requestAnimationFrame(tick);};
-    const up=()=>{if(!t0)return;cancelAnimationFrame(raf);const s=(performance.now()-t0)/1000;t0=0;ch.classList.remove("rise");bag.classList.remove("sq");
-      const msg=document.getElementById("nrmsg");
-      if(s<1.8){st.last=`Too short (${s.toFixed(1)} s). Hold for 2–3 seconds.`;txNote("Inflation breath too short");txSound("err");}
-      else if(s>3.4){st.last=`Too long (${s.toFixed(1)} s). Release at 2–3 seconds.`;txNote("Inflation breath too long");txSound("err");}
-      else if(rxCase(P.steps[P.i]).noRise&&!st.fixed&&st.good===2){st.last="No chest rise.";st.phase="fix";txSound("err");drawPlayer();return;}
-      else{st.good++;st.last=`Good: ${s.toFixed(1)} s with chest rise.`;txSound("click");document.getElementById("nrcount").textContent=st.good;}
-      msg.textContent=st.last;
-      if(st.good>=5) setTimeout(()=>{if(P.sx===st)txOk("Five inflation breaths of 2–3 seconds with PEEP 6, ideally within 60 seconds of birth. Then continue ventilating and check the heart rate.",{next:"END"});},300);};
-    b.addEventListener("pointerdown",down);["pointerup","pointerleave","pointercancel"].forEach(k=>b.addEventListener(k,up));
-    b.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)down(e);});b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")up();});},
-  foot:st=>st.phase==="breaths"?`<button class="btn wide holdb" id="nrhold" data-tx="noop">Squeeze &amp; hold</button>`:""};
+  after:st=>nbInflationBind(st,rxCase(P.steps[P.i])),
+  foot:st=>st.phase==="breaths"?`<button class="btn wide holdb" id="nrhold" data-tx="noop"><img class="nb-bag-control" src="${RXM("bvm-neo-peep")}" alt="" draggable="false"><span>Squeeze &amp; hold</span></button>`:""};
 
 TXS.nrhr={phases:["listen","decide"],init:(st,c,s)=>{st.tag="nrhr";st.rx=1;st.heard=false;st.nodec=s.nodec;},
   guide:rxG([["thinking","You've ventilated for 30 seconds with good chest rise. Listen with the stethoscope for 6 seconds and count the beats. Multiply by 10."]],"30 seconds of ventilation done. Check the heart rate."),
@@ -304,7 +278,7 @@ TXS.nrmon={phases:["m1","m2","m3"],init:st=>{st.tag="nrmon";st.rx=1;},
   guide:rxG([["thinking","Reassess every 30 seconds. Use the monitor and the expected SpO₂ for the baby's age in minutes."]],"Reassess against the targets."),
   hint:(c,st)=>st.phase==="m1"?"HR above 100 and the baby is breathing: what can stop?":st.phase==="m2"?"Expected at 5 minutes: SpO₂ 80–85%. Aim for over 80% by 5 minutes.":"Target 36.5–37.5 °C.",
   body:(st,c)=>{
-   if(st.phase==="m1") return rxMonitor({rhythm:"sin",rate:130,hr:130,spo:72,clock:txFmt(P.nbT??180),aria:"HR 130, SpO2 72%",status:"3 min after birth · breathing on her own"})+rxHead("3 minutes. HR 130, SpO₂ 72%, breathing adequately on her own. What now?")+rxOpts("nrq",[c.hr<60?"Stop compressions and ventilations; titrate oxygen down to the SpO₂ target":"Stop ventilations; titrate oxygen down to the SpO₂ target",c.hr<60?"Continue compressions for another 2 minutes":"Continue ventilations for another 2 minutes","Increase to 100% oxygen until SpO₂ reaches 100%"]);
+   if(st.phase==="m1") return nbBabyHTML({...c,br:"breathing"})+rxMonitor({rhythm:"sin",rate:130,hr:130,spo:72,clock:txFmt(P.nbT??180),aria:"HR 130, SpO2 72%",status:"3 min after birth · breathing on her own"})+rxHead("3 minutes. HR 130, SpO₂ 72%, breathing adequately on her own. What now?")+rxOpts("nrq",[c.hr<60?"Stop compressions and ventilations; titrate oxygen down to the SpO₂ target":"Stop ventilations; titrate oxygen down to the SpO₂ target",c.hr<60?"Continue compressions for another 2 minutes":"Continue ventilations for another 2 minutes","Increase to 100% oxygen until SpO₂ reaches 100%"]);
    const ok5=c.spo5>80;
    if(st.phase==="m2") return rxMonitor({rhythm:"sin",rate:135,hr:135,spo:c.spo5,clock:txFmt(P.nbT??300),aria:`SpO2 ${c.spo5}%`,status:"5 min after birth"})+rxHead(`5 minutes. SpO₂ ${c.spo5}%, HR 135. How is she doing?`)+rxOpts("nrq",["On target: SpO₂ above 80% and HR above 100 by 5 minutes. Keep monitoring","Below target: check airway and breathing, and titrate oxygen up to reach over 80%","Start compressions"]);
    return rxMonitor({rhythm:"sin",rate:140,hr:140,spo:88,clock:txFmt(P.nbT??420),aria:"Temperature check",status:`Temperature <b>${c.temp.toFixed(1)} °C</b>`})+rxHead(`Temperature ${c.temp.toFixed(1)} °C. What do you do?`)+rxOpts("nrq",["Nothing: it's within the normal range","Warm her: target 36.5–37.5 °C. Hat, dry wraps"+(c.gest<37?", thermal mattress and plastic bag wrap":"")+", warm ambulance with the AC off and doors closed","Remove the wraps so the monitoring is visible"]);},
@@ -782,7 +756,7 @@ function txOverlays(s){
   if(P.intr){const q=TX_INTERRUPT[P.intr.i];o+=`<div class="sheet" role="alertdialog" aria-label="Interruption"><div class="sheet-in"><div class="mate"><img src="${txBust("urgent")}" alt="" width="64" height="64"><div class="bubble"><p><b>Interruption</b></p><p>${q.q}</p></div></div><div class="opts">${q.opts.map((x,i)=>`<button class="opt" data-tx="intr" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${x}</button>`).join("")}</div></div></div>`;}
   return o;
 }
-function txAfter(s){ const st=P.sx; TXS[s.stage].after&&TXS[s.stage].after(st,txCaseFor(s)); }
+function txAfter(s){ nbMediaMount(); const st=P.sx; TXS[s.stage].after&&TXS[s.stage].after(st,txCaseFor(s)); }
 function txStartRunTimer(){
   clearInterval(P.tick);
   if(P.txMode==="guided")return;

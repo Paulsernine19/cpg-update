@@ -383,7 +383,7 @@ const deckCards=m=>(CHANGES[m]||[]).filter(c=>c.kind==="habit");
 const deckDue=m=>deckCards(m).filter(c=>S.cards[deckKey(m,c)]===false).length;
 function openDeck(mod){const rank=c=>{const v=S.cards[deckKey(mod,c)];return v===false?0:v===undefined?1:2};
   P={mode:"deck",mod,cards:deckCards(mod).map(c=>({...c,key:deckKey(mod,c)})).map((c,i)=>({c,i})).sort((a,b)=>rank(a.c)-rank(b.c)||a.i-b.i).map(x=>x.c),ci:0,flipped:false,known:0,again:[]};document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();}
-function closeLesson(){if(P){clearInterval(P.tick);clearInterval(P.infT);}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
+function closeLesson(){nbMediaCleanup();if(P){clearInterval(P.tick);clearInterval(P.infT);}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
 const assessMode=()=>P.mode==="diag"||P.mode==="final"||(P.mode==="exit"&&!hasFinalQs(P.l.bank)); // no per-question feedback; a module check gets feedback only once the final no longer reuses its questions
 
 function badges(s){
@@ -780,6 +780,7 @@ document.addEventListener("pointerup",e=>{if(!OBX)return;const dx=e.clientX-OBX.
 document.addEventListener("keydown",e=>{if(!P||!P.steps||P.status==="complete")return;const s=P.steps[P.i];if(!s||s.type!=="onboard"||/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==="ArrowRight"){e.preventDefault();obGo((P.ob||0)+1);}else if(e.key==="ArrowLeft"){e.preventDefault();obGo((P.ob||0)-1);}});
 function drawPlayer(keepFocus){
+  nbMediaCleanup();
   const el=document.getElementById("player");
   // keep the scroll position when the same step is redrawn (a tap on the tray, a card opening), so the screen does not jump
   const pk=P&&P.l?P.l.id+"#"+P.i+"#"+P.status:null,ob=el.querySelector(".p-body"),keepY=ob&&pk&&el.dataset.pk===pk?ob.scrollTop:0;el.dataset.pk=pk||"";

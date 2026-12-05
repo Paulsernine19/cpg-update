@@ -24,3 +24,5 @@ Notes
 - To host it for a team, upload the whole folder to any web server or intranet site and share the link to index.html.
 - Clinical-review draft: content checked against the approved HMCAS CPG v2.6 (2026), awaiting education-lead sign-off.
 - Instructors: open the course once with ?instructor=1 at the end of the link to show the Instructor feedback button in every lesson. Setup of the feedback sheet: README-feedback.txt.
+
+Newborn media preview: open newborn-preview.html directly in Edge or Chrome. Local assets and credits are in vid/newborn/. Keep this folder with the course for offline playback.
