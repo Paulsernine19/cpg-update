@@ -34,11 +34,11 @@ const CHANGES={
   {kind:"habit",id:"colour",f:"Judge the newborn's oxygenation by skin colour.",b:"Skin colour isn't accurate. Use breathing, heart rate, response to stimulation, tone and SpO₂.",src:"CPG 2.5 p.51"},
  ],
  cardiac:[
-  {kind:"habit",id:"tarr",f:"Use the adult medical drug timing in traumatic arrest.",b:"Trauma arrest: HOTT first, minimum scene time. Adrenaline only after reversible causes and at least 500 ml NS, then every 4 minutes.",src:"CPG 2.2 p.35"},
+  {kind:"habit",id:"tarr",f:"Use the adult medical drug timing in traumatic arrest.",b:"Trauma arrest: HOTT first, minimum scene time. Adrenaline only after reversible causes and at least 500 ml NS, then every 4 minutes.",src:"CPG 2.2 p.39"},
   {kind:"habit",id:"pfluid",f:"Paediatric fluid bolus 20 ml/kg.",b:"10 ml/kg, up to 3 times in arrest. Dextrose 10% is now 2 ml/kg.",src:"CPG 2.3 p.43"},
   {kind:"habit",id:"spo2",f:"Keep SpO₂ at 100% after ROSC.",b:"Target 94–98%. Avoid hyperoxaemia.",src:"CPG 2.6 p.54"},
   {kind:"habit",id:"hypo",f:"\"Consider\" transporting a hypothermic arrest.",b:"Transport all of them unless there are signs of undeniable death, and consider e-CPR.",src:"CPG 2.8 p.58"},
-  {kind:"habit",id:"cv150",f:"It's 150 J for all synchronised cardioversion.",b:"150 J is broad-complex. Narrow-complex adult: 120 J regular, 200 J irregular. Cardioversion is CCP only; APs apply pads and escalate.",src:"CPG 4.3–4.4 pp.77, 79"},
+  {kind:"habit",id:"cv150",f:"It's 150 J for all synchronised cardioversion.",b:"150 J is broad-complex. Narrow-complex adult: 120 J regular, 200 J irregular. Cardioversion is CCP only; APs apply pads and escalate.",src:"CPG 4.3–4.4 pp.77, 80"},
   {kind:"habit",id:"handover",f:"Accept any handover from a CCP after an antiemetic.",b:"Only if the patient is stable, has no adverse effects, and has had no other CCP medications not approved for AP sign-off.",src:"CPG 6.4 · ondansetron formulary"}
  ],
  stroke:[
@@ -77,15 +77,15 @@ const REF={
   {t:"<b>Targets:</b> SpO₂ &gt;80% and HR &gt;100 by 5 minutes; temperature 36.5–37.5 °C. Fluids NS 10 ml/kg (repeat once). Defib 4 J/kg, pads anterior-posterior.",scope:"AP",src:"CPG 2.5 p.52",img:"rx/monitor.webp"}]},
  cardiac:{visual:"timeline",items:[
   {t:"<b>Adult medical shockable:</b> adrenaline after the 3rd shock, then every 4 minutes. Amiodarone 300 mg after the 3rd, 150 mg after the 5th. Non-shockable: adrenaline as soon as IV/IO is in.",scope:"AP",src:"CPG 2.1 · Summary p.1",img:"tx/eq-adrenaline.webp"},
-  {t:"<b>Adult energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J. Vector change to anterior-posterior after 3 consecutive shocks if still shockable (APs and CCPs); CCPs may go straight to DSED. Maximum 3 DSEDs, then standard anterior-posterior pads at maximum joules.",scope:"AP",src:"CPG 2.1 p.37 · Summary p.1",img:"rx/pad-sternum.webp"},
+  {t:"<b>Adult energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J. Vector change to anterior-posterior after 3 consecutive shocks if still shockable (APs and CCPs). CCPs may use DSED after 3 consecutive shocks or once maximum joules are reached, without a vector change first. Maximum 3 DSEDs, then standard anterior-posterior pads at maximum joules.",scope:"AP",src:"CPG 2.1 pp.34–37 · Summary p.1",img:"rx/pad-sternum.webp"},
   {t:"<b>Adult CPR:</b> 100–120/min, 5–6 cm, pauses &lt;5 s; waveform capnography with any advanced airway, aim EtCO₂ ≈25 mmHg; gastric tube via SGA (APs and CCPs).",scope:"AP",src:"CPG 2.1–2.2 · Summary p.1",img:"rx/bvm-adult.webp"},
-  {t:"<b>Adult trauma arrest:</b> HOTT first, minimum scene time. Adrenaline only after reversible causes and ≥500 ml NS, then every 4 minutes.",scope:"AP",src:"CPG 2.2 p.35",img:"tx/eq-nacl-500ml-bag.webp"},
+  {t:"<b>Adult trauma arrest:</b> HOTT first, minimum scene time. Adrenaline only after reversible causes and ≥500 ml NS, then every 4 minutes. If there aren't enough people, correct reversible causes before compressions.",scope:"AP",src:"CPG 2.2 pp.38–39",img:"tx/eq-nacl-500ml-bag.webp"},
   {t:"<b>Paediatric arrest:</b> 5 ventilations, then 15:2. Adrenaline 0.01 mg/kg (max 1 mg): non-shockable ASAP; shockable after 4 min of CPR; every 4 min. Amiodarone 5 mg/kg after the 3rd (max 300 mg) and 5th (max 150 mg) shock. 4 J/kg.",scope:"AP",src:"CPG 2.3 pp.42–43",img:"rx/pad-apex.webp"},
   {t:"<b>Paediatric details:</b> AP pads first choice &lt;25 kg · two-thumb for infants &lt;1 year · fluids 10 ml/kg × 3 · D10 2 ml/kg · ventilation &lt;1 y 25, 1–8 y 20, 8–12 y 15, &gt;12 y 10 per min. Trauma: adrenaline only after reversible causes and a 10 ml/kg NS bolus.",scope:"AP",src:"CPG 2.3–2.4 pp.43–47",img:"rx/bvm-neo.webp"},
   {t:"<b>Paediatric CCP:</b> energy escalation after 5 shocks in 2 J steps to max 8 J/kg; ETI may be considered after ~10 min; needle decompression (trauma) CCP only.",scope:"CCP",src:"CPG 2.3–2.4 · Summary p.2",img:"tx/avatar-urgent-half.webp"},
   {t:"<b>Post-ROSC:</b> SpO₂ 94–98%, avoid hyperoxaemia. Adult SBP &gt;90 / MAP &gt;65. Comatose adult after medical arrest: ice packs to axillae and groin, not below 33 °C, tell the hospital.",scope:"AP",src:"CPG 2.6 pp.54–55",img:"rx/icepack.webp"},
   {t:"<b>Special circumstances:</b> hypothermia: transport all without undeniable death; no adrenaline &lt;30 °C, every 6–10 min at 30–35 °C. Hyperthermia: cool to &lt;39 °C. Drowning: 5 BVM ventilations with 100% O₂. Dialysis: stop, return blood volume, disconnect before defib.",scope:"AP",src:"CPG 2.8 pp.58–59",img:"tx/avatar-warning-half.webp"},
-  {t:"<b>Synchronised cardioversion (CCP only):</b> adult broad-complex 150 J; narrow-complex regular 120 J, irregular 200 J; escalate stepwise. Paediatric 1–2 J/kg, max 4 J/kg. AP: 12-lead, pads on, request CCP early.",scope:"CCP",src:"CPG 4.3–4.4 pp.77, 79",img:"rx/monitor.webp"},
+  {t:"<b>Synchronised cardioversion (CCP only):</b> adult broad-complex 150 J; narrow-complex regular 120 J, irregular 200 J; escalate stepwise. Paediatric 1–2 J/kg, max 4 J/kg. AP: 12-lead, pads on, request CCP early.",scope:"CCP",src:"CPG 4.3–4.4 pp.77, 80",img:"rx/monitor.webp"},
   {t:"<b>Antiemetic sign-off:</b> CCP may sign off to APs only if the patient is stable, has no adverse effects, and had no other CCP medications not approved for sign-off.",scope:"CCP",src:"CPG 6.4 · ondansetron formulary",img:"tx/eq-10ml-syringe-needle.webp"}]},
  stroke:{visual:"tree",items:[
   {t:"<b>15-hour threshold:</b> removed.",scope:"AP",src:"CPG 3.1 p.64",img:"tx/avatar-sad-half.webp"},

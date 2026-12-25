@@ -57,8 +57,8 @@ function rxTrace(type,rate=75){
 }
 function rxMonitor(o){
   const v=(k,l,val,u="",cls="")=>`<div class="mv ${cls}"><span>${l}</span><b id="mv-${k}">${val}</b>${u?`<small>${u}</small>`:""}</div>`;
-  return `<div class="mon" role="img" aria-label="Monitor: ${o.aria||""}"><div class="mon-l"><div class="mon-row ecg"><span class="ml">${o.lead||"Pads"}</span>${rxTrace(o.rhythm,o.rate)}</div>${o.spo!=null?`<div class="mon-row pl"><span class="ml">Pleth</span>${rxTrace(o.spo==="--"?"flat":"pleth",o.rate||120)}</div>`:""}${o.status?`<div class="mon-st">${o.status}</div>`:""}</div>
-   <div class="mon-r">${v("hr","HR",o.hr??"---","","hr")}${o.spo!=null?v("spo","SpO₂",o.spo,"%","sp"):""}${o.co2!=null?v("co2","EtCO₂",o.co2,"mmHg","co"):""}${o.bp?v("bp","NIBP",o.bp,"","bp"):""}${o.energy?v("en","Energy",o.energy,"J","en"):""}${o.clock?v("clk","Time",o.clock,"","ck"):""}</div></div>`;
+  return `<div class="mon" role="img" aria-label="Monitor: ${o.aria||""}"><div class="mon-l">${o.strip?`<div class="ry-scr${o.live?" live":""}" tabindex="0" role="group" aria-label="ECG strip, scrolls sideways on a small screen"><img src="rx/ecg/strip-${o.strip}.webp" alt="ECG strip" draggable="false"></div>`:`<div class="mon-row ecg"><span class="ml">${o.lead||"Pads"}</span>${rxTrace(o.rhythm,o.rate)}</div>`}${o.spo!=null?`<div class="mon-row pl"><span class="ml">Pleth</span>${rxTrace(o.spo==="--"?"flat":"pleth",o.rate||120)}</div>`:""}${o.status?`<div class="mon-st">${o.status}</div>`:""}</div>
+   <div class="mon-r">${o.hr===null?"":v("hr","HR",o.hr??"---","","hr")}${o.spo!=null?v("spo","SpO₂",o.spo,"%","sp"):""}${o.co2!=null?v("co2","EtCO₂",o.co2,"mmHg","co"):""}${o.bp?v("bp","NIBP",o.bp,"","bp"):""}${o.energy?v("en","Energy",o.energy,"J","en"):""}${o.clock?v("clk","Time",o.clock,"","ck"):""}</div></div>`;
 }
 const RX_TORSO={
  front:`<path d="M100 8c13 0 22 10 22 24s-9 26-22 26-22-12-22-26 9-24 22-24z" class="sk"/><path d="M89 56h22v12H89z" class="sk"/><path d="M58 70q42-12 84 0l30 20q10 40-6 62l2 84q-68 22-136 0l2-84Q18 130 28 90z" class="sk"/><path d="M28 92q-14 52-6 112M172 92q14 52 6 112" class="ln"/><circle cx="78" cy="112" r="2.4" class="ln"/><circle cx="122" cy="112" r="2.4" class="ln"/><path d="M100 72v80M70 76q12 8 26 0M104 76q14 8 26 0" class="ln"/>`,
@@ -302,7 +302,11 @@ TXS.nrxtra={phases:["fluid","parents"],init:(st,c)=>{st.tag="nrxtra";st.rx=1;if(
 /* ====================== CODE CLOCK ====================== */
 const CC_EN={LP15:[200,300,360],Zoll:[150,200,200]};
 const ccEnergy=(c,n)=>c.pop==="paed"?Math.min(c.w*4,c.device==="Zoll"?200:360):CC_EN[c.device][Math.min(n,2)];
-const ccClock=st=>txFmt(((st.cyc||1)-1)*120+(st.phase==="cpr"?60:st.phase==="event"?100:0));
+// real strips from the Rhythm Check answer key (RY in rhythm.js): only strips whose answers are not in question
+const CC_STRIP={VF:["15","16","19"],PEA:["04","10"]};
+const ccStrip=(r,n)=>CC_STRIP[r]&&CC_STRIP[r][(n-1)%CC_STRIP[r].length];
+const ccEv=st=>st.phase==="event"?CC_EV[st.evk]:st.phase==="event2"?CC_EV[CC_EV[st.evk].then]:null;
+const ccClock=st=>txFmt(((st.cyc||1)-1)*120+(st.phase==="cpr"?60:st.phase==="vector"?80:/^event/.test(st.phase)?100:0));
 TXS.ccintro={phases:["intro"],guide:()=>null,
   body:()=>`<div class="scn rxhero mon-hero"><img src="${RXM("monitor")}" alt="" loading="lazy"><div class="scn-t"><span class="label">Cardiac arrest · hands-on</span><h2>Run the code clock</h2></div></div>
    <div class="mate big"><img src="${TXM("avatar-welcome-half.webp")}" alt="Your crew mate" width="150"><div class="bubble"><p>You're the team leader. Start with the pads: each one goes on its own landmark, one at a time. Then you'll read every rhythm check, pick the energy and give each drug on the v2.6 timeline.</p><p>Adult medical, trauma and paediatric arrests each run differently. Don't carry the rules from one to another.</p></div></div>
@@ -354,16 +358,19 @@ const CC_TCLUE="Motorcyclist, high-speed collision. No pulse. Heavy bleeding fro
 const CC_TX=[
  {k:"tq",t:"Tourniquet to the bleeding thigh",ok:1,f:"Catastrophic external haemorrhage controlled."},
  {k:"col",t:"Rigid collar before compressions",ok:0,f:"Don't delay the resuscitation for spinal immobilisation. Treat the reversible causes alongside compressions."},
- {k:"dec",t:"Bilateral chest decompression",ok:1,f:"Bilateral finger thoracostomy (CCP) or needle decompression (Delta/CCP)."},
+ {k:"dec",t:"Bilateral chest decompression",ok:1,f:"Bilateral finger thoracostomy (CCP) or needle decompression (Delta/CCP). APs may perform needle decompression under supervision in trauma arrest."},
  {k:"air",t:"SGA and 100% oxygen",ok:1,f:"Airway secured and oxygenation maximised."},
  {k:"sec",t:"Full secondary survey on scene",ok:0,f:"Keep scene time to a minimum. Treat the reversible causes and transport."},
  {k:"pel",t:"Pelvic binder",ok:1,f:"Pelvis splinted."}];
 const ccTxDone=st=>CC_TX.every(x=>!x.ok||st.hott.includes(x.k));
 // events during a CPR cycle (case field ev); a = index of the correct option
 const CC_EV={
- consc:{st:"<b>CPR in progress</b> · the patient opens his eyes and moves his arms",q:"The patient opens his eyes and moves his arms during compressions. What do you give?",
-  o:["Rocuronium IV/IO to stop the movement","Ketamine 1 mg/kg IV/IO bolus","Nothing: pause CPR and reassess him"],a:1,
-  ok:"CPR-induced consciousness: ketamine 1 mg/kg IV/IO bolus, and continue CPR.",no:["Neuromuscular blocking drugs must not be given for CPR-induced consciousness.",null,"This is CPR-induced consciousness, not ROSC. Keep compressing and give ketamine 1 mg/kg."],h:"CPR-induced consciousness has its own drug in v2.6.",src:"CPG 2.1 p.35"},
+ consc:{then:"consc2",st:"<b>CPR in progress</b> · the patient opens his eyes and moves his arms",q:"The patient opens his eyes and moves his arms during compressions. What do you do first?",
+  o:["Continue compressions and give ketamine","Stop compressions and assess for ROSC","Continue compressions and give rocuronium"],a:1,
+  ok:"Stop compressions and assess for ROSC. He loses consciousness and there is no pulse: this is CPR-induced consciousness. Resume compressions.",no:["Assess for ROSC first. Ketamine is considered only if there is no ROSC and the consciousness continues.",null,"Neuromuscular blocking drugs must not be given for CPR-induced consciousness. Assess for ROSC first."],h:"Eye opening and movement can be ROSC or CPR-induced consciousness. Find out which.",src:"CPG 2.8 p.59"},
+ consc2:{st:"<b>CPR resumed</b> · no ROSC, the movements have returned",q:"There was no ROSC and the movements return each time CPR resumes. What is the next step?",
+  o:["Pause CPR again until the movements stop","CCPs: rocuronium IV/IO, continue CPR","CCPs: ketamine 1 mg/kg IV/IO, continue CPR"],a:2,
+  ok:"If CPR-induced consciousness continues, CCPs should consider ketamine 1 mg/kg IV/IO. Continue CPR.",no:["ROSC has been excluded. Pausing again only interrupts compressions.","Neuromuscular blocking drugs must not be given for CPR-induced consciousness.",null],h:"v2.6 rules out neuromuscular blockers for CPR-induced consciousness.",src:"CPG 2.8 p.59 · CPG 2.1 p.35"},
  sga:{st:"<b>CPR in progress</b> · SGA inserted",q:"The SGA is in. How do you confirm placement and monitor CPR quality?",
   o:["Waveform capnography, aiming for EtCO₂ about 25 mmHg","Chest auscultation; capnography only after ROSC","SpO₂ trace, aiming for EtCO₂ about 45 mmHg"],a:0,
   ok:"Waveform capnography is mandatory with every advanced airway: it confirms placement, monitors CPR quality and helps detect ROSC. Aim for about 25 mmHg. Consider a gastric tube via the SGA.",no:[null,"Waveform capnography is mandatory with all advanced airways, during CPR as well.","Use waveform capnography. The target during CPR is about 25 mmHg."],h:"Advanced airway: waveform capnography is mandatory.",src:"CPG 2.1 p.35"},
@@ -391,26 +398,26 @@ TXS.ccloop={phases:["start","check","defib","cpr"],init:(st,c)=>{st.tag="ccloop"
   hint:(c,st)=>{
    if(st.phase==="start") return c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Treat the reversible causes alongside compressions.";
    if(st.phase==="check"){const r=c.rh[st.cyc-1];return r==="VF"?"VF is shockable.":r==="Asys"?"A flat line: asystole. Nothing to shock.":r==="PEA"||r==="ROSC"?"An organised rhythm: check for a pulse.":"";}
-   if(st.phase==="vector") return "After 3 consecutive shocks with VF persisting: change the vector.";
+   if(st.phase==="vector") return "After 3 consecutive shocks: change the vector, during CPR.";
    if(st.phase==="vecpads") return CC_VEC[Math.min(st.vk,1)].tip;
-   if(st.phase==="event") return CC_EV[st.evk].h;
+   if(ccEv(st)) return ccEv(st).h;
    if(st.phase==="defib") return c.pop==="paed"?`4 J/kg × ${c.w} kg.`:`${c.device}: ${CC_EN[c.device].join(", ")} J for shocks 1, 2, 3+.`;
    const d=ccDue(c,st);
    if(c.pop==="trauma"&&(!ccTxDone(st)||st.fluid<500)) return "Adrenaline is locked: treat the reversible causes and give at least 500 ml first.";
    if(d.includes("adr")&&st.ns&&st.lastAdr==null) return "Non-shockable rhythm: adrenaline as soon as IV/IO access is in.";
    return d.length?"Due now: "+d.map(x=>({adr:"adrenaline",amio1:"first amiodarone",amio2:"second amiodarone"}[x])).join(" and ")+".":"Nothing is due this cycle. Continue CPR.";},
   body:(st,c)=>{
-   const r=c.rh[st.cyc-1],cpr=st.phase==="cpr"||st.phase==="start"||st.phase==="event",ev=st.phase==="event"&&CC_EV[st.evk];
+   const r=c.rh[st.cyc-1],ev=ccEv(st),cpr=["cpr","start","vector"].includes(st.phase)||!!ev,strip0=cpr?null:ccStrip(r,st.cyc+(c.pop==="paed"?1:0));
    const rhythm=cpr?"cpr":(r==="VF"?"VF":r==="Asys"?"asys":"sin"),rate=r==="PEA"?48:r==="ROSC"?92:60;
-   const mon=rxMonitor({rhythm,rate,hr:cpr?"CPR":r==="VF"||r==="Asys"?"---":rate,co2:cpr?(ev&&ev.co2||(r==="ROSC"?38:22)):null,energy:st.phase==="defib"?st.energy:null,clock:ccClock(st),aria:cpr?"CPR in progress":"Rhythm check",status:ev?ev.st:cpr?"<b>CPR in progress</b> · compressions 100–120/min":`<b>Rhythm check ${st.cyc}</b> · pause under 5 s`});
+   const mon=rxMonitor({rhythm,rate,strip:strip0,live:st.phase==="check",hr:cpr?"CPR":null,co2:cpr?(ev&&ev.co2||(r==="ROSC"?38:22)):null,energy:st.phase==="defib"?st.energy:null,clock:ccClock(st),aria:cpr?"CPR in progress":"Rhythm check",status:ev?ev.st:cpr?"<b>CPR in progress</b> · compressions 100–120/min":`<b>Rhythm check ${st.cyc}</b> · pause under 5 s`});
    const strip=`<div class="ccstrip"><span>Shocks <b>${st.shocks}</b></span><span>Adrenaline <b>${st.log.filter(x=>x.startsWith("Adr")).length}</b></span><span>Amiodarone <b>${(st.amio1?1:0)+(st.amio2?1:0)}</b></span>${c.pop==="trauma"?`<span>Fluid <b>${st.fluid} ml</b></span>`:`<span>Device <b>${c.device}</b></span>`}</div>`;
    if(st.phase==="start") return mon+strip+rxHead(c.pop==="paed"?"How does CPR start for this child?":"Trauma arrest. How do you work?")+rxOpts("ccstart",c.pop==="paed"?["5 ventilations, then CPR at 15:2","30:2 straight away","Compressions only until the pads are on"]:["Treat HOTT at the same time as compressions; keep scene time to a minimum","Give adrenaline first, then look for causes","Run the adult medical algorithm unchanged"]);
    if(st.phase==="check") return mon+strip+rxHead(`Rhythm check ${st.cyc}. What do you do?`)+rxOpts("cccheck",["Shockable: charge and shock","Non-shockable: resume CPR","Organised rhythm: check for a pulse"]);
-   if(st.phase==="vector") return mon+strip+rxHead("Still VF after 3 consecutive shocks. Before shock 4?")+rxOpts("ccvec",["Keep the pads where they are and shock again","Vector change: move the pads to anterior-posterior","Keep the pads; only CCPs change the vector"]);
+   if(st.phase==="vector") return mon+strip+rxHead("VF has persisted through 3 consecutive shocks. What do you do with the pads during this CPR cycle?")+rxOpts("ccvec",["Keep the pads in place for the 4th shock","Vector change: move the pads to anterior-posterior","Keep the pads; only CCPs change the vector"]);
    if(st.phase==="vecpads"){const k=Math.min(st.vk,1),p=CC_VEC[k],pz=st.vplaced[p.id]&&p.zones.find(z=>z.id===st.vplaced[p.id]);
      return strip+rxHead(`Vector change · ${p.label}`,`Tap where the ${p.name} pad goes.`)+`<div class="ccsteps">${CC_VEC.map((q,i)=>`<span class="ccstep ${st.vplaced[q.id]?"done":i===k?"on":""}">${st.vplaced[q.id]?I.check:i+1} ${q.label}</span>`).join("")}</div>
       <div class="ccpad1">${rxBody(p.view,st.vplaced[p.id]?[]:p.zones,pz?[{z:pz.z,cls:"padp"}]:[],st,"ccvz",p.lab,p.photo)}</div>
-      <div class="src">Source: CPG v2.6 p.34 (vector change, anterior-posterior pad position)</div>`;}
+      <div class="src">Source: CPG 2.1 pp.34, 36 (vector change, anterior-posterior pad position)</div>`;}
    if(ev) return mon+strip+rxHead(ev.q)+rxOpts("ccev",ev.o)+`<div class="src">Source: ${ev.src}</div>`;
    if(st.phase==="defib"){const paed=c.pop==="paed";return mon+strip+rxHead(paed?`Set the energy for ${c.w} kg`:`Shock ${st.shocks+1}: set the energy on the ${c.device}`)+`<div class="stp" style="max-width:360px;margin:0 auto"><span class="label">Energy</span>${paed?`<div><button class="iconbtn" data-tx="ccen" data-d="-10" aria-label="Lower energy">−</button><output aria-live="polite">${st.energy} J</output><button class="iconbtn" data-tx="ccen" data-d="10" aria-label="Raise energy">+</button></div>`:`<div class="seg">${[120,150,200,300,360].map(v=>`<button class="segb" data-tx="ccenv" data-v="${v}" aria-pressed="${st.energy===v}">${v}</button>`).join("")}</div>`}</div>
      <div class="rxbtns"><button class="btn big ${st.charged?"ghost":""}" data-tx="cccharge" ${st.charged?"disabled":""}>${st.charged?"Charged ✓":"Charge"}</button><button class="btn big shock" data-tx="ccshock" ${st.charged?"":"disabled"}>⚡ Shock</button></div><p class="note" style="text-align:center">Compressions continue while charging. Everyone clear before the shock.</p>`;}
@@ -522,15 +529,15 @@ function rxClick(t,st){
     if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,(c.pop==="paed"&&c.w<25?"Under 25 kg, anterior-posterior is first choice. ":"")+p.tip,"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.placed[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.k++;
     if(st.k>=L.length) txOk(c.pop==="paed"&&c.w<25?"Anterior and posterior pads in position: first choice under 25 kg.":"Anterior and lateral pads in position with good contact.",{next:"END"});else drawPlayer();return true;}
-  case "ccstart": return pick(i===0,c.pop==="paed"?"Five ventilations, then 15:2.":"HOTT alongside compressions, minimum scene time.","check","Start",c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Trauma arrest: correct reversible causes alongside compressions. Adrenaline comes only after HOTT and volume."),true;
+  case "ccstart": return pick(i===0,c.pop==="paed"?"Five ventilations, then 15:2.":"HOTT alongside compressions, minimum scene time. If there aren't enough people for both, correct the reversible causes first.","check","Start",c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Trauma arrest: correct reversible causes alongside compressions. Adrenaline comes only after HOTT and volume."),true;
   case "cccheck": {const r=c.rh[st.cyc-1];
-    if(r==="VF") return pick(i===0,"VF: shockable. Charge and shock.",c.pop!=="paed"&&st.shocks>=3&&!st.vec?"vector":"defib","Rhythm check","This is VF, a shockable rhythm. Shock without delay.","Every minute without defibrillation in VF lowers survival."),true;
+    if(r==="VF") return pick(i===0,"VF: shockable. Charge and shock.","defib","Rhythm check","This is VF, a shockable rhythm. Shock without delay.","Every minute without defibrillation in VF lowers survival."),true;
     if(r==="Asys"){if(i!==1) return txErr("Rhythm check",i===0?"This is asystole, not VF. There is nothing to shock: resume CPR immediately.":"Asystole is a flat line, not an organised rhythm. Resume CPR immediately.",undefined,{always:true}),true;
       st.ns=true;st.given=[];st.phase="cpr";txLog(true,"Asystole recognised");txSound("ok");drawPlayer();return true;}
     if(i!==2) return txErr("Rhythm check",i===0?"This is an organised rhythm, not VF. It isn't shockable: check for a pulse.":"There is an organised rhythm on the monitor. Check for a pulse before resuming CPR.",undefined,{always:true}),true;
     if(r==="ROSC"){txOk("Pulse present: ROSC. Avoid rapid movement for up to 10 minutes, then move to post-ROSC care.",{next:"END"});return true;}
     st.ns=true;st.given=[];st.phase="cpr";txLog(true,"PEA recognised");txSound("ok");drawPlayer();return true;}
-  case "ccvec": if(i===1)st.vec=true;return pick(i===1,"Correct: VF after 3 consecutive shocks. Change the vector: move the pads to the anterior-posterior position.","vecpads","Vector change","After 3 consecutive shocks with the rhythm still shockable, APs and CCPs change the vector: move the pads to the anterior-posterior position."),true;
+  case "ccvec": if(i===1)st.vec=true;return pick(i===1,"Change the vector now, while CPR continues: move the pads to the anterior-posterior position.","vecpads","Vector change","After 3 consecutive shocks with the rhythm still shockable, APs and CCPs change the vector: move the pads to the anterior-posterior position during CPR."),true;
   case "ccen": st.energy=Math.max(10,Math.min(200,st.energy+ +t.dataset.d));txSound("click");drawPlayer(`[data-tx="ccen"][data-d="${t.dataset.d}"]`);return true;
   case "ccenv": st.energy=+t.dataset.v;txSound("click");drawPlayer(`[data-tx="ccenv"][data-v="${t.dataset.v}"]`);return true;
   case "cccharge": {const want=ccEnergy(c,st.shocks);
@@ -540,11 +547,12 @@ function rxClick(t,st){
   case "ccvz": {const p=CC_VEC[st.vk],z=p&&p.zones.find(x=>x.id===t.dataset.z);if(!z)return true;
     if(!z.ok){st.wrongId=z.id;return txErr(z.label,p.tip,"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.vplaced[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.vk++;
-    if(st.vk>=CC_VEC.length) txOk("Pads in the anterior-posterior position. Continue with shock 4. CCPs may instead proceed directly to DSED.",{next:"defib"});else drawPlayer();return true;}
+    if(st.vk>=CC_VEC.length){st.cyc++;st.given=[];txOk("Pads in the anterior-posterior position before the next rhythm check. At this point CCPs may use DSED instead, without a vector change first.",{next:"check"});}else drawPlayer();return true;}
   case "cctx": {const k=t.dataset.k,it=CC_TX.find(q=>q.k===k);if(!it||st.hott.includes(k))return true;
     if(!it.ok) return txErr(it.t,it.f,undefined,{always:true}),true;
     st.hott.push(k);st.txf=it.f;txSound("ok");txLog(true,it.t);drawPlayer(`[data-tx="cctx"][data-k="${k}"]`);return true;}
-  case "ccev": {const ev=CC_EV[st.evk];if(i!==ev.a) return txErr("Not quite",ev.no[i],undefined,{always:true}),true;
+  case "ccev": {const ev=ccEv(st);if(i!==ev.a) return txErr("Not quite",ev.no[i],undefined,{always:true}),true;
+    if(ev.then){txOk(ev.ok,{next:"event2"});return true;}
     st.cyc++;st.given=[];txOk(ev.ok,{next:"check"});return true;}
   case "ccfluid": if(st.fluid>=1000) return txErr("1000 ml given","Trauma arrest: 500–1000 ml normal saline. Adrenaline once at least 500 ml is in.",undefined,{always:true}),true;
     st.fluid+=250;st.log.push("NS 250 ml");txSound("click");drawPlayer('[data-tx="ccfluid"]');return true;
@@ -564,6 +572,7 @@ function rxClick(t,st){
   case "cccont": {const d=ccDue(c,st);
     if(c.pop==="trauma"&&st.cyc===1&&(!ccTxDone(st)||st.fluid<500)) return txErr("Reversible causes not treated",`${ccTxDone(st)?"":"Treat every reversible cause this patient has. "}Give at least 500 ml normal saline (${st.fluid} ml so far) during this cycle.`,"Uncorrected reversible causes mean CPR alone won't restore circulation.",{always:true}),true;
     if(d.length) return txErr("Drug due",`Due now: ${d.map(x=>({adr:"adrenaline",amio1:"amiodarone (first dose)",amio2:"amiodarone (second dose)"}[x])).join(" and ")}.`,undefined,{always:true}),true;
+    if(c.pop!=="paed"&&st.shocks>=3&&!st.vec){st.phase="vector";txSound("click");drawPlayer();return true;}
     const ek=c.ev&&c.ev[st.cyc];if(ek&&!st.evd[st.cyc]){st.evd[st.cyc]=1;st.evk=ek;st.phase="event";txSound("alert");drawPlayer();return true;}
     st.cyc++;st.given=[];st.phase="check";txSound("click");drawPlayer();return true;}
   case "ccfi": {const S2=[0,1,2,3,4,5,6,7,9,12,15,25],k=S2.indexOf(st.fi)+ +t.dataset.d;if(k<0||k>=S2.length)return true;st.fi=S2[k];txSound("click");drawPlayer(`[data-tx="ccfi"][data-d="${t.dataset.d}"]`);return true;}
@@ -609,9 +618,10 @@ function rxRunEnd(){
 }
 function rxTop(s){
   const c=rxCase(s),k=P.l.scene;
-  if(["nrintro","ccintro"].includes(s.stage)) return "";
+  if(["nrintro","ccintro","rhythm"].includes(s.stage)) return "";
+  if(P.call) return s.stage==="clbrief"?"":`<div class="pt"><div class="pt-id"><b>${CL_PT.name}, ${CL_PT.age}</b><span>medical arrest</span></div><div class="pt-v"><span>Clock <b id="cltop">${txFmt(P.call.t)}</b></span></div></div>`;
   if(k==="nbr") return `<div class="pt"><div class="pt-id"><b>Newborn</b><span>${c.gest} weeks · ${c.weight} kg</span></div><div class="pt-v">${P.nbT!=null?`<span class="nbclk" title="Time since birth">Age <b>${txFmt(P.nbT)}</b></span>`:""}<span>${c.gest<37?"Preterm":"Term"}</span><span>O₂ start <b>${nbO2(c)===21?"room air":"30%"}</b></span></div></div>`;
-  if(k==="code") return `<div class="pt"><div class="pt-id"><b>${c.label.split(" · ")[0]}</b><span>${c.label.split(" · ").slice(1).join(" · ")}</span></div><div class="pt-v"><span>${c.pop==="paed"?"Weight <b>"+c.w+" kg</b>":"Monitor <b>"+c.device+"</b>"}</span></div></div>`;
+  if(k==="code") return `<div class="pt"><div class="pt-id"><b>${c.label.split(" · ")[0]}</b><span>${c.label.split(" · ").slice(1).join(" · ")}</span></div><div class="pt-v"><span>${c.pop==="paed"?"Actual weight <b>"+c.w+" kg</b>":"Monitor <b>"+c.device+"</b>"}</span></div></div>`;
   return `<div class="pt"><div class="pt-id"><b>${c.conscious?"Woman":"Motorcyclist"}</b><span>${c.conscious?"GCS 15 · neck pain":"GCS 6 · unconscious"}</span></div><div class="pt-v"><span>SMR</span></div></div>`;
 }
 
@@ -638,6 +648,8 @@ function txClick(t){
   if(st.fb&&!st.fb.ok&&a!=="dismiss")return;
   if(st.step&&thClick(t,st))return;
   if(st.rx&&rxClick(t,st))return;
+  if(st.ry&&ryClick(t,st))return;
+  if(P.call&&clClick(t,st))return;
   switch(a){
    case "intro-go": nextStep(); return;
    case "kit": { const id=t.dataset.id;st.sel=st.sel.includes(id)?st.sel.filter(x=>x!==id):[...st.sel,id];txSound("click");drawPlayer(`[data-id="${id}"]`);return; }
@@ -738,14 +750,16 @@ function txBody(s){
   const st=txSx(s),c=txCaseFor(s),hint=TXS[s.stage].hint?(cc=>TXS[s.stage].hint(cc,st)):(P.txMode==="guided"&&TX_HINT[s.stage]);
   const h=typeof hint==="function"?hint(c):hint;
   const strip=P.l.scene==="nbr"?nbStrip(s,st,c)+nbMonHTML(s,st,c):"";
-  return `${strip}${s.stage!=="intro"?txGuideHTML(st):""}${st.hint&&h?`<div class="info hintbox"><b>Hint:</b> ${h}</div>`:""}${TXS[s.stage].body(st,c)}`;
+  // phones: in the code clock the crew mate's opening message goes after the first step, so the answers stay in view
+  if(st.ph0===undefined)st.ph0=st.phase;const past=P.l.scene==="code"&&PHONE()&&(st.phase!==st.ph0||st.cyc>1||st.k>0);
+  return `${strip}${s.stage!=="intro"&&!past?txGuideHTML(st):""}${st.hint&&h?`<div class="info hintbox"><b>Hint:</b> ${h}</div>`:""}${TXS[s.stage].body(st,c)}`;
 }
 function txFoot(s){
   const st=P.sx;
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
   if(s.stage==="tray"&&st.brief) return "";
   if(st.fb) return `<div class="fb"><h3>Not quite</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
-  const hint=(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!(st.phase==="process");
+  const hint=(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!(st.phase==="process")&&!(st.ry&&(st.q===5||st.phase==="intro"));
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";
   if(!main&&!hint) return `<p class="note" style="text-align:center;margin:0">${P.txMode==="guided"?"Choose an option above.":"Work through the task above."}</p>`;
   return `<div class="foot-btns">${hint?`<button class="btn ghost" data-tx="hint" aria-pressed="${st.hint}" style="flex:0 0 auto;min-width:0">Hint</button>`:""}${main}</div>`;

@@ -8,7 +8,7 @@
    scope: "AP" (AP & CCP) | "CCP" (CCP only; APs recognise & escalate) | "verify"
    ===================================================================== */
 const MODS={trauma:"Trauma",newborn:"Newborn",cardiac:"Cardiac arrest",stroke:"Stroke"};
-const CRITICAL=["Q2","Q3","Q8","Q9","Q16","Q17","Q22","FT3","FT4"];
+const CRITICAL=["Q2","Q3","Q8","Q9","FC1","Q16","Q17","Q22","FT3","FT4"];
 
 /* ---------- Draft question bank (QB), used by module checks; also by the final for modules with no FQ questions yet ---------- */
 const QB=[
@@ -49,18 +49,18 @@ const QB=[
  {id:"Q10",mod:"cardiac",lesson:"ca-1",scope:"AP",prompt:"In adult arrest, when is the second amiodarone dose given?",
   options:["After the fourth shock","After the fifth shock","Before the first shock"],answer:1,
   explain:"300 mg after the third shock and 150 mg after the fifth (was the fourth in v2.5).",src:"CPG 2.1 · Summary p.1"},
- {id:"Q11",mod:"cardiac",lesson:"ca-3",scope:"AP",prompt:"For a paediatric arrest patient weighing under 25 kg, which pad position is the first choice?",
-  options:["Anterior-posterior","Anterior-lateral is always mandatory","Pad position does not matter"],answer:0,
+ {id:"Q11",old:{1:"D14"},mod:"cardiac",lesson:"ca-3",scope:"AP",prompt:"For a paediatric arrest patient weighing under 25 kg, which pad position is the first choice?",
+  options:["Anterior-posterior","Anterior-lateral","Either position"],answer:0,
   explain:"Anterior-posterior is first choice under 25 kg. Over 25 kg, either anterior-lateral or anterior-posterior may be used.",src:"CPG 2.3 p.42"},
  {id:"Q12",old:{2:"spo2"},mod:"cardiac",lesson:"ca-4",scope:"AP",prompt:"Which SpO₂ target applies after ROSC?",
-  options:["94–98%","Any value above 90% without an upper target","100% for all patients throughout transport"],answer:0,
+  options:["94–98%","Above 90%, with no upper limit","100% until hospital handover"],answer:0,
   explain:"94–98%. Avoid hyperoxaemia (SpO₂ at 100% for prolonged periods).",src:"CPG 2.6 p.54"},
  {id:"Q13",mod:"cardiac",lesson:"ca-5",scope:"AP",prompt:"How does ventilation start in a drowning cardiac arrest?",
-  options:["Five ventilations with a BVM and 100% oxygen","No ventilations until hospital arrival","Compressions only for the first two minutes"],answer:0,
+  options:["Five ventilations with a BVM and 100% oxygen","Compressions first, then ventilations at 30:2","Two ventilations with a BVM, then CPR at 30:2"],answer:0,
   explain:"Five ventilations with a BVM and 100% oxygen, then standard arrest management. Consider hypothermia, spinal injury and e-CPR criteria.",src:"CPG 2.8 p.58"},
  {id:"Q14",old:{1:"cv150"},mod:"cardiac",lesson:"ca-6",scope:"CCP",prompt:"An adult with a regular narrow-complex tachycardia is in life-threatening compromise. The CCP prepares to cardiovert. Which first energy does v2.6 give?",
   options:["120 J","150 J","200 J"],answer:0,
-  explain:"Narrow-complex adult: regular 120 J, irregular 200 J, with stepwise escalation. 150 J is for broad-complex. Synchronised cardioversion is CCP scope: the AP recognises the unstable tachycardia, applies pads and requests a CCP.",src:"CPG 4.4 p.79 · CPG 4.3 p.77"},
+  explain:"Narrow-complex adult: regular 120 J, irregular 200 J, with stepwise escalation. 150 J is for broad-complex. Synchronised cardioversion is CCP scope: the AP recognises the unstable tachycardia, applies pads and requests a CCP.",src:"CPG 4.4 p.80 · CPG 4.3 p.77"},
  {id:"Q15",old:{0:"handover"},mod:"cardiac",lesson:"ca-6",scope:"CCP",prompt:"A CCP gave ondansetron and wants to sign the patient off to you for transport. Which condition set is correct?",
   options:["Any patient, after any antiemetic, once they feel better","Stable, no adverse effects, no unapproved CCP medications","Stable and asleep, whichever CCP medications were given"],answer:1,
   explain:"All three conditions must be met: stable, no adverse effects, and no other CCP medications not approved for sign-off to APs.",src:"CPG 6.4 · ondansetron formulary"},
@@ -86,15 +86,30 @@ const QB=[
   explain:"Bradycardia in the newborn is usually from hypoxia, so effective ventilation comes first. Start compressions (3:1, 100% oxygen) only if the HR stays below 60 after 30 seconds of ventilation. Reassess HR and breathing every 30 seconds.",src:"CPG 2.5 p.52"},
  {id:"Q23",old:{0:"tarr"},mod:"cardiac",lesson:"ca-2",scope:"AP",prompt:"Adult traumatic cardiac arrest. When is adrenaline first given?",
   options:["As soon as IV access is in, then every 4 minutes","After reversible causes and at least 500 ml NS","After the third shock, then every 4 minutes"],answer:1,
-  explain:"Trauma arrest: no adrenaline until reversible causes are managed and at least 500 ml NS is in. Then every 4 minutes.",src:"CPG 2.2 p.35"},
+  explain:"Trauma arrest: no adrenaline until reversible causes are managed and at least 500 ml NS is in. Then every 4 minutes.",src:"CPG 2.2 p.39"},
  {id:"Q24",old:{0:"D8"},mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive, last known well 12 hours ago, RACE 3. Where do they go?",
   options:["P1 to HGH ED with prenotification","P2 to the nearest appropriate ED","P2 to HGH ED with prenotification"],answer:1,
-  explain:">8 and <24 hours with RACE <5: P2 to the nearest appropriate ED.",src:"CPG 3.1 p.64"}
+  explain:">8 and <24 hours with RACE <5: P2 to the nearest appropriate ED.",src:"CPG 3.1 p.64"},
+ {id:"Q25",mod:"cardiac",lesson:"cc-1",scope:"AP",prompt:"Rhythm check in cardiac arrest, no pulse. The rhythm is regular at 150/min, with no P waves and a QRS of 0.16 s. What do you do?",
+  options:["Charge and shock, then resume CPR","Resume CPR and treat the rhythm as PEA","Request a CCP for synchronised cardioversion"],answer:0,
+  explain:"Fast, no P waves and a wide QRS (more than 0.12 s): pulseless VT, a shockable rhythm. Defibrillate, then resume CPR immediately.",src:"CPG 2.1 pp.34–36"},
+ {id:"Q26",mod:"cardiac",lesson:"ca-1",scope:"AP",prompt:"An adult remains in VF after 3 consecutive shocks with anterior-lateral pads. No CCP is on scene. What does the AP do with the pads?",
+  options:["Move them to the anterior-posterior position","Leave them in place until a CCP arrives","Leave them in place until after the 5th shock"],answer:0,
+  explain:"APs and CCPs perform a vector change to the anterior-posterior position after 3 consecutive shocks with the rhythm still shockable.",src:"CPG 2.1 pp.34, 36"},
+ {id:"Q27",mod:"cardiac",lesson:"ca-1",scope:"AP",prompt:"Adult in VF. You are using a Zoll. Which energy do you select for the first shock?",
+  options:["120 J","150 J","200 J"],answer:1,
+  explain:"Zoll: 150, 200, 200 J (v2.5 started at 120 J). 200 J is the first shock on the LP15.",src:"CPG 2.1 p.37"},
+ {id:"Q28",old:{2:"D15"},mod:"cardiac",lesson:"ca-4",scope:"AP",prompt:"An adult has ROSC after a medical cardiac arrest and is comatose. What do you do about temperature?",
+  options:["Ice packs to the axillae and groin, not below 33 °C","Ice packs to the head and chest, not below 35 °C","Monitor only, and leave any cooling to the hospital"],answer:0,
+  explain:"Comatose adult after a medical arrest: ice packs to the axillae and groin. Don't let the temperature drop below 33 °C, and update the hospital.",src:"CPG 2.6 p.55"},
+ {id:"Q29",mod:"cardiac",lesson:"ca-3",scope:"AP",prompt:"Paediatric medical arrest, shockable rhythm. When is the first adrenaline given?",
+  options:["After the 2nd shock","After 4 minutes of CPR","As soon as IV/IO access is in"],answer:1,
+  explain:"Shockable: after 4 minutes of CPR, then every 4 minutes. As soon as IV/IO access is in applies to non-shockable rhythms.",src:"CPG 2.3 p.43"}
 ];
 
 /* ---------- Final-only questions (FQ): never shown in a module check. Once a module has questions here,
    the final uses them instead of that module's QB questions, and its module check gets full feedback back.
-   DRAFT: awaiting clinical review. Modules still to do: newborn, cardiac, stroke. ---------- */
+   DRAFT: awaiting clinical review. Modules still to do: newborn, stroke. ---------- */
 const FQ=[
  {id:"FT1",old:{1:"xt"},mod:"trauma",lesson:"tr-1b",scope:"AP",prompt:"After a collision, a driver is alert, follows instructions and has no neurological deficit. The right ankle is deformed, but they can stand on the left leg. Which extrication approach applies?",
   options:["Self-extrication or minimally assisted extrication","Full immobilised extraction on a long board","Rapid extrication with gentle handling"],answer:0,
@@ -116,7 +131,31 @@ const FQ=[
   explain:"The abdominal seat belt sign meets the bypass criteria even with normal vital signs. Paediatric patients go to the Sidra Hospital ED.",src:"CPG 10.10 p.194 · Circular row 19"},
  {id:"FT7",mod:"trauma",lesson:"tr-6",scope:"AP",prompt:"After a fall from height, a patient is hypotensive and cannot move their legs. You suspect neurogenic shock. What must you do before applying a neurogenic shock MAP target?",
   options:["Rule out other causes of shock, such as major haemorrhage and TBI","Give repeated fluid boluses until the blood pressure is normal","Wait for a CCP to start a vasopressor before treating the hypotension"],answer:0,
-  explain:"Other causes of shock must be ruled out and managed as per their CPG. Hypotension must be avoided, and fluids are given judiciously to avoid overload.",src:"CPG 10.3 p.178"}
+  explain:"Other causes of shock must be ruled out and managed as per their CPG. Hypotension must be avoided, and fluids are given judiciously to avoid overload.",src:"CPG 10.3 p.178"},
+ {id:"FC1",mod:"cardiac",lesson:"ca-1",scope:"AP",prompt:"Adult medical arrest in VF. The 3rd shock has just been delivered and IV access is in. No drugs have been given yet. What is due during this cycle?",
+  options:["Adrenaline 1 mg and amiodarone 300 mg","Adrenaline 1 mg, with amiodarone after the 5th shock","Amiodarone 300 mg, with adrenaline after the 5th shock"],answer:0,
+  explain:"After the 3rd shock: adrenaline 1 mg and amiodarone 300 mg. Adrenaline then repeats every 4 minutes, and amiodarone 150 mg follows the 5th shock.",src:"CPG 2.1 pp.35–36"},
+ {id:"FC2",mod:"cardiac",lesson:"ca-2",scope:"AP",prompt:"Adult trauma arrest in PEA. The reversible causes have been managed and 500 ml normal saline is in. What about adrenaline?",
+  options:["Give 1 mg now, then every 4 minutes","Wait until 1000 ml of normal saline is in","Do not give it at any point in trauma arrest"],answer:0,
+  explain:"Both conditions are met: reversible causes managed and at least 500 ml normal saline given. Give adrenaline, then repeat every 4 minutes.",src:"CPG 2.2 pp.39–40"},
+ {id:"FC3",mod:"cardiac",lesson:"ca-3",scope:"AP",prompt:"A 20 kg child has been in VF through two full 2-minute cycles of CPR. The 3rd shock has just been delivered and IO access is in. No drugs have been given yet. What is due?",
+  options:["Adrenaline 0.2 mg and amiodarone 100 mg","Adrenaline 0.2 mg, with no amiodarone yet","Adrenaline 0.02 mg and amiodarone 100 mg"],answer:0,
+  explain:"Adrenaline 0.01 mg/kg is due after 4 minutes of CPR (0.2 mg) and amiodarone 5 mg/kg after the 3rd shock (100 mg).",src:"CPG 2.3 pp.43–44"},
+ {id:"FC4",mod:"cardiac",lesson:"cc-1b",scope:"AP",prompt:"Adult medical arrest, no pulse. The monitor shows P waves, a narrow QRS and a rate of 130/min. IV access is in. What do you do?",
+  options:["Shock once, then resume CPR","Resume CPR and give adrenaline now","Resume CPR, with adrenaline after the 3rd cycle"],answer:1,
+  explain:"P waves and a narrow QRS without a pulse: PEA, non-shockable. Resume CPR and give adrenaline as soon as IV/IO access is in, then every 4 minutes. A fast rate alone doesn't make a rhythm shockable.",src:"CPG 2.1 pp.35–36"},
+ {id:"FC5",mod:"cardiac",lesson:"cc-3",scope:"AP",prompt:"During CPR, the patient opens their eyes and moves their arms. What do you do first?",
+  options:["Continue compressions and give ketamine 1 mg/kg","Stop compressions and assess for ROSC","Continue compressions and restrain the arms"],answer:1,
+  explain:"Stop compressions and assess for ROSC. If there is none, resume compressions. If CPR-induced consciousness continues, CCPs should consider ketamine 1 mg/kg IV/IO. Neuromuscular blockers must not be given.",src:"CPG 2.8 p.59"},
+ {id:"FC6",mod:"cardiac",lesson:"ca-4",scope:"AP",prompt:"A 10-year-old has ROSC after a medical arrest and is comatose. What do you do about temperature?",
+  options:["No ice packs; monitor and avoid hyperthermia","Ice packs to the axillae and groin, as for adults","Ice packs to the groin only, not below 33 °C"],answer:0,
+  explain:"Ice-pack cooling is for comatose adults after a medical arrest. For a child, monitor the temperature and avoid hyperthermia.",src:"CPG 2.6 p.55"},
+ {id:"FC7",mod:"cardiac",lesson:"ca-5",scope:"AP",prompt:"Hypothermic arrest, core temperature 28 °C, still in VF after 3 shocks. How do shocks and adrenaline change?",
+  options:["Delay further shocks and withhold adrenaline","Delay further shocks; adrenaline every 4 minutes","Continue shocks; adrenaline every 6–10 minutes"],answer:0,
+  explain:"After 3 shocks, delay further shocks until the core temperature is above 30 °C. Withhold adrenaline below 30 °C; at 30–35 °C give it every 6–10 minutes.",src:"CPG 2.8 p.58"},
+ {id:"FC8",old:{1:"cv150"},mod:"cardiac",lesson:"ca-6",scope:"CCP",prompt:"An adult has an irregular narrow-complex tachycardia with life-threatening compromise. Which first energy does the CCP select for synchronised cardioversion?",
+  options:["120 J","150 J","200 J"],answer:2,
+  explain:"Adult narrow-complex: irregular 200 J, regular 120 J. 150 J is for broad-complex. Escalate stepwise if needed.",src:"CPG 4.4 p.80"}
 ];
 /* Modules with final-only questions use them in the final; the rest still reuse their QB questions */
 const hasFinalQs=m=>FQ.some(q=>q.mod===m);
