@@ -22,7 +22,7 @@ const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.
 
 /* ============================ STATE ============================ */
 const KEY="stepwise-cpg26-v1";
-const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{}});
+const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{},txGuided:0});
 let S=blank();
 try{const raw=localStorage.getItem(KEY); if(raw) S={...blank(),...JSON.parse(raw)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -790,7 +790,7 @@ function drawPlayer(keepFocus){
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
     const bench=benchOn();el.classList.toggle("prepbench",bench);
-    el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}"><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}`;
+    el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}" ${s.stage==="tray"&&st.brief?"hidden":""}><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}`;
     {const nb=el.querySelector(".p-body");if(nb&&keepY)nb.scrollTop=keepY;}
     txAfter(s);
     const ft=keepFocus&&el.querySelector(keepFocus);if(ft)ft.focus({preventScroll:true});else if(st.fb){const b=el.querySelector(".p-foot .btn");if(b)b.focus({preventScroll:true});}

@@ -664,12 +664,12 @@ function txClick(t){
    case "room-confirm": { if(Math.abs(st.v-10)<.05) txOk("Drew out 10 mL NSS from the bag with the 50 mL syringe.",{next:"discard"});
      else txErr("Wrong volume drawn out","Draw out exactly 10 mL of NSS from the 100 mL bag.",`With ${st.v.toFixed(1)} mL removed, the bag would end up at about ${(1000/(100-st.v)).toFixed(1)} mg/mL instead of 10 mg/mL once the TXA is added.`);return; }
    case "disc": { const o=st.disc[i]; if(o.ok) txOk("Discarded the 10 mL NSS drawn from the bag. The bag now holds 90 mL.",{next:"END"}); else txErr("Drawn NSS not discarded","The 10 mL of NSS drawn out must be discarded.",o.outcome);return; }
-   case "open-first": txErr("Opened ampoules before double-checking","Always double-check the drug name, strength, clarity and expiry with a colleague before opening.","An unchecked ampoule could be the wrong drug, cloudy or out of date — and once snapped open it cannot be returned.");return;
+   case "open-first": txErr("Opened ampoules before double-checking","Always double-check the drug name, concentration, clarity and expiry with a colleague before opening.","An unchecked ampoule could be the wrong drug, cloudy or out of date — and once snapped open it cannot be returned.");return;
    case "dq-start": txSound("click");st.phase="dq";drawPlayer('[data-tx="dq"]');return;
    case "dq": { const o=st.dq[i]; if(o.ok){txSound("click");st.phase="video";drawPlayer("#txvid");} else txErr("Expected the wrong double-check read-back",o.why,o.outcome);return; }
    case "chk": { const k=t.dataset.k;if(!st.chk)st.chk={};if(!st.chk[k]){st.chk[k]=true;txSound("click");}st.watched=TX_AMPCHK.every(x=>st.chk[x.k]);drawPlayer(`[data-tx="chk"][data-k="${k}"]`);return; }
    case "vidshow": st.vid=!st.vid;drawPlayer('[data-tx="vidshow"]');return;
-   case "vid-ok": if(st.watched) txOk("Medication double-checked: name, strength, clarity and expiry.",{next:"snap"});return;
+   case "vid-ok": if(st.watched) txOk("Medication double-checked: name, concentration, clarity and expiry.",{next:"snap"});return;
    case "snap-done": txOk("Opened both TXA ampoules.",{quiet:true,next:"draw"});return;
    case "amp2": st.amp=1;txSound("click");drawPlayer("#txrig");return;
    case "draw-confirm": if(st.v>=10) txOk("Drew up both 5 mL ampoules: 1 g TXA (10 mL).",{next:"inject"});return;
@@ -724,7 +724,7 @@ function txTopHTML(s){
   const pct=((P.i+pi/phases.length)/P.steps.length)*100,run=P.txMode!=="guided",el=Math.round((Date.now()-P.t0)/1000);
   const thermo=P.l.scene==="thermo";
   const label=P.l.txRun?`${TX_STAGE_NAMES[s.stage]||"Briefing"}`:P.l.thRun?`${P.i+1}/${P.steps.length}`:`${P.i+1}/${P.steps.length}`;
-  const showPt=s.stage!=="intro"&&s.stage!=="thintro";
+  const showPt=s.stage!=="intro"&&s.stage!=="thintro"&&!(s.stage==="tray"&&P.sx&&P.sx.brief);
   return `<div class="p-top scene-top"><button class="x" data-act="close" aria-label="Close">${I.x}</button>
    <div class="bar" role="progressbar" aria-label="Progress" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
    <span class="count">${label}</span>
@@ -743,6 +743,7 @@ function txBody(s){
 function txFoot(s){
   const st=P.sx;
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
+  if(s.stage==="tray"&&st.brief) return "";
   if(st.fb) return `<div class="fb"><h3>Not quite</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
   const hint=(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!(st.phase==="process");
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";

@@ -84,11 +84,19 @@ function txSound(k){
     if(k==="slosh")txNoise(.35,700,.3);
     if(k==="alert"){txTone(880,.12,"square",.06);txTone(880,.12,"square",.06,.18)}
     if(k==="bin")txNoise(.12,1800,.35);
+    if(k==="squeak"){const f=1500+Math.random()*450;txTone(f,.05,"triangle",.022);txTone(f*1.47,.035,"sine",.01,.012)}
+    if(k==="pour")txNoise(.28,850,.11);
     if(k==="page"){const r=.88+Math.random()*.24;txFlip(.2+Math.random()*.08,.5,1700*r,4200*r)}
     if(k==="pagesoft"){const r=.9+Math.random()*.2;txFlip(.17+Math.random()*.05,.28,1900*r,4400*r)}
     if(k==="cover"){txFlip(.45,.35,380,1100);txTone(58,.32,"sine",.26,.32);txTone(96,.12,"sine",.12,.32)}
   }catch(e){}
 }
+// low road rumble while a 3D close-up is open (quiet, steady: no swaying in the picture either)
+let txRum=null;
+function txRumble(on){try{if(on&&txSoundOn()){if(txRum)return;txAC=txAC||new (window.AudioContext||window.webkitAudioContext)();const c=txAC;if(c.state==="suspended")c.resume();
+    const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;ch[i]=l*3.5;}
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type="lowpass";f.frequency.value=150;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.05,c.currentTime+.6);s.connect(f).connect(g).connect(c.destination);s.start();txRum={s,g};}
+  else if(txRum){const {s,g}=txRum,c=txAC;txRum=null;g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.35);s.stop(c.currentTime+.4);}}catch(e){}}
 let txVoice=null;
 function txPickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));txVoice=v.find(x=>/en-GB/i.test(x.lang)&&/male|ryan|george|thomas|daniel/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v[0]||null}catch(e){}}
 try{if(window.speechSynthesis){txPickVoice();speechSynthesis.addEventListener("voiceschanged",txPickVoice)}}catch(e){}
@@ -284,7 +292,7 @@ function txBindRig(limitFn){
 
 /* ---------- stages ---------- */
 /* ampoule double-check: the learner taps each part of the label (placeholder drawing until a close-up photo is supplied) */
-const TX_AMPCHK=[{k:"name",lab:"Drug name",rb:"Tranexamic acid",x:82,y:42.5},{k:"strength",lab:"Strength",rb:"500 mg in 5 mL",x:82,y:54.5},{k:"expiry",lab:"Expiry",rb:"In date, not expired",x:82,y:65},{k:"clarity",lab:"Clarity",rb:"Clear and colourless, no particles",x:50,y:84}];
+const TX_AMPCHK=[{k:"name",lab:"Drug name",rb:"Tranexamic acid",x:82,y:42.5},{k:"strength",lab:"Concentration",rb:"500 mg in 5 mL",x:82,y:54.5},{k:"expiry",lab:"Expiry",rb:"In date, not expired",x:82,y:65},{k:"clarity",lab:"Clarity",rb:"Clear and colourless, no particles",x:50,y:84}];
 const TX_AMPSVG=`<svg viewBox="0 0 200 300" class="ampsvg" aria-hidden="true"><defs><linearGradient id="ampGl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="#E8F1FB" stop-opacity=".6"/><stop offset=".8" stop-color="#CFDDEE" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient></defs>
  <path d="M88 8h24v30q0 6 6 12l2 3q-4 6-4 12v8q12 10 12 28v180q0 12-12 12H84q-12 0-12-12V101q0-18 12-28v-8q0-6-4-12l2-3q6-6 6-12z" fill="url(#ampGl)" stroke="#9FB2C8" stroke-width="2"/>
  <path d="M78 196h44v86q0 8-8 8H86q-8 0-8-8z" fill="#EAF4FF" opacity=".9"/>

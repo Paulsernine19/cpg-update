@@ -70,12 +70,16 @@ document.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const pl=documen
 document.addEventListener("keydown",e=>{
   if(simOpen){if(e.key==="Escape")closeSim();return}
   if(!P)return;
-  if(e.key==="Escape"){if(P.chartOpen){P.chartOpen=false;drawPlayer();return}closeLesson();return}
+  if(e.key==="Escape"){if(P.chartOpen){P.chartOpen=false;drawPlayer();return}if(typeof wbEsc==="function"&&wbEsc())return;closeLesson();return}
   if(P.mode==="deck"){if(e.key===" "&&e.target.tagName!=="BUTTON"&&P.ci<P.cards.length){e.preventDefault();P.flipped=!P.flipped;drawPlayer(".inner")}
     if(e.key==="Enter"&&e.target===document.body){const b=document.querySelector("#player .p-foot .btn:not(.ghost)");if(b){e.preventDefault();b.click()}}return}
   const s=P.steps[P.i];
   if(s&&s.type==="choice"&&!locked()&&P.status!=="complete"&&e.target.tagName!=="INPUT"){const k=e.key.toUpperCase();const i=k.charCodeAt(0)-65;if(k.length===1&&i>=0&&i<s.options.length){P.sel=i;P.status="idle";drawPlayer(`[data-opt="${i}"]`);return}}
-  if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("labin")){e.preventDefault();const all=[...document.querySelectorAll(".labin")],n=all[all.indexOf(e.target)+1];if(n)n.focus();else e.target.blur();return}
+  // additive label: Enter goes to the next empty blank, and confirms the label once every blank is filled
+  if(e.key==="Enter"&&e.target.id==="wbLabBig"){e.preventDefault();const b=document.querySelector('[data-tr="lab-next"]');if(b)b.click();return}
+  if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("labin")){e.preventDefault();const all=[...document.querySelectorAll(".labin")],k=all.indexOf(e.target),n=all.slice(k+1).concat(all.slice(0,k)).find(x=>!x.value.trim());if(n&&e.target.value.trim())n.focus();else if(!n){const b=document.querySelector('[data-tr="label-ok"]');if(b)b.click();}return}
+  // TXA tray questions: Enter answers them
+  if(e.key==="Enter"&&(e.target.id==="wbVq"||e.target.id==="wdQ")){e.preventDefault();const b=document.querySelector(e.target.id==="wbVq"?'[data-tr="vq"]':'[data-tr="wq"]');if(b)b.click();return}
   if(e.key==="Enter"&&(e.target.tagName==="INPUT"||e.target===document.body)){const b=document.querySelector("#player .p-foot .btn:not(.ghost):not([disabled])");if(b){e.preventDefault();b.click()}}
 });
 /* drag and drop for match steps: pointer events cover mouse, touch and pen */
