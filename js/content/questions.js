@@ -104,7 +104,10 @@ const QB=[
   explain:"Comatose adult after a medical arrest: ice packs to the axillae and groin. Don't let the temperature drop below 33 °C, and update the hospital.",src:"CPG 2.6 p.55"},
  {id:"Q29",mod:"cardiac",lesson:"ca-3",scope:"AP",prompt:"Paediatric medical arrest, shockable rhythm. When is the first adrenaline given?",
   options:["After the 2nd shock","After 4 minutes of CPR","As soon as IV/IO access is in"],answer:1,
-  explain:"Shockable: after 4 minutes of CPR, then every 4 minutes. As soon as IV/IO access is in applies to non-shockable rhythms.",src:"CPG 2.3 p.43"}
+  explain:"Shockable: after 4 minutes of CPR, then every 4 minutes. As soon as IV/IO access is in applies to non-shockable rhythms.",src:"CPG 2.3 p.43"},
+ {id:"Q30",mod:"cardiac",lesson:"cl-1",scope:"AP",visual:"padpos",prompt:"Adult in cardiac arrest, anterior-lateral pads. Which position is correct for the lateral pad?",
+  options:["Position 1","Position 2","Position 3"],answer:1,
+  explain:"The lateral pad goes on the left mid-axillary line, just under the armpit (position 2). Position 1 is on the right line but too low. Position 3 is too far forward.",src:"CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19"}
 ];
 
 /* ---------- Final-only questions (FQ): never shown in a module check. Once a module has questions here,

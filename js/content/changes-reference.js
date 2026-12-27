@@ -87,7 +87,8 @@ const REF={
   {t:"<b>Special circumstances:</b> hypothermia: transport all without undeniable death; no adrenaline &lt;30 °C, every 6–10 min at 30–35 °C. Hyperthermia: cool to &lt;39 °C. Drowning: 5 BVM ventilations with 100% O₂. Dialysis: stop, return blood volume, disconnect before defib.",scope:"AP",src:"CPG 2.8 pp.58–59",img:"tx/avatar-warning-half.webp"},
   {t:"<b>Synchronised cardioversion (CCP only):</b> adult broad-complex 150 J; narrow-complex regular 120 J, irregular 200 J; escalate stepwise. Paediatric 1–2 J/kg, max 4 J/kg. AP: 12-lead, pads on, request CCP early.",scope:"CCP",src:"CPG 4.3–4.4 pp.77, 80",img:"rx/monitor.webp"},
   {t:"<b>Antiemetic sign-off:</b> CCP may sign off to APs only if the patient is stable, has no adverse effects, and had no other CCP medications not approved for sign-off.",scope:"CCP",src:"CPG 6.4 · ondansetron formulary",img:"tx/eq-10ml-syringe-needle.webp"},
-  {t:"<b>DSED suspended:</b> dual sequential external defibrillation is suspended from clinical practice from 6 December 2026. Do not perform it. Focus on high-quality compressions, timely defibrillation and a vector change after 3 consecutive shocks. Refractory VF/VT: consider the e-CPR criteria and start transport early.",scope:"AP",src:"Staff Circular AS/SC 26-85 (6 December 2026) · replaces the DSED text in CPG 2.1",img:"rx/pad-sternum.webp"}]},
+  {t:"<b>DSED suspended:</b> dual sequential external defibrillation is suspended from clinical practice from 6 December 2026. Do not perform it. Focus on high-quality compressions, timely defibrillation and a vector change after 3 consecutive shocks. Refractory VF/VT: consider the e-CPR criteria and start transport early.",scope:"AP",src:"Staff Circular AS/SC 26-85 (6 December 2026) · replaces the DSED text in CPG 2.1",img:"rx/pad-sternum.webp"},
+  {t:"<b>Adult pad position:</b> anterior pad below the right clavicle; lateral pad on the left mid-axillary line, just under the armpit. Do not place it lower on the chest wall.",scope:"AP",src:"CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19",img:"rx/pad-apex.webp"}]},
  stroke:{visual:"tree",items:[
   {t:"<b>15-hour threshold:</b> removed.",scope:"AP",src:"CPG 3.1 p.64",img:"tx/avatar-sad-half.webp"},
   {t:"<b>RACE:</b> only for BEFAST-positive patients last known well &gt;8 and &lt;24 hours. Score 0–9; ≥5 suggests LVO.",scope:"AP",src:"CPG 3.1 pp.63–64",img:"tx/avatar-thinking-half.webp"},
@@ -115,7 +116,7 @@ const REF_BOOKS={
   {title:"Newborn resuscitation guidelines",spine:"Newborn resus",icon:"newborn",items:[5,3,6,7,8,9,4],visual:"ways",img:"rx/bvm-neo.webp"}],
  cardiac:[
   {title:"Cardiac arrest algorithm",spine:"Arrest algorithm",icon:"heart",items:[0,2,3,4,8],visual:"timeline",img:"sc/cover-cardiac.webp"},
-  {title:"Pads placement",spine:"Pads placement",icon:"pads",items:[1,5],img:"rx/pad-sternum.webp"},
+  {title:"Pads placement",spine:"Pads placement",icon:"pads",items:[12,1,5],img:"rx/pad-sternum.webp"},
   {title:"Paediatric defibrillation",spine:"Paed defib",icon:"bolt",items:[4,5,6]},
   {title:"DSED: suspended",spine:"DSED suspended",icon:"dsed",items:[11]},
   {title:"ROSC management",spine:"ROSC",icon:"rosc",items:[7]}],

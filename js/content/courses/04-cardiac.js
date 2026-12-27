@@ -34,7 +34,7 @@ COURSES.push(
        cards:[{t:"Adult, medical arrest, GCS 3 after ROSC",b:0,why:"Comatose adult after a medical arrest: ice packs to the axillae and groin."},{t:"Adult, medical arrest, now awake and talking",b:1,why:"Cooling is for comatose patients only."},{t:"Adult, temperature already 32.8 °C",b:1,why:"Temperature must not fall below 33 °C."},{t:"8-year-old, comatose after ROSC",b:1,why:"Cooling is for comatose adults only."}],
        explain:"Cooling is for comatose adults after a medical arrest, and temperature must not fall below 33 °C. In all patients, avoid hyperthermia.", src:"CPG 2.6 p.55"}
      ]},
-     {id:"cl-1", title:"Call 1: Collapse at Home", scene:"code", steps:["clbrief","ccpads","cllive","ccrosc","ccice","clhand","cldeb"].map(stage=>({type:"stage",stage}))}
+     {id:"cl-1", title:"Call 1: Collapse at Home", scene:"code", call:"medical", steps:["clbrief","ccpads","cllive","ccrosc","ccice","clhand","cldeb"].map(stage=>({type:"stage",stage}))}
     ]},
     {title:"Trauma and paediatric arrest", lessons:[
      {id:"ca-2", title:"Adult Trauma Arrest", steps:[

@@ -83,26 +83,30 @@ const padAt=(p,z)=>{const [W,H]=padView(p);return {x:(z.z[0]+z.z[2]/2)*W/100,y:(
 const padOn=(p,x,y)=>({pad:1,x,y,r:p.r,w:p.w,h:p.h,face:p.face});
 const PAD_OFF={near:{id:"near",label:"Close, but not on the landmark"},off:{id:"off",label:"Not on the landmark"},face:{id:"face",label:"Wrong pad for this position"}};
 // which pad goes where (user, 2026-12-26): shown when the learner takes the wrong one
-const PAD_WHY={al:"The pad with the heart goes on the left side, below the armpit. The other pad goes below the right clavicle.",ap:"In anterior-posterior placement, the pad with the heart goes on the chest. The other pad goes on the back."};
-const padWhy=(p,z)=>z.id==="face"?PAD_WHY[p.set]:p.tip;
+const PAD_WHY={al:"The pad with the heart goes on the left side, just under the armpit. The other pad goes below the right clavicle.",ap:"In anterior-posterior placement, the pad with the heart goes on the chest. The other pad goes on the back."};
+const padWhy=(p,z)=>z.id==="face"?PAD_WHY[p.set]:z.why||p.tip;
 const padZ=(p,id)=>p&&(p.zones.find(z=>z.id===id)||PAD_OFF[id]);
 function padFind(p,x,y){ // landmark under the centre of the pad
   const tl=p.tol;
   const L=p.zones.map(z=>{const c=padAt(p,z);return {z,d:Math.hypot(c.x-x,c.y-y)};}).sort((a,b)=>a.d-b.d),n=L[0];
+  if(p.low&&n.z.ok&&n.d>tl){const c=padAt(p,n.z);if(c.x-x>tl*.8&&Math.abs(c.y-y)<tl*1.2)return "low";} // on the mid-axillary line but towards the feet (left in the side view)
   return n.z.ok?(n.d<=tl?n.z.id:n.d<=tl*2?"near":"off"):n.d<=tl*1.8?n.z.id:"off";
 }
 function padStage(p,st,act,on,one,L){ // L = both positions when they are placed together (p.pair); p = position now, on = id of the zone once placed, one = only one pad left. Both pads lie in the tray and the learner chooses
-  const [W,H]=padView(p),ok=p.zones.find(z=>z.ok),c=padAt(p,ok),w=st.padW&&st.fb&&!st.fb.ok?st.padW:null,m=Math.max(p.w,p.h)*1.36,LP=L&&p.pair?L.filter(q=>st.placed[q.id]).map(q=>{const a=padAt(q,q.zones.find(z=>z.ok));return padOn(q,a.x,a.y);}):null,F=one?[p.face]:(st.padO=st.padO||txShuffle(["sternum","heart"]));
-  return `<div class="pd${p.pair?" pair":""}" data-act="${act}" style="--pw:${p.pair?580:W>H?420:300}px"><div class="pd-ph">${rxBody(p.view||"front",[],[...(LP||(on?[padOn(p,c.x,c.y)]:[])),...(w?[padOn({...p,r:w.r??p.r,face:w.face},w.x,w.y)]:[])],st,act,p.lab||(p.photo?p.view:null),p.photo)}${p.view2?`<span class="rxview r">${p.view2}</span>`:""}${st.hint&&!on?`<i class="pd-tgt" style="left:${c.x/W*100}%;top:${c.y/H*100}%;width:${p.w/W*100}%;height:${p.h/H*100}%;transform:translate(-50%,-50%) rotate(${p.r||0}deg)"></i>`:""}</div>
+  const [W,H]=padView(p),ok=p.zones.find(z=>z.ok),c=padAt(p,ok),w=st.padW&&st.fb&&!st.fb.ok?st.padW:null,m=Math.max(p.w,p.h)*1.36,LP=L&&p.pair?L.filter(q=>st.placed[q.id]).map(q=>{const a=padAt(q,q.zones.find(z=>z.ok));return padOn(q,a.x,a.y);}):null,F=one?[p.face]:(st.padO=st.padO||txShuffle(["sternum","heart"])),lat=st.padLow&&p.pair&&L?L.find(q=>q.low&&!st.placed[q.id]):null;
+  return `<div class="pd${p.pair?" pair":""}" data-act="${act}" style="--pw:${p.pair?580:W>H?420:300}px"><div class="pd-ph">${rxBody(p.view||"front",[],[...(LP||(on?[padOn(p,c.x,c.y)]:[])),...(w?[padOn({...p,r:w.r??p.r,face:w.face},w.x,w.y)]:[])],st,act,p.lab||(p.photo?p.view:null),p.photo)}${p.view2?`<span class="rxview r">${p.view2}</span>`:""}${lat?padFix(lat,st.padLow,!!(st.fb&&!st.fb.ok&&(padZ(lat,st.wrongId)||{}).low)):""}${st.hint&&!on?`<i class="pd-tgt" style="left:${c.x/W*100}%;top:${c.y/H*100}%;width:${p.w/W*100}%;height:${p.h/H*100}%;transform:translate(-50%,-50%) rotate(${p.r||0}deg)"></i>`:""}</div>
    ${on||w?"":`<div class="pd-tray"><div class="pd-pads">${F.map(k=>`<button class="pd-pad${st.pick===k?" on":""}${st.hint&&k===p.face?" hint":""}" data-face="${k}" aria-pressed="${st.pick===k}" aria-label="Pad ${k==="heart"?"with":"without"} the heart. Use the arrow keys to move it, then Enter to place it." style="--m:${m/W}"><svg viewBox="${-m/2} ${-m/2} ${m} ${m}" aria-hidden="true"><g transform="rotate(${p.pair?0:p.r||0})">${padArt({...p,face:k})}</g></svg></button>`).join("")}</div><p class="note">${one?"Drag the pad to its position, or tap the pad and then the position.":"Choose a pad and drag it to its position, or tap the pad and then the position."}</p><span class="sr" id="pdlive" aria-live="polite"></span></div>`}</div>`;
 }
+// lateral pad placed too low (the usual mistake): its outline stays on the picture; with the feedback also an arrow to the correct place, just under the armpit
+function padFix(p,a,full){const [W,H]=padView(p),c=padAt(p,p.zones.find(z=>z.ok)),box=(q,k)=>`<rect class="${k}" x="${q.x-p.h/2}" y="${q.y-p.w/2}" width="${p.h}" height="${p.w}" rx="7"/>`,d=c.x-a.x;
+  return `<svg class="pd-fix" viewBox="0 0 ${W} ${H}" aria-hidden="true">${box(a,"lo")}${full?`${box(c,"hi")}<path class="ar" d="M${a.x} ${a.y}L${c.x-4} ${c.y}M${c.x-4-Math.min(12,d*.4)} ${c.y-9}L${c.x-4} ${c.y}L${c.x-4-Math.min(12,d*.4)} ${c.y+9}"/>`:""}</svg>`;}
 let PD=null; // pad being dragged
 const padNow=()=>{if(!P||!P.sx||P.sx.fb||P.sx.padL)return null;const st=P.sx,e=document.querySelector("#player .pd");if(!e)return null;const c=rxCase(P.steps[P.i]);return {st,e,c,act:e.dataset.act,p:e.dataset.act==="ccz"?(ccPads(c)[0].pair?ccPads(c).find(q=>!st.placed[q.id]):ccPads(c)[st.k]):CC_VEC[st.vk]};};
 function padDrop(x,y,face){ // centre of the pad, viewBox units, and which pad; hands over to the click rules (ccz, ccvz, clvz)
   const n=padNow();if(!n||!n.p)return;const {st,e}=n,L=n.p.pair?ccPads(n.c):null,p=L?L.find(q=>q.face===face):n.p,[W,H]=padView(p); // pair: the pad taken decides which position is tested
   if(x<0||y<0||x>W||y>H){st.pick=null;drawPlayer(`.pd-pad[data-face="${face}"]`);return;} // dropped beside the picture: back to the tray
   const o=L&&L.find(q=>q!==p),id=o?(o.zones.find(z=>z.ok).id===padFind(o,x,y)?"face":padFind(p,x,y)):face===p.face?padFind(p,x,y):"face",z=padZ(p,id),go=()=>{st.padL=false;st.pick=null;const b=document.createElement("button");b.dataset.tx=e.dataset.act;b.dataset.z=id;b.dataset.p=p.id;txClick(b);};
-  if(!z.ok){st.padW={x,y,face,r:p.r};go();return;}
+  if(!z.ok){st.padW={x,y,face,r:p.r};if(z.low)st.padLow={x,y};go();return;}
   const c=padAt(p,z),b=e.querySelector(`.pd-pad[data-face="${face}"]`),g=e.querySelector(".pd-ph svg");st.padL=true;st.padW=null;
   if(b)b.style.visibility="hidden";if(g)g.insertAdjacentHTML("beforeend",`<g class="pd-in" transform="translate(${c.x} ${c.y}) rotate(${p.r||0})">${padArt(p)}</g>`);
   txSound("snap");setTimeout(()=>{if(P&&P.sx===st)go();},700); // the pad is seen in place before the next one
@@ -373,9 +377,11 @@ const padAdult=K=>{const Y=PAD_LAY[K],AL={photo:{src:Y.src,w:Y.W/3.75,h:Y.H/3.75
  return [{id:"sternum",name:"anterior",label:"Anterior pad",img:"pad-sternum",...AL,face:"sternum",
    tip:"Anterior pad, the one without the heart: below the right clavicle, just to the right of the upper sternal border.",
    zones:[padPx("rsub","Below the right clavicle, beside the upper sternum","f",410,632,1),padPx("lup","Left upper chest, below the collarbone","f",670,632),padPx("mid","Over the sternum","f",540,700),padPx("rlow","Right chest, below the nipple","f",350,870)]},
-  {id:"apex",name:"lateral",label:"Lateral pad",img:"pad-apex",...AL,face:"heart",r:90,
-   tip:"Lateral pad, the one with the heart: left mid-axillary line, below the armpit. Use the side view.",
-   zones:[padPx("axil","Left mid-axillary line, below the armpit","s",1010,590,1),padPx("ant","Below the left nipple, too far forward","s",870,430),padPx("lowl","Left side, too low on the chest","s",650,610),padPx("fl","Front of the chest, not far enough round to the side","f",755,770)]}];};
+  {id:"apex",name:"lateral",label:"Lateral pad",img:"pad-apex",...AL,face:"heart",r:90,low:1,
+   tip:"Lateral pad, the one with the heart: left mid-axillary line, just under the armpit. Use the side view.",
+   zones:[padPx("axil","Left mid-axillary line, just under the armpit","s",1040,590,1),padPx("ant","Below the left nipple, too far forward","s",870,430),...[["low",850,590],["lowl",650,610]].map(([id,x,y])=>({...padPx(id,"Mid-axillary line, but too low","s",x,y),low:1,why:"The line is right, but the pad is too low. Place it higher, just under the armpit."})),padPx("fl","Front of the chest, not far enough round to the side","f",755,770)]}];};
+// module check picture (V.padpos, question Q30): three lateral pad positions on the side view; 1 = too low, 2 = correct, 3 = too far forward. px of the wide picture
+Object.defineProperty(V,"padpos",{get:()=>`<div class="padpos"><svg viewBox="990 0 1000 660" role="img" aria-label="Left side of the patient, head on the right, with three pad outlines. 1: mid-axillary line at the level of the lower ribs. 2: mid-axillary line, just under the armpit. 3: front of the chest, over the left nipple."><image href="rx/pads-adult.webp" width="1990" height="660"/>${[[1,1240,430],[2,1550,430],[3,1385,205]].map(([n,x,y])=>`<g transform="translate(${x} ${y})"><rect x="-113" y="-98" width="227" height="197" rx="24"/><circle r="38"/><text y="16">${n}</text></g>`).join("")}</svg></div>`});
 const PAD_ADULT={wide:padAdult("wide"),phone:padAdult("phone")};
 const CC_PADS={
  get adult(){return PAD_ADULT[PHONE()?"phone":"wide"];},
@@ -485,18 +491,20 @@ TXS.ccloop={phases:["start","check","defib","cpr"],init:(st,c)=>{st.tag="ccloop"
   after:st=>{const c=rxCase(P.steps[P.i]);if(st.idle===st.cyc||!ccIdle(c,st))return;st.idle=st.cyc;setTimeout(()=>{if(P&&P.sx===st&&st.idle===st.cyc&&st.phase==="cpr"){st.cyc++;st.given=[];st.hint=false;st.phase="check";txSound("click");drawPlayer();}},2500);},
   foot:st=>st.phase==="cpr"&&!ccIdle(rxCase(P.steps[P.i]),st)?`<button class="btn wide" data-tx="cccont">Continue CPR · next rhythm check</button>`:""};
 
+// a monitor with a question below it; during a call both are placed in the first-person scene (clPost in call.js)
+const rxStage=(st,m,main)=>P.call?clPost(st,m,main):(m?rxMonitor(m):"")+main;
 TXS.ccrosc={phases:["o2","bp","co2","dest"],init:(st,c)=>{st.tag="ccrosc";st.rx=1;st.fi=15;},
   guide:rxG([["happy","ROSC. Now protect the brain: titrate oxygen to the target, support the blood pressure and plan the move."]],"ROSC achieved."),
   hint:(c,st)=>({o2:"Target SpO₂ 94–98%. Turn the flow down until you're in range, then confirm.",bp:c.pop==="paed"?"Paediatric boluses are 10 ml/kg.":"Adults: 250 ml boluses.",co2:"A high EtCO₂ is expected after ROSC.",dest:"Rapid movement soon after ROSC can cause re-arrest."}[st.phase]),
   body:(st,c)=>{
    const STEPS=[0,1,2,3,4,5,6,7,9,12,15,25],spo=st.fi>=6?100:[88,92,94,96,97,98][st.fi]??100;st.spo=spo;
    if(st.phase==="o2"){const ang={0:90,1:62,2:34,3:3,4:-24,5:-50,6:-90,7:-118,9:-148,12:180,15:150,25:122}[st.fi]*Math.PI/180;
-    return rxMonitor({rhythm:"sin",rate:96,hr:96,spo,co2:42,bp:c.pop==="paed"?"72/40":"84/50",aria:`SpO2 ${spo}%`,status:"ROSC · ventilated with oxygen"})+rxHead(`SpO₂ ${spo}%. Titrate the oxygen.`,"Target 94–98%. Avoid hyperoxaemia.")+`<div class="split"><div class="rxphoto flow"><img src="${RXM("flowmeter")}" alt="Oxygen flowmeter dial"><span class="fdot" style="left:${46.4+Math.cos(ang)*17.5}%;top:${54.8+Math.sin(ang)*19.5}%"></span></div>
-     <div class="thtemp"><div class="stp"><span class="label">Oxygen flow</span><div><button class="iconbtn" data-tx="ccfi" data-d="-1" aria-label="Lower flow">−</button><output aria-live="polite">${st.fi} L/min</output><button class="iconbtn" data-tx="ccfi" data-d="1" aria-label="Raise flow">+</button></div></div><div class="readout2"><span class="label">SpO₂</span><b>${spo}%</b><span>${spo>98?"Too high: hyperoxaemia":spo<94?"Too low":"In target range"}</span></div></div></div>`;}
-   if(st.phase==="co2") return rxMonitor({rhythm:"sin",rate:94,hr:94,spo:96,co2:52,bp:c.pop==="paed"?"84/50":"104/62",aria:"EtCO2 52",status:"ROSC · ventilated"})+rxHead("EtCO₂ 52 mmHg after ROSC. How do you ventilate?")+rxOpts("ccco2",["Raise the rate until EtCO₂ is back to 35–45","Tidal volume for ideal body weight; don't chase EtCO₂","Larger tidal volumes to wash out the CO₂"])+`<div class="src">Source: CPG 2.6 p.54</div>`;
+    return rxStage(st,{rhythm:"sin",rate:96,hr:96,spo,co2:42,bp:c.pop==="paed"?"72/40":"84/50",aria:`SpO2 ${spo}%`,status:"ROSC · ventilated with oxygen"},rxHead(`SpO₂ ${spo}%. Titrate the oxygen.`,"Target 94–98%. Avoid hyperoxaemia.")+`<div class="split"><div class="rxphoto flow"><img src="${RXM("flowmeter")}" alt="Oxygen flowmeter dial"><span class="fdot" style="left:${46.4+Math.cos(ang)*17.5}%;top:${54.8+Math.sin(ang)*19.5}%"></span></div>
+     <div class="thtemp"><div class="stp"><span class="label">Oxygen flow</span><div><button class="iconbtn" data-tx="ccfi" data-d="-1" aria-label="Lower flow">−</button><output aria-live="polite">${st.fi} L/min</output><button class="iconbtn" data-tx="ccfi" data-d="1" aria-label="Raise flow">+</button></div></div><div class="readout2"><span class="label">SpO₂</span><b>${spo}%</b><span>${spo>98?"Too high: hyperoxaemia":spo<94?"Too low":"In target range"}</span></div></div></div>`);}
+   if(st.phase==="co2") return rxStage(st,{rhythm:"sin",rate:94,hr:94,spo:96,co2:52,bp:c.pop==="paed"?"84/50":"104/62",aria:"EtCO2 52",status:"ROSC · ventilated"},rxHead("EtCO₂ 52 mmHg after ROSC. How do you ventilate?")+rxOpts("ccco2",["Raise the rate until EtCO₂ is back to 35–45","Tidal volume for ideal body weight; don't chase EtCO₂","Larger tidal volumes to wash out the CO₂"])+`<div class="src">Source: CPG 2.6 p.54</div>`);
    if(st.phase==="dest") return rxMonitor({rhythm:"sin",rate:90,hr:90,spo:96,co2:44,bp:"106/64",aria:"ROSC, STEMI on 12-lead",status:"12-lead ECG: <b>STEMI</b>"})+rxHead("The post-ROSC 12-lead ECG shows a STEMI. What's the plan?")+rxOpts("ccdest",["Move him now and go to the nearest emergency department","Avoid rapid movement up to 10 min, then PCI with prenotification","Move him now to a PCI facility; prenotify on arrival"])+`<div class="src">Source: CPG 2.6 pp.54–55</div>`;
    const tgt=c.pop==="paed"?`SBP target (age × 2) + 70 = ${c.age*2+70} mmHg`:"Target SBP >90 or MAP >65 mmHg";
-   return rxMonitor({rhythm:"sin",rate:96,hr:96,spo:96,co2:40,bp:c.pop==="paed"?"66/38":"82/48",aria:"Hypotensive",status:tgt})+rxHead("Hypotensive after ROSC. Which fluid bolus?")+rxOpts("ccbp",c.pop==="paed"?[`10 ml/kg: ${c.w*10} ml, then reassess`,"No fluid: SBP 66 is acceptable at this age","No fluid: start an adrenaline infusion first"]:["250 ml bolus, reassess","2 L wide open","No fluid: SBP 82 is acceptable"]);}
+   return rxStage(st,{rhythm:"sin",rate:96,hr:96,spo:96,co2:40,bp:c.pop==="paed"?"66/38":"82/48",aria:"Hypotensive",status:tgt},rxHead("Hypotensive after ROSC. Which fluid bolus?")+rxOpts("ccbp",c.pop==="paed"?[`10 ml/kg: ${c.w*10} ml, then reassess`,"No fluid: SBP 66 is acceptable at this age","No fluid: start an adrenaline infusion first"]:["250 ml bolus, reassess","2 L wide open","No fluid: SBP 82 is acceptable"]));}
 };
 
 const ICEZ=[{id:"rax",label:"Right axilla",z:[8,34,16,14],ok:1},{id:"lax",label:"Left axilla",z:[76,34,16,14],ok:1},{id:"groin",label:"Groin",z:[36,86,28,10],ok:1},{id:"head",label:"Forehead",z:[40,2,20,10]},{id:"neck",label:"Neck",z:[42,20,16,8]},{id:"chest",label:"Centre of the chest",z:[38,38,24,18]}];
@@ -504,9 +512,10 @@ TXS.ccice={phases:["decide","place","temp"],init:st=>{st.tag="ccice";st.rx=1;st.
   guide:rxG([["thinking","Your patient had a medical arrest, has ROSC and is still comatose, GCS 3. Decide about cooling."]],"Post-ROSC. Decide about cooling."),
   hint:(c,st)=>st.phase==="decide"?"Ice-pack cooling is for comatose adults after a medical arrest.":st.phase==="place"?"Axillae and groin.":"Don't let the temperature fall below 33 °C, and tell the hospital.",
   body:(st,c)=>{
-   if(st.phase==="decide") return rxHead(`${c.label}. ROSC, GCS 3. Start ice-pack cooling?`)+rxOpts("ccicey",["Yes: comatose adult after a medical arrest","No: cooling isn't indicated for this patient"]);
+   if(st.phase==="decide") return rxStage(st,null,rxHead(`${c.label}. ROSC, GCS 3. Start ice-pack cooling?`)+rxOpts("ccicey",["Yes: comatose adult after a medical arrest","No: cooling isn't indicated for this patient"]));
+   if(st.phase==="place"&&P.call) return clPost(st,null,rxHead("Place the ice packs",`Tap the three positions on the patient. <b>${st.ice.length}</b> of 3 placed.`)); // positions: povSpots
    if(st.phase==="place") return rxHead("Place the ice packs",`Tap each correct position. <b>${st.ice.length}</b> of 3 placed.`)+`<div class="split"><div>${rxBody("front",ICEZ.filter(z=>!st.ice.includes(z.id)),ICEZ.filter(z=>st.ice.includes(z.id)).map(z=>({z:z.z,cls:"icep"})),st,"ccicez","Front")}</div><div class="rxphoto"><img src="${RXM("icepack")}" alt="Instant ice pack"><p class="note">Activate each pack and wrap it in a cloth barrier.</p></div></div>`;
-   return rxMonitor({rhythm:"sin",rate:84,hr:84,spo:96,co2:40,bp:"104/62",aria:"Temperature 33.2",status:"Core temperature <b>33.2 °C</b> and falling"})+rxHead("Temperature 33.2 °C and falling. What do you do?")+rxOpts("cctemp",["Remove the ice packs so it doesn't fall below 33 °C, and update the hospital on the cooling","Keep cooling: lower is better","Add more ice packs to the chest"]);}
+   return rxStage(st,{rhythm:"sin",rate:84,hr:84,spo:96,co2:40,bp:"104/62",aria:"Temperature 33.2",status:"Core temperature <b>33.2 °C</b> and falling"},rxHead("Temperature 33.2 °C and falling. What do you do?")+rxOpts("cctemp",["Remove the ice packs so it doesn't fall below 33 °C, and update the hospital on the cooling","Keep cooling: lower is better","Add more ice packs to the chest"]));}
 };
 
 /* ====================== ON THE STRETCHER (SMR) ====================== */
@@ -583,7 +592,7 @@ function rxClick(t,st){
   case "ccz": {const L=ccPads(c),p=L[0].pair?L.find(q=>q.id===t.dataset.p):L[st.k],z=padZ(p,t.dataset.z);if(!z)return true;
     if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,(c.pop==="paed"&&c.w<25&&z.id!=="face"?"Under 25 kg, anterior-posterior is first choice. ":"")+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.placed[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.k++;
-    if(st.k>=L.length) txOk(c.pop==="paed"&&c.w<25?"Anterior and posterior pads in position: first choice under 25 kg.":"Anterior and lateral pads in position with good contact.",{next:"END"});else drawPlayer();return true;}
+    if(st.k>=L.length) txOk(c.pop==="paed"&&c.w<25?"Anterior and posterior pads in position: first choice under 25 kg.":"Both pads are in position with good contact. ERC 2025: the lateral pad goes on the mid-axillary line, just under the armpit.",{next:"END"});else drawPlayer();return true;}
   case "ccstart": return pick(i===0,c.pop==="paed"?"Five ventilations, then 15:2.":"HOTT alongside compressions, minimum scene time. If there aren't enough people for both, correct the reversible causes first.","check","Start",c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Trauma arrest: correct reversible causes alongside compressions. Adrenaline comes only after HOTT and volume."),true;
   case "cccheck": {const r=c.rh[st.cyc-1];
     if(r==="VF") return pick(i===0,"VF: shockable. Charge and shock.","defib","Rhythm check","This is VF, a shockable rhythm. Shock without delay.","Every minute without defibrillation in VF lowers survival."),true;
@@ -674,7 +683,7 @@ function rxRunEnd(){
 function rxTop(s){
   const c=rxCase(s),k=P.l.scene;
   if(["nrintro","rhythm"].includes(s.stage)) return "";
-  if(P.call) return s.stage==="clbrief"?"":`<div class="pt"><div class="pt-id"><b>${CL_PT.name}, ${CL_PT.age}</b><span>medical arrest</span></div>${P.call.clk?`<div class="pt-v"><span>Clock <b id="cltop">${txFmt(P.call.t)}</b></span></div>`:""}</div>`;
+  if(P.call) return s.stage==="clbrief"?"":`<div class="pt"><div class="pt-id"><b>${clK().pt.name}, ${clK().pt.age}</b><span>medical arrest</span></div>${P.call.clk?`<div class="pt-v"><span>Clock <b id="cltop">${txFmt(P.call.t)}</b></span></div>`:""}</div>`;
   if(k==="nbr") return `<div class="pt"><div class="pt-id"><b>Newborn</b><span>${c.gest} weeks · ${c.weight} kg</span></div><div class="pt-v">${P.nbT!=null?`<span class="nbclk" title="Time since birth">Age <b>${txFmt(P.nbT)}</b></span>`:""}<span>${c.gest<37?"Preterm":"Term"}</span><span>O₂ start <b>${nbO2(c)===21?"room air":"30%"}</b></span></div></div>`;
   if(k==="code") return `<div class="pt"><div class="pt-id"><b>${c.label.split(" · ")[0]}</b><span>${c.label.split(" · ").slice(1).join(" · ")}</span></div><div class="pt-v"><span>${c.pop==="paed"?"Actual weight <b>"+c.w+" kg</b>":"Monitor <b>"+c.device+"</b>"}</span></div></div>`;
   return `<div class="pt"><div class="pt-id"><b>${c.conscious?"Woman":"Motorcyclist"}</b><span>${c.conscious?"GCS 15 · neck pain":"GCS 6 · unconscious"}</span></div><div class="pt-v"><span>SMR</span></div></div>`;

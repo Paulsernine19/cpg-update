@@ -22,7 +22,7 @@ const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.
 
 /* ============================ STATE ============================ */
 const KEY="stepwise-cpg26-v1";
-const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{},txGuided:0});
+const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{},txGuided:0,nudge:{}});
 let S=blank();
 try{const raw=localStorage.getItem(KEY); if(raw) S={...blank(),...JSON.parse(raw)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -140,20 +140,22 @@ function pathHTML(c,compact){
 }
 function lockText(c){const m=(c.requires||[]).filter(id=>!courseDone(courseById(id))).map(id=>courseById(id).title);return m.length?"Complete "+(m.length>2?"all four modules":m.join(" and "))+" first":"";}
 const reviewCard=()=>{const n=reviewCount();return n?`<div class="revcard"><div class="icon" style="background:var(--bad)">${I.warn}</div><div><div class="label">Review</div><h3>${n} question${n>1?"s":""} to review</h3><p>Questions answered incorrectly on the first try. Each one clears when answered correctly.</p></div><button class="btn" data-act="review">Start review</button></div>`:""};
+// "What changed in v2.6": one line per module, opens the list of changes in Ask CPG (askNews). Hidden until Start Here is done, because its warm-up asks what changed.
+const NEWS=[["trauma","Paediatric TXA for APs and CCPs"],["newborn","Suction only for airway obstruction"],["cardiac","DSED suspended"],["stroke","15-hour threshold removed"]];
+const newsHTML=()=>!S.done["in-3"]?"":`<section class="news"><h2>What changed in v2.6</h2>${NEWS.map(([id,t])=>{const c=courseById(id);return `<button class="news-r" data-news="${id}">${iconBox(c,44)}<span><small>${c.title}</small><b>${t}</b></span>${I.left}</button>`}).join("")}</section>`;
 function homeView(){
   const c=activeCourse(),nl=nextLesson(c),h=new Date().getHours(),d=doneCount(c),t=allLessons(c).length;
   const greet=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
-  const cv=typeof MOD_COVERS!=="undefined"&&MOD_COVERS[c.id],dm=CHANGES[c.id]?c.id:"trauma",rv=reviewCount();
+  const cv=typeof MOD_COVERS!=="undefined"&&MOD_COVERS[c.id],rv=reviewCount();
   const hero=`<div class="ccard ${cv?"pic":""}">${cv?`<img class="hero-img" src="${cv.img}" alt="" style="object-position:${cv.pos||"50% 50%"}">`:""}
     <div class="hero-in"><span class="label">${c.category} · ${c.title}</span><h2>${nl?nl.title:"All modules complete"}</h2>
     <div class="hero-prog"><div class="bar"><i style="width:${t?d/t*100:0}%"></i></div><span>${d} of ${t} lessons</span></div>
     ${nl?`<button class="btn" data-lesson="${nl.id}">${I.play.replace('<svg','<svg width="18" height="18"')} ${d?"Continue":"Start"}</button>`:`<button class="btn" data-go="profile">See your results</button>`}</div></div>`;
   const tile=(on,attrs,icon,title,sub)=>`<button class="stile ${on?"on":""}" ${attrs}>${icon}<b>${title}</b><small>${sub}</small></button>`;
-  const tiles=`<div class="stiles">${tile(rv,rv?'data-act="review"':'aria-disabled="true"',I.warn,"Review",rv?rv+" to review":"Nothing to review")}
-    ${tile(false,`data-ask="${dm}"`,I.ask,"Ask CPG","Questions on v2.6")}</div>`;
+  const tiles=`<div class="stiles one">${tile(rv,rv?'data-act="review"':'aria-disabled="true"',I.warn,"Review",rv?rv+" to review":"Nothing to review")}</div>`; // Ask CPG is the floating button (askFab in js/ask.js)
   const path=`<div class="section"><div class="section-head"><h2>${c.title}</h2><button class="link" data-course-open="${c.id}">Module overview</button></div>${pathHTML(c,true)}</div>`;
   return topbar()+`<div class="hello compact"><h1>${greet}</h1></div>
-  <div class="homegrid"><div class="hg-main">${hero}<div class="hg-mob">${tiles}</div>${path}</div><aside class="hg-side">${tiles}</aside></div>`;
+  <div class="homegrid"><div class="hg-main">${hero}<div class="hg-mob">${tiles}</div>${path}<div class="hg-mob">${newsHTML()}</div></div><aside class="hg-side">${tiles}${newsHTML()}</aside></div>`;
 }
 function courseCard(c){
   const d=doneCount(c),t=allLessons(c).length,locked=!reqMet(c);
@@ -332,6 +334,7 @@ function render(){
     if(GATE_INTRO&&!seen&&!matchMedia("(prefers-reduced-motion: reduce)").matches){g.classList.add("intro");const end=()=>g.classList.remove("intro");g.addEventListener("pointerdown",e=>{if(!e.target.closest(".gh-cta"))end()});setTimeout(end,3200);}
     if(!P)g.querySelector(".gh-cta").focus({preventScroll:true});}
   else if(!need&&g)g.remove();
+  if(typeof askFab==="function")askFab();
 }
 function go(v,cid){view=v;courseView=cid||null;confirmReset=false;if(v==="course"&&cid&&S.lastMod!==cid){S.lastMod=cid;save();}
   const h=v==="course"?"module-"+cid:v; if(location.hash!=="#"+h){try{history.replaceState(null,"","#"+h)}catch(e){}} render(); window.scrollTo(0,0);}

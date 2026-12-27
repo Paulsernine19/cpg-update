@@ -3,11 +3,12 @@ let mdrag=null,mSkip=false;
 document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.fold;if(k)FOLD.set(k,e.target.open)},true);
 document.addEventListener("click",e=>{
   if(mSkip){mSkip=false;return}
-  const t=e.target.closest("button");if(!t)return;
+  const t=e.target.closest("button,.pv-spot");if(!t)return;
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.tr&&P&&P.sx){trClick(t);return}
   if(t.dataset.tx&&P&&P.steps){txClick(t);return}
   if(t.dataset.deck){if(P)closeLesson();openDeck(t.dataset.deck);return}
+  if(t.dataset.news){askOpen(t.dataset.news);askAsk("What changed in "+({cardiac:"cardiac arrest",newborn:"newborn care"}[t.dataset.news]||t.dataset.news));return}
   if(t.dataset.ask){if(P)closeLesson();askOpen(t.dataset.ask);return}
   if(t.dataset.refback){if(refBack&&refBack.c)go("course",refBack.c);else go(refBack?refBack.v:"home");return}
   if(t.dataset.ref){if(P)closeLesson();if(view!=="reference")refBack={v:view,c:view==="course"?courseView:null};refMod=refGrp=t.dataset.ref;RS.pendingIdx=RS_ITEMS.findIndex(x=>x.m===refMod);go("reference");return}
