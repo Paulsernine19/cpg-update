@@ -3,7 +3,7 @@ function shuffleOpts(q){
   return {...q,options:idx.map(i=>q.options[i]),answer:idx.indexOf(q.answer),fb:q.fb?idx.map(i=>q.fb[i]):undefined,old:q.old?Object.fromEntries(idx.map((i,j)=>[j,q.old[i]]).filter(e=>e[1])):undefined};
 }
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const vsHTML=s=>s.was?`<div class="vs"><span><small>v2.5</small>${s.was}</span><i aria-hidden="true">→</i><span class="now"><small>v2.6</small>${s.now}</span></div>`:"";
+const vsHTML=s=>s.was?`<div class="vs"><span><small>${s.circ?"Before":"v2.5"}</small>${s.was}</span><i aria-hidden="true">→</i><span class="now"><small>${s.circ?"Now":"v2.6"}</small>${s.now}</span></div>`:"";
 // old practice: a wrong answer that matches the previous CPG (k = habit card id in CHANGES, or a DQ id with was/now). Shown with the feedback; S.oldHits marks the habit cards on the module deck.
 function oldItem(k){for(const m in CHANGES){const c=CHANGES[m].find(x=>x.id===k);if(c)return {c};}const d=DQ.find(x=>x.id===k&&x.was);return d?{d}:null;}
 function oldHTML(k){const o=k&&oldItem(k);if(!o)return "";if(!S.oldHits)S.oldHits={};if(!S.oldHits[k]){S.oldHits[k]=today();save();}
@@ -357,6 +357,7 @@ function openLesson(lid,opts={}){
   const f=lessonById(lid);if(!f||!isUnlocked(f.c,f.l))return;
   S.current=f.c.id;S.lastMod=f.c.id;save();
   P={c:f.c,l:f.l,mode:f.l.mode||"practice",steps:stepsFor(f.l),i:0,answers:[],watched:S.video,right:0,asked:0};
+  const left=f.l.repeatMissed&&!S.done[lid]&&(S.soloLeft||{})[lid];if(left&&left.length){P.only=left;P.steps=P.steps.filter(s=>left.includes(s.stage));}
   if(f.l.scene){P.txMode=opts.txMode||(f.l.txRun||f.l.thRun||f.l.rxRun?"independent":"guided");P.thTemp=null;P.thHints={};P.thHintKeys={};P.t0=Date.now();P.txEvents=[];P.runCase=f.l.txRun?txRunCase():null;P.lab=null;txStartRunTimer();}
   benchResume(f);resetStep();
   document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();
@@ -383,7 +384,7 @@ const deckCards=m=>(CHANGES[m]||[]).filter(c=>c.kind==="habit");
 const deckDue=m=>deckCards(m).filter(c=>S.cards[deckKey(m,c)]===false).length;
 function openDeck(mod){const rank=c=>{const v=S.cards[deckKey(mod,c)];return v===false?0:v===undefined?1:2};
   P={mode:"deck",mod,cards:deckCards(mod).map(c=>({...c,key:deckKey(mod,c)})).map((c,i)=>({c,i})).sort((a,b)=>rank(a.c)-rank(b.c)||a.i-b.i).map(x=>x.c),ci:0,flipped:false,known:0,again:[]};document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();}
-function closeLesson(){nbMediaCleanup();if(P){clearInterval(P.tick);clearInterval(P.infT);}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
+function closeLesson(){nbMediaCleanup();if(P){clearInterval(P.tick);clearInterval(P.infT);}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench","pov-on");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
 const assessMode=()=>P.mode==="diag"||P.mode==="final"||(P.mode==="exit"&&!hasFinalQs(P.l.bank)); // no per-question feedback; a module check gets feedback only once the final no longer reuses its questions
 
 function badges(s){
@@ -786,10 +787,10 @@ function drawPlayer(keepFocus){
   const pk=P&&P.l?P.l.id+"#"+P.i+"#"+P.status:null,ob=el.querySelector(".p-body"),keepY=ob&&pk&&el.dataset.pk===pk?ob.scrollTop:0;el.dataset.pk=pk||"";
   if(P.mode==="deck"){el.innerHTML=deckHTML();const f=el.querySelector(keepFocus||".p-foot .btn");if(f)f.focus();return;}
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="tour"){finishLesson();closeLesson();go("home");tourStart();return;}
-  el.classList.toggle("scene",!!(P.l&&P.l.scene));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench");
+  el.classList.toggle("scene",!!(P.l&&P.l.scene));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench","pov-on");
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
-    const bench=benchOn();el.classList.toggle("prepbench",bench);
+    const bench=benchOn();el.classList.toggle("prepbench",bench);el.classList.toggle("pov-on",povOn());
     el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}" ${s.stage==="tray"&&st.brief?"hidden":""}><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}`;
     {const nb=el.querySelector(".p-body");if(nb&&keepY)nb.scrollTop=keepY;}
     txAfter(s);
@@ -861,10 +862,11 @@ function nextStep(){
   if(P.i>=P.steps.length) finishLesson();
   drawPlayer();
 }
+// Lessons with repeatMissed (cardiac Solo Run) repeat only the stages not yet cleared: S.soloLeft[lessonId] = stage keys, P.only while they run.
 // Solo Run mastery: the lesson counts as complete only after a clean run (every stage right first time, no hints); otherwise run again on a new random case. A lesson already completed stays completed.
 const soloClean=()=>P.l.txRun?!P.runRes.errs.length:P.l.thRun?P.thRes.first===P.thRes.rows.length:P.rxRes.first===P.rxRes.rows.length;
-const soloGate=()=>P.soloOpen?`<div class="solo-gate" role="status">${I.warn}<div><b>Run it again to complete this lesson</b><p>The Solo Run counts once every stage is right first time, without hints. The next run uses a new case.</p></div></div>`:"";
-const soloBtns=other=>P.soloOpen?`<button class="btn ghost" data-act="finish">Back to modules</button><button class="btn" data-act="retake">Run again</button>`:other;
+const soloGate=()=>P.soloOpen?`<div class="solo-gate" role="status">${I.warn}<div>${P.l.repeatMissed?"<b>Repeat the missed stages to complete this lesson</b><p>Only the stages with an error or a hint run again, on a new case. Each stage counts once it is right first time, without hints.</p>":"<b>Run it again to complete this lesson</b><p>The Solo Run counts once every stage is right first time, without hints. The next run uses a new case.</p>"}</div></div>`:"";
+const soloBtns=other=>P.soloOpen?`<button class="btn ghost" data-act="finish">Back to modules</button><button class="btn" data-act="retake">${P.l.repeatMissed?"Repeat missed stages":"Run again"}</button>`:other;
 function tally(answers){
   const by={};for(const a of answers){(by[a.mod]=by[a.mod]||{r:0,n:0,miss:[]});by[a.mod].n++;if(a.ok)by[a.mod].r++;else by[a.mod].miss.push(a);}
   return by;
@@ -880,6 +882,7 @@ function finishLesson(){
   if(P.mode==="final"){const by=tally(A),pct=Math.round(r/A.length*100);const crit=A.filter(a=>!a.ok&&CRITICAL.includes(a.id)).map(a=>a.id);
     S.results[P.l.id]={pct,r,n:A.length,by,crit,met:r===A.length,date:today()};} // pass mark: 100%
   P.soloOpen=!!(P.l.txRun||P.l.thRun||P.l.rxRun)&&!soloClean()&&!S.done[P.l.id];
+  if(P.l.repeatMissed){S.soloLeft=S.soloLeft||{};if(P.soloOpen)S.soloLeft[P.l.id]=P.rxRes.rows.filter(r=>r.errors||r.hints).map(r=>r.k);else delete S.soloLeft[P.l.id];}
   if(!P.soloOpen)S.done[P.l.id]=true; const t=today();
   if(!S.days.includes(t))S.days.push(t);S.days=S.days.slice(-60);
   if(courseDone(P.c)){const nx=COURSES.find(x=>reqMet(x)&&nextLesson(x));if(nx)S.current=nx.id;}

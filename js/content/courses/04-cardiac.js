@@ -2,15 +2,11 @@ COURSES.push(
  { id:"cardiac", title:"Cardiac Arrest", category:"Module 3", hue:"--c-cardiac", icon:"cardiac", minutes:55, requires:["intro"],
    desc:"Adult medical, adult trauma and paediatric arrest, rhythm checks, ROSC, special circumstances, cardioversion and antiemetic handover.",
    coverage:"CPG 2.1–2.4, 2.6, 2.8, 2.9, 4.3, 4.4, 6.4 · newborn resuscitation is in Module 2",
-   units:[
-    {title:"Arrest algorithms", lessons:[
+   units:[    {title:"Adult medical arrest", lessons:[
+     {id:"cc-1", title:"Rhythm Check", scene:"code", steps:[{type:"stage",stage:"rhythm"}]},
      {id:"ca-1", title:"Adult Medical Arrest", steps:[
-      {type:"sort", label:"Adult medical · build the timeline", pop:"Adult medical arrest", scope:"AP", prompt:"Shockable rhythm. Place each milestone.", bins:["After shock 3","After shock 5","Every 4 minutes"],
-       cards:[{t:"First adrenaline",b:0},{t:"Amiodarone 300 mg",b:0},{t:"Amiodarone 150 mg",b:1},{t:"Repeat adrenaline",b:2}],
-       explain:"Adrenaline and amiodarone 300 mg after the third shock, amiodarone 150 mg after the fifth, then adrenaline every four minutes.", src:"CPG 2.1 · Summary p.1"},
       {type:"read", title:"Adult medical arrest timeline", pop:"Adult medical arrest", scope:"AP", visual:"timeline", body:"These milestones apply to <b>adult medical arrest only</b>. In <b>non-shockable</b> rhythms, give adrenaline <b>as soon as</b> IV/IO access is in, then every 4 minutes.",
-       points:["<b>Energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J","<b>Vector change:</b> after 3 consecutive shocks with the rhythm still shockable, move the pads to anterior-posterior (APs and CCPs). Do it during the 2 minutes of CPR after the 3rd shock","<b>CCPs: DSED</b> may be used after 3 consecutive shocks without termination of VF/VT, or once maximum joules are reached (shock 4 onwards). A vector change isn't required first. Maximum 3 DSEDs, then standard anterior-posterior pads at maximum joules","<b>CCPs: mechanical ventilator</b> may be used in adult arrest: Pmax 60–70 cmH₂O, inspiratory trigger off (full settings in the question that follows). Check e-CPR criteria (CPG 2.9) and update NCC"], src:"CPG 2.1 pp.34–37 · Summary p.1"},
-      {type:"scrub", scrub:"arrest", label:"Explore", pop:"Adult medical arrest", scope:"AP"},
+       points:["<b>Energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J","<b>Vector change:</b> after 3 consecutive shocks with the rhythm still shockable, move the pads to anterior-posterior (APs and CCPs). Do it during the 2 minutes of CPR after the 3rd shock","<b>DSED is suspended</b> from 6 December 2026 (Staff Circular AS/SC 26-85). Do not perform it, even though the CPG text still describes it","<b>Refractory VF/VT:</b> focus on high-quality compressions, timely defibrillation and the vector change. Consider the e-CPR criteria (CPG 2.9) and start transport early","<b>CCPs: mechanical ventilator</b> may be used in adult arrest: Pmax 60–70 cmH₂O, inspiratory trigger off (full settings in the question that follows). Check e-CPR criteria (CPG 2.9) and update NCC"], src:"CPG 2.1 pp.34–37 · Summary p.1 · Staff Circular AS/SC 26-85"},
       {type:"multi", label:"CPR and airway", pop:"Adult medical arrest", scope:"AP", prompt:"Which of these are correct in v2.6 adult arrest?",
        options:["Keep pre- and post-shock pauses under 5 seconds","APs and CCPs may pass a gastric tube via the SGA","With any advanced airway, use waveform capnography; aim for EtCO₂ ≈25 mmHg","Never give a neuromuscular blocker for CPR-induced consciousness","Pause compressions for up to 10 seconds at each rhythm check","Waveform capnography is only needed once an ETT is in place"], answer:[0,1,2,3],
        explain:"Minimise pre- and post-shock pauses to under 5 seconds and resume CPR straight away. APs and CCPs should consider a gastric tube via the SGA. Waveform capnography is mandatory with all advanced airways (aim EtCO₂ ≈25 mmHg). CPR-induced consciousness: stop compressions and assess for ROSC. If there is none, resume; if it continues, CCPs should consider ketamine 1 mg/kg. Neuromuscular blockers must not be given.", src:"CPG 2.1 pp.34–35 · CPG 2.8 p.59"},
@@ -18,10 +14,6 @@ COURSES.push(
        options:["120, 150, 200 J","150, 200, 200 J","200, 300, 360 J"], answer:1,
        fb:["That was the v2.5 Zoll sequence.",null,"That's the LP15 sequence."],
        explain:"Zoll: 150, 200, 200 J. LP15 is unchanged: 200, 300, 360 J.", src:"CPG 2.1 p.37"},
-      {type:"choice", label:"Pads", pop:"Adult medical arrest", scope:"AP", prompt:"Adult in VF. You have delivered 3 consecutive shocks with anterolateral pads, and the rhythm is still shockable. What changes for the next shock?",
-       options:["Move the pads to the anterior-posterior position","Keep the pads and wait until after the 5th shock","Keep the pads and select the maximum energy"], answer:0,
-       fb:[null,"The vector change is due after 3 consecutive shocks with the rhythm still shockable, not after the 5th.","Energy escalation alone isn't enough. After 3 consecutive shocks with a persistent shockable rhythm, change the vector."],
-       explain:"APs and CCPs: after 3 consecutive shocks with the rhythm still shockable, perform a vector change to the anterior-posterior position (pad 1 left back, left of the spine below the scapula; pad 2 left chest between the midline and the left nipple). At this point CCPs may go to DSED instead, maximum 3, without a vector change first.", src:"CPG 2.1 pp.34–36"},
       {type:"choice", label:"Ventilator", scope:"CCP", prompt:"CCPs: you connect the mechanical ventilator to an adult in cardiac arrest with an SGA in place. Which pressure limit (Pmax) do you set?",
        options:["60–70 cmH₂O","35–40 cmH₂O","20–25 cmH₂O"], answer:0,
        fb:[null,"That limit is too low for ventilation during chest compressions. In cardiac arrest, set Pmax 60–70 cmH₂O.","That limit is too low for ventilation during chest compressions. In cardiac arrest, set Pmax 60–70 cmH₂O."],
@@ -29,37 +21,40 @@ COURSES.push(
       {type:"choice", label:"Timing", pop:"Adult medical arrest", scope:"AP", prompt:"Adult in PEA. IV access has just been secured. When is the first adrenaline?",
        options:["Now, as soon as possible","After the SGA cycle","After the third rhythm check"], answer:0,
        fb:[null,"In non-shockable rhythms, adrenaline is given as soon as IV/IO access is in.","Timing after the third shock is for shockable rhythms. Non-shockable: adrenaline as soon as IV/IO is in."],
-       explain:"Non-shockable: adrenaline as soon as possible once IV/IO is in, then every 4 minutes.", src:"Summary p.1 · CPG 2.1"}
+       explain:"Non-shockable: adrenaline as soon as possible once IV/IO is in, then every 4 minutes.", src:"Summary p.1 · CPG 2.1"},
+      {type:"choice", label:"Termination", pop:"Adult medical arrest", scope:"AP", prompt:"Your adult patient is in asystole and CPR is in progress. Your crew mate asks: if he stays in asystole, when could resuscitation stop?",
+       options:["After 10 minutes of asystole, if the family agrees","After 20 minutes of asystole, reversible causes managed","After 20 minutes of CPR in any rhythm, no consultation"], answer:1,
+       fb:["The minimum is 20 minutes of asystole or broad PEA under 40/min, with reversible causes managed.",null,"The rhythm must be asystole or broad PEA under 40/min, and APs without a CCP on scene contact CC: Emergency to confirm."],
+       explain:"Termination needs all of these: no breathing and no pulses; asystole or broad PEA under 40/min for 20 minutes or more; reversible causes managed; verbal consent from the family if present. With no CCP on scene, APs contact CC: Emergency to confirm.", src:"CPG 2.7 p.57"}
      ]},
+     {id:"ca-4", title:"After ROSC", steps:[
+      {type:"read", title:"Post-ROSC care", scope:"AP", body:"Support ABC, maintain cerebral perfusion and manage arrhythmias.",
+       points:["SpO₂ <b>94–98%</b>; don't hyperventilate; don't try to normalise a raised EtCO₂","12-lead ECG after a medical arrest; STEMI → PCI-capable facility","Adult SBP &gt;90 or MAP &gt;65 (MAP 70–80 for isolated TBI); 250 ml boluses. Paediatric SBP (age × 2) + 70, <b>10 ml/kg</b> boluses","Correct RBS &lt;4.0: adults D10 50 ml; children 2 ml/kg (max 50 ml)","Avoid rapid movement for up to 10 minutes after ROSC","<b>Cooling (new):</b> comatose <b>adult</b> after a <b>medical</b> arrest: ice packs to the axillae and groin. Don't let temperature drop <b>below 33 °C</b>, and tell the hospital"], src:"CPG 2.6 pp.54–56"},
+      {type:"sort", drop:true, label:"Cooling", scope:"AP", prompt:"Ice-pack cooling after ROSC?", bins:["Start ice packs","No cooling"],
+       cards:[{t:"Adult, medical arrest, GCS 3 after ROSC",b:0,why:"Comatose adult after a medical arrest: ice packs to the axillae and groin."},{t:"Adult, medical arrest, now awake and talking",b:1,why:"Cooling is for comatose patients only."},{t:"Adult, temperature already 32.8 °C",b:1,why:"Temperature must not fall below 33 °C."},{t:"8-year-old, comatose after ROSC",b:1,why:"Cooling is for comatose adults only."}],
+       explain:"Cooling is for comatose adults after a medical arrest, and temperature must not fall below 33 °C. In all patients, avoid hyperthermia.", src:"CPG 2.6 p.55"}
+     ]},
+     {id:"cl-1", title:"Call 1: Collapse at Home", scene:"code", steps:["clbrief","ccpads","cllive","ccrosc","ccice","clhand","cldeb"].map(stage=>({type:"stage",stage}))}
+    ]},
+    {title:"Trauma and paediatric arrest", lessons:[
      {id:"ca-2", title:"Adult Trauma Arrest", steps:[
       {type:"choice", label:"Case", pop:"Adult trauma arrest", scope:"AP", prompt:"An adult in traumatic cardiac arrest after a high-speed collision. Which approach fits v2.6?",
        old:{0:"tarr"},options:["Prioritise adrenaline, following adult medical drug timing","Prioritise HOTT causes; adrenaline after volume replacement","Delay all interventions until you reach the hospital"], answer:1,
        fb:["Adult medical timing must not be reused for trauma arrest.",null,"Trauma arrest priorities start on scene."],
        explain:"Prioritise the HOTT causes, keep scene time to the minimum and give adrenaline only after volume replacement. Trauma arrest has its own priorities and its own drug timing.", src:"CPG 2.2 pp.38–40"},
       {type:"read", title:"Trauma arrest priorities", pop:"Adult trauma arrest", scope:"AP", body:"Treat the reversible traumatic causes first (<b>HOTT</b>: hypovolaemia, oxygenation, tension pneumothorax, tamponade) and keep scene time to a minimum. Correct them at the same time as compressions. If there aren't enough people to do both, <b>correct the reversible causes first</b>.",
-       points:["<b>Chest decompression:</b> bilateral finger thoracostomy by CCPs, or needle decompression by Delta or CCPs. APs may perform needle decompression <b>under supervision</b> in trauma arrest","<b>No adrenaline</b> until reversible causes are managed and at least <b>500 ml normal saline</b> has been given","Then adrenaline every 4 minutes","Amiodarone as in medical arrest: 300 mg after the 3rd shock, 150 mg after the 5th","Gastric tube via SGA: APs and CCPs"], src:"CPG 2.2 pp.38–41"},
-      {type:"choice", label:"Decision", pop:"Adult trauma arrest", scope:"AP", prompt:"Adult trauma arrest in PEA. The tension pneumothorax has been decompressed and external bleeding is controlled. 250 ml normal saline is in so far. Is adrenaline due?",
-       options:["Not yet: give at least 500 ml normal saline first","Yes: the reversible causes are now being managed","Yes: give it now, then every 4 minutes"], answer:0,
-       fb:[null,"Managing the reversible causes isn't enough on its own. Adrenaline also needs at least 500 ml normal saline first.","Not yet. In trauma arrest, adrenaline waits for the reversible causes and at least 500 ml normal saline."],
-       explain:"Do not give adrenaline until the reversible causes are managed and at least 500 ml normal saline has been given. Then adrenaline every 4 minutes.", src:"CPG 2.2 p.39"}
+       points:["<b>Chest decompression:</b> bilateral finger thoracostomy by CCPs, or needle decompression by Delta or CCPs. APs may perform needle decompression <b>under supervision</b> in trauma arrest","<b>No adrenaline</b> until reversible causes are managed and at least <b>500 ml normal saline</b> has been given","Then adrenaline every 4 minutes","Amiodarone as in medical arrest: 300 mg after the 3rd shock, 150 mg after the 5th","Gastric tube via SGA: APs and CCPs"], src:"CPG 2.2 pp.38–41"}
      ]},
+     {id:"cc-4", title:"Hands-on: Trauma Arrest", scene:"code", steps:[{type:"stage",stage:"ccloop",variant:"trauma"}]},
      {id:"ca-3", title:"Paediatric Arrest", steps:[
-      {type:"choice", label:"Case", pop:"Paediatric arrest", scope:"AP", story:"18 kg child in cardiac arrest", prompt:"An 18 kg child is in cardiac arrest. Which combination fits v2.6?",
-       options:["Anterior-posterior pads, using the child's actual weight where known","Anterior-lateral pads, estimating weight from age even when actual weight is known","Any pad position, estimating weight from age"], answer:0,
-       fb:[null,"Under 25 kg, anterior-posterior pads are first choice, and the actual weight is used when it is known.","Under 25 kg, anterior-posterior is the first-choice position. Estimate weight from age only if the actual weight isn't available."],
-       explain:"Under 25 kg, anterior-posterior is first choice. Use the actual weight from parents or caregivers; use an age-based formula only if it isn't available.", src:"CPG 2.3 pp.42–43"},
       {type:"read", title:"Paediatric changes", pop:"Paediatric arrest", scope:"AP", body:"Start CPR for no signs of life, or for HR <b>&lt;60 with poor perfusion</b> (pallor, mottling, central cyanosis).",
-       points:["<b>5 ventilations</b>, then CPR at <b>15:2</b>","Depth at least one-third of the chest (5–6 cm adolescents), 100–120/min; <b>two-thumb encircling</b> for infants &lt;1 year","Adrenaline: non-shockable as soon as possible; shockable <b>after 4 minutes of CPR</b>; then every 4 minutes","Amiodarone <b>5 mg/kg</b> after the 3rd shock (max 300 mg) and after the 5th (max 150 mg)","Ventilation rate with an advanced airway: &lt;1 y 25 · 1–8 y 20 · 8–12 y 15 · &gt;12 y 10 per minute","<b>Trauma (CPG 2.4):</b> treat the reversible causes first. No adrenaline until they are managed and a 10 ml/kg normal saline bolus is in. Without ROSC, continue resuscitation and transport","<b>CCPs:</b> may consider ETI after ~10 min; needle decompression CCP only"], src:"CPG 2.3–2.4 pp.42–49 · Summary p.2"},
-      {type:"chain", label:"Doses", pop:"Paediatric arrest", scope:"AP", prompt:"The 18 kg child is in asystole. Work out each dose.",
+       points:["<b>Pads:</b> under 25 kg, anterior-posterior is first choice. <b>Weight:</b> use the actual weight from parents or caregivers; use an age-based formula only if it isn't available","<b>5 ventilations</b>, then CPR at <b>15:2</b>","Depth at least one-third of the chest (5–6 cm adolescents), 100–120/min; <b>two-thumb encircling</b> for infants &lt;1 year","Adrenaline: non-shockable as soon as possible; shockable <b>after 4 minutes of CPR</b>; then every 4 minutes","Amiodarone <b>5 mg/kg</b> after the 3rd shock (max 300 mg) and after the 5th (max 150 mg)","Ventilation rate with an advanced airway: &lt;1 y 25 · 1–8 y 20 · 8–12 y 15 · &gt;12 y 10 per minute","<b>Trauma (CPG 2.4):</b> treat the reversible causes first. No adrenaline until they are managed and a 10 ml/kg normal saline bolus is in. Without ROSC, continue resuscitation and transport","<b>CCPs:</b> may consider ETI after ~10 min; needle decompression CCP only"], src:"CPG 2.3–2.4 pp.42–49 · Summary p.2"},
+      {type:"chain", label:"Doses", pop:"Paediatric arrest", scope:"AP", prompt:"An 18 kg child is in asystole. Work out each dose.",
        fields:[{lab:"Adrenaline 0.01 mg/kg",expr:"0.01 mg/kg × 18 kg",answer:0.18,unit:"mg",fbv:{"1.8":"1.8 is the volume in ml of 1:10,000. The dose is in mg: 0.01 × 18.","0.018":"Check the decimal: 0.01 × 18 = 0.18 mg."}},
                {lab:"Fluid bolus 10 ml/kg",expr:"10 ml/kg × 18 kg",answer:180,unit:"ml",fbv:{"360":"That's 20 ml/kg. Paediatric arrest boluses are 10 ml/kg, up to 3 times."}},
                {lab:"Energy 4 J/kg (if it becomes shockable)",expr:"4 J/kg × 18 kg",answer:72,unit:"J",fbv:{"36":"That's 2 J/kg. Defibrillation is 4 J/kg.","144":"That's 8 J/kg, the CCP maximum. Start at 4 J/kg."}},
                {lab:"Dextrose 10% 2 ml/kg (if hypoglycaemic)",expr:"2 ml/kg × 18 kg",answer:36,unit:"ml",fbv:{"45":"That's 2.5 ml/kg, the v2.5 dose. It's now 2 ml/kg.","90":"That's 5 ml/kg. Dextrose 10% is 2 ml/kg."}}],
        explain:"Adrenaline 0.18 mg (1.8 ml of 1:10,000) as soon as possible, then every 4 minutes. Fluid 180 ml, up to 3 times. Energy 72 J. Dextrose 10% 36 ml if hypoglycaemic.", src:"CPG 2.3 pp.42–43"},
-      {type:"choice", label:"Timing", pop:"Paediatric arrest", scope:"AP", story:"", prompt:"A child in VF. When is the first adrenaline?",
-       options:["After the 2nd shock","After 4 minutes of CPR","Never in shockable rhythms"], answer:1,
-       fb:["That was the v2.5 flowchart.",null,"Adrenaline is given in shockable rhythms too."],
-       explain:"Shockable: first adrenaline after 4 minutes of CPR, 0.01 mg/kg (max 1 mg), then every 4 minutes.", src:"CPG 2.3 p.43"},
       {type:"choice", label:"Trauma", pop:"Paediatric trauma arrest", scope:"AP", prompt:"A 20 kg child is in traumatic cardiac arrest, in PEA. The reversible causes have been treated and IV access is in. No fluid has been given yet. What comes next?",
        options:["Normal saline 200 ml, then adrenaline 0.2 mg","Normal saline 500 ml, then adrenaline 0.2 mg","Adrenaline 0.2 mg now, then normal saline 200 ml"], answer:0,
        fb:[null,"At least 500 ml is the adult volume. For a child, give a 10 ml/kg bolus: 200 ml.","That is the timing for a paediatric medical arrest. In trauma arrest, the fluid bolus comes before adrenaline."],
@@ -68,23 +63,10 @@ COURSES.push(
        options:["Escalate in steps for each further shock, to a maximum of 8 J/kg","Stay at 4 J/kg for every shock, whatever the number","Go straight to 8 J/kg from the 4th shock onwards"], answer:0,
        fb:[null,"CCPs may escalate if required after 5 shocks, up to a maximum of 8 J/kg (or adult dosing).","Escalation starts only after 5 shocks, and it is stepwise, not a jump to the maximum."],
        explain:"Paediatric defibrillation is 4 J/kg. CCPs may escalate if required after 5 shocks, in steps for every further shock, to a maximum of 8 J/kg or adult dosing. APs stay at 4 J/kg.", src:"CPG 2.3 p.42"}
-     ]}
-    ]},
-    {title:"ROSC and special settings", lessons:[
-     {id:"ca-4", title:"After ROSC", steps:[
-      {type:"spot", label:"Post-ROSC monitor", scope:"AP", prompt:"Adult, ROSC after a medical arrest, ventilated on high-flow oxygen. Which readings need action now?",
-       tiles:[{k:"HR",v:"96",u:"/min",why:"No action needed for this reading."},
-        {k:"SpO₂",v:"100",u:"%",bad:true,why:"Target 94–98%: titrate the oxygen down to avoid hyperoxaemia."},
-        {k:"BP",v:"84/50",u:"mmHg",bad:true,why:"Target SBP >90 or MAP >65: give a 250 ml bolus and reassess."},
-        {k:"EtCO₂",v:"38",u:"mmHg",why:"Don't hyperventilate to change the EtCO₂."},
-        {k:"RBS",v:"3.2",u:"mmol/L",bad:true,why:"Correct an RBS below 4.0: adults D10 50 ml."}],
-       explain:"After ROSC: SpO₂ 94–98%; adult SBP >90 or MAP >65 with 250 ml boluses; correct an RBS below 4.0 (adults D10 50 ml); don't hyperventilate or try to normalise a raised EtCO₂.", src:"CPG 2.6 pp.54–56"},
-      {type:"read", title:"Post-ROSC care", scope:"AP", body:"Support ABC, maintain cerebral perfusion and manage arrhythmias.",
-       points:["SpO₂ <b>94–98%</b>; don't hyperventilate; don't try to normalise a raised EtCO₂","12-lead ECG after a medical arrest; STEMI → PCI-capable facility","Adult SBP &gt;90 or MAP &gt;65 (MAP 70–80 for isolated TBI); 250 ml boluses. Paediatric SBP (age × 2) + 70, <b>10 ml/kg</b> boluses","Correct RBS &lt;4.0: adults D10 50 ml; children 2 ml/kg (max 50 ml)","Avoid rapid movement for up to 10 minutes after ROSC","<b>Cooling (new):</b> comatose <b>adult</b> after a <b>medical</b> arrest: ice packs to the axillae and groin. Don't let temperature drop <b>below 33 °C</b>, and tell the hospital"], src:"CPG 2.6 pp.54–56"},
-      {type:"sort", drop:true, label:"Cooling", scope:"AP", prompt:"Ice-pack cooling after ROSC?", bins:["Start ice packs","No cooling"],
-       cards:[{t:"Adult, medical arrest, GCS 3 after ROSC",b:0,why:"Comatose adult after a medical arrest: ice packs to the axillae and groin."},{t:"Adult, medical arrest, now awake and talking",b:1,why:"Cooling is for comatose patients only."},{t:"Adult, temperature already 32.8 °C",b:1,why:"Temperature must not fall below 33 °C."},{t:"8-year-old, comatose after ROSC",b:1,why:"Cooling is for comatose adults only."}],
-       explain:"Cooling is for comatose adults after a medical arrest, and temperature must not fall below 33 °C. In all patients, avoid hyperthermia.", src:"CPG 2.6 p.55"}
      ]},
+     {id:"cc-5", title:"Hands-on: Paediatric Arrest", scene:"code", steps:[{type:"stage",stage:"ccpads",variant:"paed"},{type:"stage",stage:"ccloop",variant:"paed"}]}
+    ]},
+    {title:"Special circumstances and Solo Run", lessons:[
      {id:"ca-5", title:"Special Circumstances", steps:[
       {type:"choice", label:"Case", scope:"AP", prompt:"An adult is pulled from a swimming pool in cardiac arrest. How does ventilation start?",
        options:["Five ventilations with a BVM and 100% oxygen","Compressions only, with no ventilations until hospital","Adult medical drug timing is the only change"], answer:0,
@@ -103,18 +85,8 @@ COURSES.push(
         {t:"55 years, witnessed collapse, immediate CPR, VF, on haemodialysis",b:1,why:"Renal failure on haemodialysis excludes e-CPR."},
         {t:"40 years, witnessed collapse, immediate CPR, PEA, EtCO₂ 8 mmHg",b:1,why:"EtCO₂ must be above 10 mmHg."}],
        explain:"e-CPR needs all of: medical arrest, age under 60, witnessed with immediate CPR, initial VF/VT/PEA, arrest to ED ≤45 minutes, EtCO₂ >10 mmHg, and no significant comorbidity (active cancer, CHF, COPD, renal failure or haemodialysis, bed-bound, dementia, prolonged down-time without CPR). If the medical history can't be determined and the CCP reasonably assumes there is no significant history, treat the patient as comorbidity free until proven otherwise.", src:"CPG 2.9 p.60"}
-     ]}
-    ]},
-    {title:"Code clock: hands-on", lessons:[
-     {id:"cc-1", title:"Rhythm Check 1", scene:"code", steps:[{type:"stage",stage:"rhythm",set:"a"}]},
-     {id:"cc-1b", title:"Rhythm Check 2", scene:"code", steps:[{type:"stage",stage:"rhythm",set:"b"}]},
-     {id:"cl-1", title:"Call 1: Collapse at Home", scene:"code", steps:["clbrief","ccpads","cllive","ccrosc","ccice","clhand","cldeb"].map(stage=>({type:"stage",stage}))},
-     {id:"cc-2", title:"Pads On", scene:"code", steps:[{type:"stage",stage:"ccintro"},{type:"stage",stage:"ccpads"}]},
-     {id:"cc-3", title:"Adult Medical Arrest", scene:"code", steps:[{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccloop",variant:"adultns"}]},
-     {id:"cc-4", title:"Adult Trauma Arrest", scene:"code", steps:[{type:"stage",stage:"ccloop",variant:"trauma"}]},
-     {id:"cc-5", title:"Paediatric Arrest", scene:"code", steps:[{type:"stage",stage:"ccpads",variant:"paed"},{type:"stage",stage:"ccloop",variant:"paed"},{type:"stage",stage:"ccloop",variant:"paedns"}]},
-     {id:"cc-6", title:"After ROSC", scene:"code", steps:[{type:"stage",stage:"ccrosc"},{type:"stage",stage:"ccice"}]},
-     {id:"cc-7", title:"Solo Run", scene:"code", rxRun:"code", steps:[{type:"stage",stage:"ccpads"},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc"},{type:"stage",stage:"ccice"}]}
+     ]},
+     {id:"cc-7", title:"Solo Run", scene:"code", rxRun:"code", repeatMissed:true, steps:[{type:"stage",stage:"ccpads"},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc"},{type:"stage",stage:"ccice"}]}
     ]},
     {title:"Related updates", lessons:[
      {id:"ca-6", title:"Cardioversion & Antiemetics", steps:[

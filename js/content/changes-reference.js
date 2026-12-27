@@ -77,7 +77,7 @@ const REF={
   {t:"<b>Targets:</b> SpO₂ &gt;80% and HR &gt;100 by 5 minutes; temperature 36.5–37.5 °C. Fluids NS 10 ml/kg (repeat once). Defib 4 J/kg, pads anterior-posterior.",scope:"AP",src:"CPG 2.5 p.52",img:"rx/monitor.webp"}]},
  cardiac:{visual:"timeline",items:[
   {t:"<b>Adult medical shockable:</b> adrenaline after the 3rd shock, then every 4 minutes. Amiodarone 300 mg after the 3rd, 150 mg after the 5th. Non-shockable: adrenaline as soon as IV/IO is in.",scope:"AP",src:"CPG 2.1 · Summary p.1",img:"tx/eq-adrenaline.webp"},
-  {t:"<b>Adult energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J. Vector change to anterior-posterior after 3 consecutive shocks if still shockable (APs and CCPs). CCPs may use DSED after 3 consecutive shocks or once maximum joules are reached, without a vector change first. Maximum 3 DSEDs, then standard anterior-posterior pads at maximum joules.",scope:"AP",src:"CPG 2.1 pp.34–37 · Summary p.1",img:"rx/pad-sternum.webp"},
+  {t:"<b>Adult energy:</b> LP15 200, 300, 360 J · Zoll 150, 200, 200 J. Vector change to anterior-posterior after 3 consecutive shocks if still shockable (APs and CCPs). DSED is suspended.",scope:"AP",src:"CPG 2.1 pp.34–37 · Summary p.1 · Staff Circular AS/SC 26-85",img:"rx/pad-sternum.webp"},
   {t:"<b>Adult CPR:</b> 100–120/min, 5–6 cm, pauses &lt;5 s; waveform capnography with any advanced airway, aim EtCO₂ ≈25 mmHg; gastric tube via SGA (APs and CCPs).",scope:"AP",src:"CPG 2.1–2.2 · Summary p.1",img:"rx/bvm-adult.webp"},
   {t:"<b>Adult trauma arrest:</b> HOTT first, minimum scene time. Adrenaline only after reversible causes and ≥500 ml NS, then every 4 minutes. If there aren't enough people, correct reversible causes before compressions.",scope:"AP",src:"CPG 2.2 pp.38–39",img:"tx/eq-nacl-500ml-bag.webp"},
   {t:"<b>Paediatric arrest:</b> 5 ventilations, then 15:2. Adrenaline 0.01 mg/kg (max 1 mg): non-shockable ASAP; shockable after 4 min of CPR; every 4 min. Amiodarone 5 mg/kg after the 3rd (max 300 mg) and 5th (max 150 mg) shock. 4 J/kg.",scope:"AP",src:"CPG 2.3 pp.42–43",img:"rx/pad-apex.webp"},
@@ -86,7 +86,8 @@ const REF={
   {t:"<b>Post-ROSC:</b> SpO₂ 94–98%, avoid hyperoxaemia. Adult SBP &gt;90 / MAP &gt;65. Comatose adult after medical arrest: ice packs to axillae and groin, not below 33 °C, tell the hospital.",scope:"AP",src:"CPG 2.6 pp.54–55",img:"rx/icepack.webp"},
   {t:"<b>Special circumstances:</b> hypothermia: transport all without undeniable death; no adrenaline &lt;30 °C, every 6–10 min at 30–35 °C. Hyperthermia: cool to &lt;39 °C. Drowning: 5 BVM ventilations with 100% O₂. Dialysis: stop, return blood volume, disconnect before defib.",scope:"AP",src:"CPG 2.8 pp.58–59",img:"tx/avatar-warning-half.webp"},
   {t:"<b>Synchronised cardioversion (CCP only):</b> adult broad-complex 150 J; narrow-complex regular 120 J, irregular 200 J; escalate stepwise. Paediatric 1–2 J/kg, max 4 J/kg. AP: 12-lead, pads on, request CCP early.",scope:"CCP",src:"CPG 4.3–4.4 pp.77, 80",img:"rx/monitor.webp"},
-  {t:"<b>Antiemetic sign-off:</b> CCP may sign off to APs only if the patient is stable, has no adverse effects, and had no other CCP medications not approved for sign-off.",scope:"CCP",src:"CPG 6.4 · ondansetron formulary",img:"tx/eq-10ml-syringe-needle.webp"}]},
+  {t:"<b>Antiemetic sign-off:</b> CCP may sign off to APs only if the patient is stable, has no adverse effects, and had no other CCP medications not approved for sign-off.",scope:"CCP",src:"CPG 6.4 · ondansetron formulary",img:"tx/eq-10ml-syringe-needle.webp"},
+  {t:"<b>DSED suspended:</b> dual sequential external defibrillation is suspended from clinical practice from 6 December 2026. Do not perform it. Focus on high-quality compressions, timely defibrillation and a vector change after 3 consecutive shocks. Refractory VF/VT: consider the e-CPR criteria and start transport early.",scope:"AP",src:"Staff Circular AS/SC 26-85 (6 December 2026) · replaces the DSED text in CPG 2.1",img:"rx/pad-sternum.webp"}]},
  stroke:{visual:"tree",items:[
   {t:"<b>15-hour threshold:</b> removed.",scope:"AP",src:"CPG 3.1 p.64",img:"tx/avatar-sad-half.webp"},
   {t:"<b>RACE:</b> only for BEFAST-positive patients last known well &gt;8 and &lt;24 hours. Score 0–9; ≥5 suggests LVO.",scope:"AP",src:"CPG 3.1 pp.63–64",img:"tx/avatar-thinking-half.webp"},
@@ -116,7 +117,7 @@ const REF_BOOKS={
   {title:"Cardiac arrest algorithm",spine:"Arrest algorithm",icon:"heart",items:[0,2,3,4,8],visual:"timeline",img:"sc/cover-cardiac.webp"},
   {title:"Pads placement",spine:"Pads placement",icon:"pads",items:[1,5],img:"rx/pad-sternum.webp"},
   {title:"Paediatric defibrillation",spine:"Paed defib",icon:"bolt",items:[4,5,6]},
-  {title:"DSED",spine:"DSED",icon:"dsed",items:[1]},
+  {title:"DSED: suspended",spine:"DSED suspended",icon:"dsed",items:[11]},
   {title:"ROSC management",spine:"ROSC",icon:"rosc",items:[7]}],
  stroke:[
   {title:"Transport decision tree",spine:"Decision tree",icon:"tree",items:[2,4],visual:"tree"},

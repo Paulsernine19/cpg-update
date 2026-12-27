@@ -1,8 +1,8 @@
 /* ============================ RHYTHM CHECK (native) ============================
    Real monitor strips and answers supplied by the instructor (rhythms.docx, strips numbered in document order; cropped to
    the ECG in rx/ecg/): the rhythms crews find hard on scene. Every patient is in cardiac arrest, so the only decision is
-   shockable or not, within 5 seconds (RY_SEC); tachyarrhythmias with a pulse are left out on purpose. Then P waves → QRS →
-   rate explain the decision: fast + no P waves + wide QRS = shockable (pulseless VT); no organised QRS = shockable (VF).
+   shockable or not, within 5 seconds (RY_SEC); tachyarrhythmias with a pulse are left out on purpose. After a wrong
+   decision only, P waves → QRS → rate explain it: fast + no P waves + wide QRS = shockable (pulseless VT); no organised QRS = shockable (VF).
    All feedback is built from the answer key below: don't add findings to a strip that the instructor has not given. */
 const RY_SEC=5;
 // p: 0 none / not identifiable, 1 present · qrs: 0 narrow, 1 wide, 2 no organised QRS · rate: 0 above 100, 1 below 100, 2 can't be measured
@@ -14,7 +14,7 @@ const RY=[
  {id:12,d:1,p:1,qrs:0,rate:0,hold:"Key says P waves present, narrow, no shock; the strip looks like VF"},
  {id:13,d:0,p:0,qrs:2,rate:2,ralt:0},{id:14,d:0,p:0,qrs:2,rate:2},{id:15,d:0,p:0,qrs:2,rate:2},{id:16,d:0,p:0,qrs:2,rate:2},
  {id:17,d:0,p:0,qrs:1,rate:0},{id:18,d:0,p:0,qrs:1,rate:0},{id:19,d:0,p:0,qrs:2,rate:2},{id:20,d:0,p:0,qrs:1,rate:0}];
-const RY_SET={a:[1,3,5,6,8,10,14,15,17,18],b:[2,4,7,9,11,13,16,19,20]}; // one lesson each
+const RY_SET=[2,4,5,10,15,16,18,19]; // four look-alike pairs (RY_CMP); 8, 9, 12, 13 and 14 stay out until the instructor confirms them
 const RY_CMP=[[8,17],[3,14],[10,15],[5,18],[9,20],[2,16],[4,19],[11,13]]; // look-alikes (non-shockable, shockable), both in the same set
 const RY_D=["Shockable","Non-shockable"],RY_C=["s","n"];
 const RY_Q=[
@@ -34,7 +34,7 @@ const ryLow=t=>t.replace(/^[A-OQ-Z]/,c=>c.toLowerCase()); // keeps "P waves"
 const ryKey=R=>R.qrs===2?"No organised QRS":ryCrit(R).map(x=>x[0]).join(" · ");
 const ryRule=R=>R.qrs===2?"Chaotic waves with no organised QRS, large or small: charge and shock."
  :R.d===0?"All three criteria are present, so this is a shockable rhythm: charge and shock."
- :`Organised, but not all three criteria are present: ${ryCrit(R).filter(x=>!x[1]).map(x=>ryLow(x[0])).join(" and ")}. Resume CPR.`.replace(/: (\S+) and (P waves present) and /,": $1, $2 and ");
+ :`Organised, but not all three criteria are present: ${ryCrit(R).filter(x=>!x[1]).map(x=>ryLow(x[0])).join(" and ")}. Resume CPR.`.replace(/: (.+?) and (P waves present) and /,": $1, $2 and ");
 
 /* ---------- strips ---------- */
 const ryImg=(R,cls="")=>`<img class="${cls}" src="${rySrc(R)}" alt="ECG strip" draggable="false">`;
@@ -64,19 +64,21 @@ function ryEndHTML(st){
    RY_D.map((t,d)=>`<section class="ry-grp ${RY_C[d]}"><h3>${t}</h3>${L.filter(r=>r.d===d).map(r=>`<div class="ry-row"><div class="ry-scr">${ryImg(r)}</div><div><b>${ryName(r)}</b><span>${ryKey(r)}</span><span class="ry-tm${st.time[r.id]>RY_SEC?" over":""}">Decided in ${st.time[r.id].toFixed(1)} s</span>${st.miss[r.id]?`<small class="no">To review: ${st.miss[r.id].join(", ")}</small>`:`<small class="ok">First attempt</small>`}</div></div>`).join("")}</section>`).join("")+srcLine({src:"CPG 2.1 (adult medical cardiac arrest)"});
 }
 
-/* ---------- stage: st.k = strip, st.q = 0 decide, 1–3 questions, 5 verdict ---------- */
-TXS.rhythm={phases:["intro",...RY_SET.a.map((_,i)=>"r"+i),"end"],init:(st,c,s)=>{st.tag="rhythm";st.ry=1;st.order=txShuffle(RY_SET[s.set||"a"]);st.k=0;st.q=0;st.miss={};st.time={};st.pre=st.order.map(id=>{const m=new Image();m.src=rySrc(ryBy(id));return m;});},
- guide:()=>[["thinking",`These are real monitor strips. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. Then find what on the strip explains it.`]],
+/* ---------- stage: st.k = strip, st.q = 0 decide, 1–3 questions (only after a wrong decision, st.redo), 5 verdict ---------- */
+function ryCall(st,R){const s=st.time[R.id],d=`<b>${RY_D[R.d].toLowerCase()}</b>`;
+  return `<p class="ry-call ${st.redo?"no":"ok"}" role="status">${st.redo?I.x:I.check}<span>${st.redo?`Incorrect. This rhythm is ${d}.`:`Correct: ${d}.`} Decided in ${s.toFixed(1)} s${s>RY_SEC?`, over the ${RY_SEC}-second limit`:""}.${st.redo?" What on the strip explains it?":""}</span></p>`;}
+TXS.rhythm={phases:["intro",...RY_SET.map((_,i)=>"r"+i),"end"],init:st=>{st.tag="rhythm";st.ry=1;st.order=txShuffle(RY_SET);st.k=0;st.q=0;st.miss={};st.time={};st.pre=st.order.map(id=>{const m=new Image();m.src=rySrc(ryBy(id));return m;});},
+ guide:()=>[["thinking",`These are real monitor strips. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. If the decision is wrong, find what on the strip explains the right one.`]],
  hint:(c,st)=>st.phase==="end"||st.q===5?"":st.q>0?RY_Q[st.q-1].h:"Organised or chaotic? If organised: is it fast, without P waves, and wide?",
  body:st=>{
   const n=st.order.length;
-  if(st.phase==="intro") return `<ol class="stages">${[`Decide within ${RY_SEC} seconds`,"P waves, QRS, rate","Compare look-alikes"].map((x,i)=>`<li><b>${i+1}</b>${x}</li>`).join("")}</ol>`;
+  if(st.phase==="intro") return `<ol class="stages">${[`Decide within ${RY_SEC} seconds`,"Check the criteria","Compare look-alikes"].map((x,i)=>`<li><b>${i+1}</b>${x}</li>`).join("")}</ol>`;
   if(st.phase==="end") return ryEndHTML(st);
   const R=ryR(st),mon=`<span class="label">Rhythm ${st.k+1} of ${n}</span>`+ryMon(st,R);
   if(st.q===0) return mon+`<div class="ry-clk" id="ryclk"><i></i><b>${RY_SEC} s</b></div>`+ryHead("Is this rhythm shockable?")+`<div class="seg ry-seg big">${RY_D.map((o,i)=>`<button class="segb" data-tx="ryd" data-i="${i}">${o}</button>`).join("")}</div>`;
-  if(st.q===5) return mon+`<div class="ry-ver ${RY_C[R.d]}" role="status"><span>${RY_D[R.d]}</span><h3>${ryName(R)}</h3>${ryCritHTML(R)}<p>${ryRule(R)}</p></div>`+ryCmpHTML(st,R);
-  const q=RY_Q[st.q-1],s=st.time[R.id];
-  return mon+`<p class="ry-call ${st.redo?"no":"ok"}" role="status">${st.redo?I.x:I.check}<span>${st.redo?`Incorrect. This rhythm is <b>${RY_D[R.d].toLowerCase()}</b>.`:`Correct: <b>${RY_D[R.d].toLowerCase()}</b>.`} Decided in ${s.toFixed(1)} s${s>RY_SEC?`, over the ${RY_SEC}-second limit`:""}. What on the strip explains it?</span></p>`+
+  if(st.q===5) return mon+(st.redo?"":ryCall(st,R))+`<div class="ry-ver ${RY_C[R.d]}" role="status"><span>${RY_D[R.d]}</span><h3>${ryName(R)}</h3>${ryCritHTML(R)}<p>${ryRule(R)}</p></div>`+ryCmpHTML(st,R);
+  const q=RY_Q[st.q-1];
+  return mon+ryCall(st,R)+
    ryHead(q.q)+`<div class="seg ry-seg">${q.o.map((o,i)=>`<button class="segb" data-tx="ryq" data-i="${i}">${o}</button>`).join("")}</div>`+ryFinds(R,st.q-1);},
  after:st=>{const sc=document.querySelector("#player .ry-mon .ry-scr");if(sc&&st.q>0){sc.scrollLeft=st.sl||0;sc.addEventListener("scroll",()=>{st.sl=sc.scrollLeft;},{passive:true});}ryClock(st);},
  foot:st=>st.phase==="intro"?`<button class="btn wide" data-tx="rygo">Start</button>`:st.phase==="end"?`<button class="btn wide" data-tx="ryend">Continue</button>`:st.q===5?`<button class="btn wide" data-tx="rynext">${st.k<st.order.length-1?"Next rhythm":"See the summary"}</button>`:""};
@@ -95,13 +97,13 @@ function ryClick(t,st){
   if(a==="rygo"){txSound("click");st.guide=null;st.phase="r0";drawPlayer();top();return true;}
   if(a==="ryd"){const R=ryR(st),ok=i===R.d;st.time[R.id]=st.t0?Math.round((performance.now()-st.t0)/100)/10:0;st.t0=0;st.late=false;st.hint=false;st.sl=0;
     if(!ok){ryMiss(st,R,"decision");st.err=true;}
-    txLog(ok,"Rhythm check: strip "+R.id);txSound(ok?"ok":"err");st.redo=!ok;st.q=1;drawPlayer(".ry-qh");top();return true;}
+    txLog(ok,"Rhythm check: strip "+R.id);txSound(ok?"ok":"err");st.redo=!ok;st.q=ok?5:1;drawPlayer(ok?'[data-tx="rynext"]':".ry-qh");top();return true;}
   if(a==="ryq"){const R=ryR(st),q=RY_Q[st.q-1];
     if(i!==R[q.k]&&!(q.k==="rate"&&i===R.ralt)){ryMiss(st,R,q.t);txErr(q.t,ryNo(R,q.k,i),undefined,{always:true});return true;}
     txLog(true,q.t+": strip "+R.id);txSound("ok");st.hint=false;st.q=st.q<3?st.q+1:5;
     drawPlayer(st.q<5?".ry-qh":'[data-tx="rynext"]');top();return true;}
   if(a==="rynext"){txSound("click");st.k++;st.q=0;st.redo=false;if(st.k<st.order.length)st.phase="r"+st.k;else{st.phase="end";st.q=5;}drawPlayer();top();return true;}
   if(a==="ryend"){ // score every question, not the whole stage as one (nextStep adds the last one)
-    const n=st.order.length*4,miss=Object.values(st.miss).reduce((x,m)=>x+m.length,0);P.asked+=n-1;P.right+=n-miss-(st.err?0:1);txEndStage();return true;}
+    const n=st.order.length+3*Object.values(st.miss).filter(m=>m.includes("decision")).length,miss=Object.values(st.miss).reduce((x,m)=>x+m.length,0);P.asked+=n-1;P.right+=n-miss-(st.err?0:1);txEndStage();return true;}
   return false;
 }
