@@ -89,7 +89,7 @@ const wbBench3=()=>wd3()&&S.bench3!==false;
 function wbScene(st){const b=st.basin,bv=b.nss+b.txa,c=st.cam||wbCam(st),[sw,sh]=wbWH(st);
   // the 3D engine is still loading: a quiet placeholder of the same size, not the photo tray (which is only the fallback when 3D cannot run)
   if(S.bench3!==false&&typeof D3!=="undefined"&&!D3.want()&&D3.loading())return `<div class="wb3 wb3-wait" style="--ar:${sw/sh};--arv:${sh/sw}" role="status">${st.brief?"":"<p>Preparing the tray…</p>"}</div>`;
-  if(wbBench3())return `<div class="wb3 ${wbDrawOpen(st)?"is-draw":""}" style="--ar:${sw/sh};--arv:${sh/sw}" ${wbDrawOpen(st)?`role="application" tabindex="0" aria-label="Syringe in the ${WB_SRC[st.syr.at]}, on the preparation tray. Drag the plunger away from the needle to draw, towards it to push. Arrow keys move it by 0.5 mL. Escape takes the syringe off."`:`role="img" aria-label="Preparation tray: saline bag, 50 mL syringe, two TXA ampoules, kidney basin, sharps bin, label${st.labeled?", the patient's arm with the three-way tap":""}"`}><div class="wd3 wb3-in">${wbDrawOpen(st)?'<div class="wd3-tag" id="wd3Tag" hidden></div>':""}${wbCuesHTML(st)}</div></div>`;
+  if(wbBench3())return `<div class="wb3 ${wbDrawOpen(st)?"is-draw":""} ${st.stuck?"cue-stuck":""}" style="--ar:${sw/sh};--arv:${sh/sw}" ${wbDrawOpen(st)?`role="application" tabindex="0" aria-label="Syringe in the ${WB_SRC[st.syr.at]}, on the preparation tray. Drag the plunger away from the needle to draw, towards it to push. Arrow keys move it by 0.5 mL. Escape takes the syringe off."`:`role="img" aria-label="Preparation tray: saline bag, 50 mL syringe, two TXA ampoules, kidney basin, sharps bin, label${st.labeled?", the patient's arm with the three-way tap":""}"`}><div class="wd3 wb3-in">${wbDrawOpen(st)?'<div class="wd3-tag" id="wd3Tag" hidden></div>':""}${wbCuesHTML(st)}</div></div>`;
   return `<svg class="wb-svg" style="--ar:${sw/sh}" viewBox="${c.join(" ")}" role="img" aria-label="Preparation tray">
   <defs><linearGradient id="wbNss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE6FB" stop-opacity=".8"/><stop offset=".3" stop-color="#93C0EC" stop-opacity=".92"/><stop offset="1" stop-color="#5E96D6" stop-opacity=".95"/></linearGradient>
    <linearGradient id="wbTxa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7DEFB" stop-opacity=".8"/><stop offset=".3" stop-color="#BCA6EC" stop-opacity=".92"/><stop offset="1" stop-color="#8E6FD4" stop-opacity=".95"/></linearGradient>
@@ -157,7 +157,7 @@ function wbNext(st){const s=st.syr;if(st.done)return null;
   const c=wbCase();if(!st.doseOk)return s.at==="bag"?"bag":"bag";
   if(c.large&&!st.doseDiscarded)return "basin";
   if(wbGlassLeft(st).length)return "sharps";if(c.large&&!st.setOn)return "set";if(c.large&&!st.lineOn)return "line";if(!c.large&&s.at!=="tap")return "tap";return "give";}
-function wbCoach(st){if(st.done)return "Preparation complete. Give the dose over 10 minutes.";
+function wbCoach(st){if(st.done)return "Preparation complete. Give the dose over 10 minutes.";const off=wbTakeText(st);if(off)return off;
   const n=wbNext(st),s=st.syr,c=wbCase();
   if(st.added){
     if(n==="label")return "Label the bag now: tap the additive label.";
@@ -176,7 +176,13 @@ function wbCoach(st){if(st.done)return "Preparation complete. Give the dose over
   if(n.startsWith("open"))return "Press and hold the ampoule to snap it open.";
   return s.at&&s.at.startsWith("a")?"Pull the plunger back to draw up the TXA.":"Move the syringe into the open ampoule.";}
 // goal for the current stage (what to achieve); the method (wbCoach) is the level-2 hint
-function wbGoal(st){if(st.done)return "Ready. We give it over 10 minutes.";const n=wbNext(st),c=wbCase();
+// is it time to take the syringe off? "done" = nothing left to do here; "maybe" = some fluid is drawn, but only the learner can say whether the volume is right (the hint must not confirm it); "" = no
+function wbTake(st){const s=st.syr,at=s.at,v=wbV(s);if(!at||at==="tap")return "";if(at[0]==="a")return st.amps[+at[1]].txa<=.05?"done":"";if(at==="basin")return v<.05?"done":"";
+  if(!(!st.room||st.mixed&&!st.doseOk))return v<.05?"done":"";if(v<.05)return "";return wbHideRead()||P.txMode!=="guided"?"maybe":Math.abs(v-wbTargetV(st))<.25?"done":"";}
+// the crew mate says so in guided practice
+function wbTakeText(st){if(P.txMode!=="guided"||P.l&&P.l.txRun||wbTake(st)!=="done")return "";const s=st.syr,at=s.at,v=wbV(s);
+  return (at[0]==="a"?`Ampoule ${+at[1]+1} is empty.`:v<.05?"The syringe is empty.":`${wbMl(v)} mL drawn.`)+` Take ${v<.05?"it":"the syringe"} off${wbBench3()?": hold the barrel and pull it out":""}.`;}
+function wbGoal(st){if(st.done)return "Ready. We give it over 10 minutes.";const off=wbTakeText(st);if(off)return off;const n=wbNext(st),c=wbCase();
   if(!st.room)return "Draw out 10 mL from the 100 mL bag to make room for the TXA.";
   if(st.syr.nss>.05&&st.bag.txa<.05)return "Discard the 10 mL of NSS you drew out in the kidney basin.";
   if(!st.added)return n==="check"||String(n).startsWith("open")||n[0]==="a"&&!st.syr.txa?"Prepare 1 g of TXA from the ampoules.":"Add the TXA to the bag.";
@@ -193,10 +199,10 @@ function wbMateHTML(st){return `<div class="wb-mate" aria-live="polite"><img src
 function wbHintTick(st,svg){if(P.txMode!=="guided"||st.brief||st.done||st.mix3||st.snap3||st.label||st.rate||st.dq||st.ask||(st.msg&&!st.msg.ok)||!svg.isConnected)return;
   const idle=performance.now()-(st.idleT||0),lvl=idle>30000?3:idle>18000?2:idle>8000?1:0;if(lvl>(st.hint||0)){st.hint=lvl;wbHintApply(st,svg);}}
 function wbHintApply(st,svg){const wb=svg.closest(".wb");if(!wb)return;const n=wbNext(st);
-  if(st.hint>=1)wb.dataset.glow=n.startsWith("open")?"a"+n[4]:n==="check"?"a0":n;
+  const off=wbTake(st)==="done";if(st.hint>=1)wb.dataset.glow=off?"":n.startsWith("open")?"a"+n[4]:n==="check"?"a0":n;
   const m=wb.querySelector(".wb-mate");if(m)m.outerHTML=wbMateHTML(st);
   if(st.hint>=2&&st.saidHint!==n){st.saidHint=n;txSay(wbCoach(st));}
-  if(st.hint>=3&&st.ghostKey!==n){st.ghostKey=n;wbGhost(st,svg,n);}}
+  if(st.hint>=3&&st.ghostKey!==n&&!off){st.ghostKey=n;wbGhost(st,svg,n);}}
 // ghost hand: a faint glove performs the next gesture twice
 function wbGhost(st,svg,n){const s=st.syr,d=s.at&&WB_DOCK[s.at],SC=WB.SC,grip=d?[d.x,d.y+(d.dir==="up"?1:-1)*SC*100]:[WB_REST.x+70,WB_REST.y];
   const handle=d?[d.x,d.y+(d.dir==="up"?1:-1)*SC*(14+WB_HANDLE+wbV(s)*WB.ML)]:null;let from,to,kind="move";
@@ -234,7 +240,7 @@ function wbDebrief(st){const ev=P.txEvents||[],errs=ev.filter(e=>!e.ok),stages=[
    <ul class="wbd-stages">${stages.map(k=>{const n=errs.filter(e=>e.stage===k).length;return `<li class="${n?"no":"ok"}">${n?I.warn:I.check}<span>${TX_STAGE_NAMES[k]}</span>${n?`<em>${n} mistake${n>1?"s":""}</em>`:""}</li>`}).join("")}</ul>
    ${errs.length?`<p class="note">Mistakes to remember: ${Object.keys(by).map(t=>`<b>${t}</b>${by[t]>1?" ×"+by[t]:""}`).join(" · ")}</p>`:`<p class="note">No mistakes. Try the Solo Run next: no hints, timed, and you read the syringe scale yourself.</p>`}${wbShotsHTML(st)}</div>`;}
 const wbMl=v=>(Math.round(v*10)/10).toFixed(1);
-const wbHideRead=()=>!!(P.l&&P.l.txRun)||P.txMode==="guided"&&(S.txGuided||0)>=1;
+const wbHideRead=()=>!!(P.l&&P.l.txRun);
 function wbRead(st){if(P.l&&P.l.txRun||wbHideRead()&&!st.done)return `<div class="wb-read solo"><p class="note">Read the volume on the syringe scale.</p></div>`;const s=st.syr,b=st.bag,sv=wbV(s);
   const what=x=>{const v=wbV(x);if(v<.05)return "Empty";if(x.txa<.05)return `${wbMl(v)} mL saline`;if(x.nss<.05)return `${wbMl(v)} mL TXA (${Math.round(x.txa*100)} mg)`;return st.mixed?`${wbMl(v)} mL at 10 mg/mL (${Math.round(x.txa*100)} mg)`:`${wbMl(x.nss)} mL saline + ${wbMl(x.txa)} mL TXA`;};
   if(st.done&&!(P.l&&P.l.txRun))return wbDebrief(st);
@@ -242,7 +248,7 @@ function wbRead(st){if(P.l&&P.l.txRun||wbHideRead()&&!st.done)return `<div class
   return `<div class="wb-read"><div><span class="label">Syringe</span><b id="wbRs">${what(s)}</b></div><div><span class="label">Saline bag</span><b id="wbRb">${bagTxt}</b></div></div>`;}
 function wbBody(st){const g=P.txMode==="guided",n=wbNext(st),s=st.syr;
   const pk=n+"|"+(s.at||"")+"|"+Math.round(wbV(s)*2)+"|"+st.turns+"|"+wbGlassLeft(st).length;if(pk!==st.nextKey){st.nextKey=pk;st.hint=0;st.idleT=performance.now();st.ghostKey=null;st.saidHint=null;}
-  const glow=g&&st.hint>=1&&n&&!["leave"].includes(n)?(n.startsWith("open")?"a"+n[4]:n==="check"?"a0":n):null;
+  const glow=g&&st.hint>=1&&n&&wbTake(st)!=="done"&&!["leave"].includes(n)?(n.startsWith("open")?"a"+n[4]:n==="check"?"a0":n):null;
   // pop-ups animate in only when they first open, not on every redraw while open
   const ck=[st.label?"label":"",st.rate?"rate":"",st.dq?"dq":"",st.ask?"ask":"",st.volQ?"volq":"",wbDrawOpen(st)?"wd":"",st.mix3?"mix3":"",st.snap3?"snap3":"",st.msg?st.msg.text:""].join("|"),still=ck===st.lastCk;st.lastCk=ck;
   return `<div class="wb ${s.at?"is-docked":""} ${st.sel?"is-sel":""} ${still?"wb-still":""}" data-glow="${glow||""}">
@@ -251,7 +257,7 @@ function wbBody(st){const g=P.txMode==="guided",n=wbNext(st),s=st.syr;
    <p class="wb-sr" aria-live="polite">${wbSrText(st)}</p>
    ${st.brief?"":wbRead(st)}
    <div class="wb-ctl ${st.kb?"open":""}" aria-label="Keyboard controls">
-    <div class="wb-move"><span class="label">Move syringe to</span>${["bag","basin","a0","a1",...(st.labeled?["tap"]:[])].map(k=>`<button class="btn ghost sm ${s.at===k?"on":""}" data-tr="dock" data-to="${k}">${WB_DOCK[k].lab.replace("saline ","")}</button>`).join("")}<button class="btn ghost sm" data-tr="dock" data-to="">tray</button></div>
+    <div class="wb-move"><span class="label">Move syringe to</span>${["bag","basin","a0","a1",...(st.labeled?["tap"]:[])].map(k=>`<button class="btn ghost sm ${s.at===k?"on":""}" data-tr="dock" data-to="${k}" ${wbGone(k)?"disabled":""}>${WB_DOCK[k].lab.replace("saline ","")}</button>`).join("")}<button class="btn ghost sm" data-tr="dock" data-to="">tray</button></div>
     ${s.at?`<div class="wb-nudge"><span class="label">Plunger</span><button class="btn ghost sm" data-tr="pl" data-d="-1">Push 1 mL</button><button class="btn ghost sm" data-tr="pl" data-d="-0.5">Push 0.5</button><button class="btn ghost sm" data-tr="pl" data-d="0.5">Pull 0.5</button><button class="btn ghost sm" data-tr="pl" data-d="1">Pull 1 mL</button></div>`:""}
     ${st.added?`${st.doseOk?`<div class="wb-move"><span class="label">Line</span><button class="btn ghost sm ${st.setOn?"on":""}" data-tr="line" data-id="set">Connect IV giving set</button>${st.setOn?`<button class="btn ghost sm ${st.lineOn?"on":""}" data-tr="line" data-id="lend">Connect set to the three-way tap</button>`:""}</div>`:""}<div class="wb-move"><span class="label">Bag</span><button class="btn ghost sm ${st.labeled?"on":""}" data-tr="label" ${st.labeled?"disabled":""}>${st.labeled?"Labelled":"Label the bag"}</button><button class="btn ghost sm ${st.mixed?"on":""}" data-tr="turn" ${st.mixed?"disabled":""}>${st.mixed?"Mixed":`Turn the bag (${st.turns}/3)`}</button><button class="btn ghost sm ${st.rateOk?"on":""}" data-tr="give">Set the rate</button></div>`:""}
     ${wbGlassLeft(st).length?`<div class="wb-move"><span class="label">Sharps</span>${wbGlassLeft(st).map(k=>`<button class="btn ghost sm" data-tr="sharps" data-k="${k}">${k[0]==="t"?"Ampoule top":"Empty ampoule"} ${+k[1]+1} → sharps</button>`).join("")}</div>`:""}
@@ -318,7 +324,7 @@ function wbSetV(st,target){const s=st.syr,at=s.at;if(!at||at==="tap")return;targ
     const dst=at==="bag"?st.bag:at==="basin"?st.basin:st.amps[+at[1]];dst.txa+=ot;if(dst.nss!==undefined)dst.nss+=on;}
   for(const o of [s,st.bag,st.basin])for(const k of ["nss","txa"])if(Math.abs(o[k])<1e-6)o[k]=0;}
 /* ---------- rules ---------- */
-function wbFresh(st){st.bag={nss:100,txa:0};st.amps=[{txa:5,open:false},{txa:5,open:false}];st.syr={nss:0,txa:0,at:st.syr.at};st.room=false;}
+function wbFresh(st){st.bag={nss:100,txa:0};st.amps=[{txa:5,open:false},{txa:5,open:false}];st.syr={nss:0,txa:0,at:st.syr.at};st.room=false;st.glass={};}
 // checked when the syringe leaves a target
 function wbLeave(st,from){const s=st.syr,b=st.bag;
   if(from==="bag"&&st.mixed&&!st.doseOk){const c=wbCase(),r=c.row,C=c.large?r.drawOut:r.volume,v=wbV(s);if(v<.05)return;
@@ -366,14 +372,14 @@ function wbShot(st,from){const s=st.syr,v=wbV(s);if(!from||from==="tap"||from===
 function wbReadCheck(st){const q=st.readQ,i=document.getElementById("wdQ");if(!q||!i)return;const said=parseFloat(String(i.value).replace(",","."));if(isNaN(said)){i.focus();return;}
   const ok=Math.abs(said-q.v)<=.25;(st.reads=st.reads||[]).push({said,v:q.v,ok});st.readQ=null;st.readPass=true;
   st.readFb={ok,text:ok?`Correct: ${wbMl(q.v)} mL. Take the syringe off.`:`The syringe reads ${wbMl(q.v)} mL. Read the scale at the edge of the black stopper nearest the needle. Take the syringe off.`};txSound(ok?"ok":"alert");}
-function wbDock(st,to){const s=st.syr,from=s.at;if(from===to)return;
+function wbDock(st,to){if(wbGone(to))to="";const s=st.syr,from=s.at;if(from===to)return;
   if(from==="bag"&&wbNeedRead(st)){st.readQ={to,v:Math.round(wbV(s)*10)/10};st.readFb=null;return;}
   if(to==="bag"&&!from&&st.mixed&&!st.doseOk&&!st.volOk){st.volQ=true;st.sel=false;return;}
 
   if(from&&from[0]==="a"&&st.amps[+from[1]].txa<.05&&!st.glass[from])st.glass[from]="tray";
   if(to&&!wbCanDock(st,to))return;
   if(from)wbShot(st,from);st.readPass=false;st.readFb=null;
-  s.at=null;st.sel=false;if(from)wbLeave(st,from);if(st.msg&&!st.msg.ok)return;
+  s.at=null;st.sel=false;st.stuck=false;if(from)wbLeave(st,from);if(st.msg&&!st.msg.ok)return;
   s.at=to||null;if(to)txSound("click");
   if(to==="tap"){txLog(true,"Syringe connected to the three-way tap.");wbRateOpen(st);}}
 function wbSnap(st,i){const a=st.amps[i];if(a.open)return;
@@ -483,11 +489,14 @@ function wbDrawBar(st){const [sw,sh]=wbWH(st);return `<div class="wd-bar" style=
    <div class="wd-row"><p class="wd-where"><span class="label">${WB_SRC[st.syr.at]}</span><span class="wd-read" id="wdRead" aria-live="polite">${wbDrawRead(st)}</span></p>
    <div class="wd-btns" ${st.readQ?"hidden":""}><button class="btn ghost" data-tr="wdn" aria-label="Push 0.5 mL">− 0.5</button><button class="btn ghost" data-tr="wup" aria-label="Pull 0.5 mL">+ 0.5</button>${wbZoomBtn()}</div></div>
    ${wbReadQHTML(st,true)}</div>`;}
-// cues on the 3D syringe, shown after a pause (sooner in the first guided run): how to take it off, draw, or move it
+// cues on the 3D syringe: one at a time (draw, take it off, or move it). They come after a pause (sooner in the first guided run), but at once when the syringe has to come off in guided practice,
+// and after a try that did not work (st.stuck: pulling the plunger with nothing left to draw, or letting go of the barrel too early). Until the learner has pulled a syringe out once (S.txPull), a hand shows the movement
 const wbCue=(id,t)=>`<div class="wd3-cue" id="${id}" hidden aria-hidden="true"><i></i><span>${t}</span></div>`;
-function wbCuesHTML(st){if(st.done||st.readQ||st.msg&&!st.msg.ok)return "";if(wbDrawOpen(st))return wbCue("cueOut","Hold the barrel and pull out")+wbCue("cuePl","Drag the plunger");return st.syr.at?"":wbCue("cueMove","Drag the syringe");}
-function wbCueTick(st,b3){const on=()=>!st.lock&&!st.brief&&!st.label&&!st.dq&&!st.ask&&!st.volQ&&performance.now()-(st.idleT||0)>(P.txMode==="guided"&&!S.txGuided?1500:5000);
-  b3.classList.toggle("cue-on",on());b3.addEventListener("pointerdown",()=>b3.classList.remove("cue-on"));const iv=setInterval(()=>{if(!b3.isConnected){clearInterval(iv);return;}b3.classList.toggle("cue-on",on());},400);}
+function wbCuesHTML(st){if(st.done||st.readQ||st.msg&&!st.msg.ok)return "";if(wbDrawOpen(st)){const k=wbTake(st);return k||st.stuck?`<img class="wd3-hand" id="cueHand" src="${WBI("hand-carry")}" alt="" hidden>`+wbCue("cueOut",k==="maybe"?"Volume right? Hold the barrel and pull it out":"Hold the barrel and pull it out"):wbCue("cuePl","Drag the plunger");}return st.syr.at?"":wbCue("cueMove","Drag the syringe");}
+function wbCueTick(st,b3){const g=P.txMode==="guided"&&!(P.l&&P.l.txRun),dr=wbDrawOpen(st),k=dr?wbTake(st):"",wait=k==="done"&&g||st.stuck?400:g&&!S.txGuided?1500:5000;
+  const tick=()=>{const on=!st.lock&&!st.brief&&!st.label&&!st.dq&&!st.ask&&!st.volQ&&!st.readQ&&!b3.classList.contains("grab")&&performance.now()-(st.idleT||0)>wait;b3.classList.toggle("cue-on",on);if(dr)D3.demo(on&&g&&!!(k==="done"&&!S.txPull||st.stuck));};
+  tick();b3.addEventListener("pointerdown",()=>{b3.classList.remove("cue-on");if(dr)D3.demo(false);});const iv=setInterval(()=>{if(!b3.isConnected){clearInterval(iv);return;}tick();},250);}
+function wbStuck(st){if(st.stuck)return;st.stuck=true;const b=document.querySelector(".wb3.is-draw");if(b)b.classList.add("cue-stuck");}
 const wbStgSel=()=>document.querySelector(".wb3.is-draw")?".wb3.is-draw":".wd-stage";
 const wbSnapI=st=>st.snapI!=null&&!st.amps[st.snapI].open?st.snapI:st.amps.findIndex(a=>!a.open);
 function wb3HTML(mode,title,head,aria,rows){return `<div class="wd wd-x" role="dialog" aria-label="${title}"><div class="wd-head"><span class="label">${title}</span>${head}</div>
@@ -523,15 +532,15 @@ function wbDrawWire(st){const bn=document.querySelector(".wb3.is-draw"),stg=bn||
   const flow=(was,now)=>{if(st.syr.at!=="basin"||now>=was)return;if(is3){D3.flow();return;}const sm=document.getElementById("wdStream");if(!sm)return;sm.classList.add("on");clearTimeout(strT);strT=setTimeout(()=>sm.classList.remove("on"),260);};
   stg.addEventListener("pointerdown",e=>{if(e.button>0||st.lock||st.brief||st.readQ)return;st.idleT=performance.now();
     if(is3&&D3.grab(e)==="syringe"){d={pull:true,id:e.pointerId};D3.pullStart(e);stg.classList.add("grab");try{stg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return;}
-    stg.classList.add("grab");d={x0:lx(e),v0:wbV(st.syr),id:e.pointerId};try{stg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();});
-  stg.addEventListener("pointermove",e=>{if(is3&&!d&&e.pointerType==="mouse"){const g=D3.grab(e);stg.style.cursor=g==="syringe"?"move":"";if(bn)wbTip(bn,g==="syringe"?"Barrel: hold and pull out to take the syringe off":g==="plunger"?"Plunger: drag to draw or push":null,e);}
+    stg.classList.add("grab");d={x0:lx(e),v0:wbV(st.syr),id:e.pointerId,end:wbTake(st)==="done"};try{stg.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();});
+  stg.addEventListener("pointermove",e=>{if(is3&&!d&&e.pointerType==="mouse"){const g=D3.grab(e);stg.style.cursor=g==="syringe"?"move":"";if(bn)wbTip(bn,g==="syringe"?"Barrel: hold and pull to take the syringe off":g==="plunger"?"Plunger: drag to draw or push":null,e);}
     if(d&&d.pull){if(D3.pullMove(e)){d=null;const id=e.pointerId,x=e.clientX,y=e.clientY;
       if(wbNeedRead(st)){wbDock(st,"");D3.pullEnd();stg.classList.remove("grab");drawPlayer("#wdQ");return;}
       // needle out: back to the tray with the syringe still in the hand, so the same drag carries it to the next place
-      D3.leave(()=>{wbDock(st,"");if(!(st.msg&&!st.msg.ok)){st.sel=true;st.carry={id,x,y};}drawPlayer(wbFoc(st));});}return;}
-    if(!d)return;const was=wbV(st.syr);wbSetV(st,d.v0+(lx(e)-d.x0)/per);const v=wbV(st.syr);
+      D3.leave(()=>{if(!S.txPull){S.txPull=1;save();}wbDock(st,"");if(!(st.msg&&!st.msg.ok)){st.sel=true;st.carry={id,x,y};}drawPlayer(wbFoc(st));});}return;}
+    if(!d)return;const was=wbV(st.syr),want=d.v0+(lx(e)-d.x0)/per;wbSetV(st,want);const v=wbV(st.syr);if(bn&&d.end&&want>v+1)wbStuck(st);
     if(Math.floor(v)!==Math.floor(was))txSound(is3?"squeak":"click");if(is3&&v<was-.01&&st.syr.at==="bag"&&performance.now()-(st.pourT||0)>320){st.pourT=performance.now();txSound("pour");}flow(was,v);wbDrawLive(st);});
-  const up=()=>{if(d&&d.pull){d=null;stg.classList.remove("grab");D3.pullEnd();return;}if(!d)return;d=null;stg.classList.remove("grab");wbSetV(st,Math.round(wbV(st.syr)*2)/2);wbAfterPlunge(st);drawPlayer(wbFoc(st)||wbStgSel());};
+  const up=()=>{if(d&&d.pull){d=null;stg.classList.remove("grab");D3.pullEnd();if(bn){st.stuck=true;st.idleT=performance.now();drawPlayer(wbStgSel());}return;}if(!d)return;d=null;stg.classList.remove("grab");wbSetV(st,Math.round(wbV(st.syr)*2)/2);wbAfterPlunge(st);drawPlayer(wbFoc(st)||wbStgSel());};
   stg.addEventListener("pointerup",up);stg.addEventListener("pointercancel",up);if(bn){bn.addEventListener("pointerleave",()=>wbTip(bn,null));bn.addEventListener("pointerdown",()=>wbTip(bn,null));}
   stg.addEventListener("keydown",e=>{if(st.lock||st.readQ)return;const k={ArrowRight:.5,ArrowDown:.5,ArrowLeft:-.5,ArrowUp:-.5}[e.key];if(k==null)return;e.preventDefault();wbDrawStep(st,k);drawPlayer(wbFoc(st)||wbStgSel());});
   // − / + : press and hold repeats
@@ -730,12 +739,14 @@ function wbTip(svg,text,e){const stg=svg.parentNode;let el=stg.querySelector(".w
 function wbHoldRing(svg,i){const x=i?200:130,c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",x);c.setAttribute("cy",480);c.setAttribute("r",44);c.setAttribute("class","wb-holdring");c.setAttribute("pathLength","100");svg.appendChild(c);}
 // where the carried syringe would go: the item under the finger; if the finger is over nothing, the item under the needle tip (about 13 cm from the finger), so putting the needle on the port connects
 const wbSyrZone=p=>{const z=wbZoneAt(p);if(z)return z;const t=typeof D3!=="undefined"&&D3.tipTray&&D3.tipTray();return t?wbZoneAt(t):null;};
+// an empty ampoule that has been set aside (or put in the sharps bin) is no longer a place for the syringe
+const wbGone=z=>!!(z&&z[0]==="a"&&P.sx&&P.sx.glass&&P.sx.glass[z]);
 function wbZoneAt(p){const r=(x1,y1,x2,y2)=>p.x>=x1&&p.x<=x2&&p.y>=y1&&p.y<=y2;
   if(P.sx&&P.sx.labeled&&r(WB_TAP[0]-75,WB_TAP[1]-70,WB_TAP[0]+75,WB_TAP[1]+95))return "tap";
-  if(r(318,20,532,360))return "bag";if(r(580,420,820,570))return "basin";if(r(100,390,165,560))return "a0";if(r(166,390,235,560))return "a1";return null;}
+  if(r(318,20,532,360))return "bag";if(r(580,420,820,570))return "basin";const a=r(100,390,165,560)?"a0":r(166,390,235,560)?"a1":null;return wbGone(a)?null:a;}
 TXS.tray={phases:["work"],init:st=>wbInit(st),guide:()=>null,
   body:st=>wbBody(st),
-  foot:st=>!st.done&&wbDrawOpen(st)&&wbBench3()?`<div class="foot-btns">${P.txMode==="guided"?`<button class="btn ghost" data-tr="hint" style="flex:0 0 auto">Hint</button>`:""}<p class="note tr-how" style="margin:0">Drag the plunger to draw or push. To take the syringe off, hold the barrel or the needle hub and pull it out.</p></div>`:st.done?`<button class="btn good wide" data-tr="finish">Continue</button>`:P.txMode==="guided"?`<div class="foot-btns"><button class="btn ghost" data-tr="hint" style="flex:0 0 auto">Hint</button><p class="note tr-how" style="margin:0">Drag the syringe onto the bag, an ampoule, the kidney basin or the three-way tap. Tap an ampoule to double-check it, hold to snap it.</p></div>`:`<p class="note tr-how">Drag the syringe onto the bag, basin or an ampoule, then drag the plunger. Tap an ampoule to double-check it, press and hold to snap it.</p>`,
+  foot:st=>!st.done&&wbDrawOpen(st)&&wbBench3()?`<div class="foot-btns">${P.txMode==="guided"?`<button class="btn ghost" data-tr="hint" style="flex:0 0 auto">Hint</button>`:""}<p class="note tr-how" style="margin:0">${wbTake(st)==="done"?"To take the syringe off, hold the barrel and drag it away.":"Drag the plunger to draw or push. To take the syringe off, hold the barrel and drag it away."}</p></div>`:st.done?`<button class="btn good wide" data-tr="finish">Continue</button>`:P.txMode==="guided"?`<div class="foot-btns"><button class="btn ghost" data-tr="hint" style="flex:0 0 auto">Hint</button><p class="note tr-how" style="margin:0">Drag the syringe onto the bag, an ampoule, the kidney basin or the three-way tap. Tap an ampoule to double-check it, hold to snap it.</p></div>`:`<p class="note tr-how">Drag the syringe onto the bag, basin or an ampoule, then drag the plunger. Tap an ampoule to double-check it, press and hold to snap it.</p>`,
   after:st=>trAfter(st)};
 
 const wbLabFoc=e=>{const i=e.target.closest&&e.target.closest("[data-lab]"),st=P&&P.sx;if(!i||!st||!st.label||st.labFocus===i.dataset.lab)return;st.labFocus=i.dataset.lab;if(st.labShow!==st.labFocus)st.labShow=null;const t=document.getElementById("wbLabTip");if(t)t.innerHTML=wbLabTip(st);};

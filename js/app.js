@@ -12,31 +12,33 @@ function oldHTML(k){const o=k&&oldItem(k);if(!o)return "";if(!S.oldHits)S.oldHit
 // the old-practice key for the current wrong answer: choice/multi options (s.old = {index: key}), sort cards (card.old, optional card.ob = only when placed in that bin)
 function oldKey(s){if(s.old&&s.type==="choice")return s.old[P.sel];if(s.old&&s.type==="multi"){const i=P.multi.find(i=>s.old[i]&&!s.answer.includes(i));return i===undefined?null:s.old[i];}
   if(s.type==="sort"){for(const ci in P.sort){const cd=s.cards[ci],b=P.sort[ci];if(cd&&cd.old&&b!==cd.b&&(cd.ob===undefined||cd.ob===b))return cd.old;}}return null;}
+// steps with hide:true stay in the lesson file but are not shown; saved answers are keyed by the position in l.steps (stepNo), so hiding or showing a step keeps old saves right
+const shownSteps=l=>l.steps.filter(s=>!s.hide),stepNo=()=>{const k=P.l.steps?P.l.steps.indexOf(P.steps[P.i]):-1;return k<0?P.i:k;};
 function stepsFor(l){
   if(l.bank==="diag") return shuffle(DQ).map(q=>({type:"choice",label:"Still true or changed? · "+MODS[q.mod],...q}));
   if(l.bank==="all") return shuffle(FINAL_BANK).map(q=>({type:"choice",label:"Question",...shuffleOpts(q)}));
-  if(l.bank) return QB.filter(q=>q.mod===l.bank).map(q=>({type:"choice",label:"Check · "+q.id,...shuffleOpts(q)}));
-  return l.steps;
+  if(l.bank) return QB.filter(q=>q.mod===l.bank&&!q.hide).map(q=>({type:"choice",label:"Check · "+q.id,...shuffleOpts(q)}));
+  return shownSteps(l);
 }
-const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.bank?QB.filter(q=>q.mod===l.bank).length:l.steps.length;
+const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.bank?QB.filter(q=>q.mod===l.bank&&!q.hide).length:shownSteps(l).length;
 
 /* ============================ STATE ============================ */
 const KEY="stepwise-cpg26-v1";
-const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{},txGuided:0,nudge:{}});
+const blank=()=>({done:{},xp:0,streak:0,last:null,days:[],current:"intro",results:{},video:false,lookups:{},conf:{},cards:{},sim:null,tourDone:false,refItem:null,refView:"books",fixed:{},oldHits:{},txGuided:0,txPull:0,nudge:{}});
 let S=blank();
 try{const raw=localStorage.getItem(KEY); if(raw) S={...blank(),...JSON.parse(raw)};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const ymd=d=>d.toLocaleDateString("en-CA");
 const today=()=>ymd(new Date());
 
-const allLessons=c=>c.units.flatMap(u=>u.lessons);
+const shownLessons=u=>u.lessons.filter(l=>!l.hide),allLessons=c=>c.units.flatMap(shownLessons); // lessons with hide:true stay in the file only
 const courseById=id=>COURSES.find(c=>c.id===id)||COURSES[0];
-const lessonById=id=>{for(const c of COURSES){const l=allLessons(c).find(x=>x.id===id);if(l)return {c,l}}return null};
+const lessonById=id=>{for(const c of COURSES){const l=c.units.flatMap(u=>u.lessons).find(x=>x.id===id);if(l)return {c,l}}return null};
 const doneCount=c=>allLessons(c).filter(l=>S.done[l.id]).length;
 const courseDone=c=>doneCount(c)===allLessons(c).length;
 const nextLesson=c=>allLessons(c).find(l=>!S.done[l.id]);
 const reqMet=c=>(c.requires||[]).every(id=>courseDone(courseById(id)));
-function isUnlocked(c,l){ if(!reqMet(c)) return false; const ls=allLessons(c);const i=ls.indexOf(l);return i===0||S.done[ls[i-1].id]||S.done[l.id];}
+function isUnlocked(c,l){ if(!reqMet(c)) return false; const ls=allLessons(c);const i=ls.indexOf(l);return i>=0&&(i===0||S.done[ls[i-1].id]||S.done[l.id]);}
 let homeOverride=null; // set by the app tour to show a specific course's path on Learn
 function activeCourse(){ if(homeOverride) return courseById(homeOverride); const c=courseById(S.current); if(reqMet(c)&&nextLesson(c)) return c; return COURSES.find(x=>reqMet(x)&&nextLesson(x))||c; }
 const lessonsAll=()=>COURSES.flatMap(allLessons);
@@ -85,7 +87,7 @@ const GLOSS=[["AP","Ambulance Paramedic"],["CCP","Critical Care Paramedic"],["CP
 
 /* ============================ VIEWS ============================ */
 const NAV=[["home","Learn"],["courses","Modules"],["profile","Progress"]];
-let view="home", courseView=null, filter="All", confirmReset=false, refMod="trauma", refGrp="trauma", refBack=null;
+let view="home", courseView=null, filter="All", confirmReset=false, refMod="cardiac", refGrp="cardiac", refBack=null;
 
 // filled versions of the menu icons, shown on the active tab
 const NAV_FILL={
@@ -124,25 +126,26 @@ function nodeSub(l,done,open){
 }
 function pathHTML(c,compact){
   const offs=[0,48,72,48,0,-48,-72,-48];let n=0;const nxt=reqMet(c)?nextLesson(c):null;
-  const nodes=u=>u.lessons.map(l=>{
+  const nodes=u=>shownLessons(u).map(l=>{
     const done=S.done[l.id],open=isUnlocked(c,l),isNext=nxt&&nxt.id===l.id;const off=offs[n++%offs.length];
     const cls=done?"done":open?(isNext?"next":""):"locked";
     return `<button class="node ${cls}" style="--hue:var(${c.hue});transform:translateX(${off}px)" data-lesson="${l.id}" ${open?"":'aria-disabled="true"'}>
       <span class="disc">${nodeIcon(l,done,open,isNext)}</span><span class="t">${l.title}</span><span class="s">${nodeSub(l,done,open)}</span></button>`}).join("");
   const name=(u,ui)=>(c.units.length>1?"Part "+(ui+1)+" · ":"")+u.title;
   // current part: the one holding the next lesson (or the first unfinished one)
-  const cur=c.units.findIndex(u=>u.lessons.some(l=>nxt&&l.id===nxt.id));
+  const cur=c.units.findIndex(u=>shownLessons(u).some(l=>nxt&&l.id===nxt.id));
   return `<div class="path">`+c.units.map((u,ui)=>{
     if(!compact||ui===cur||cur<0) return `<div class="unit"><span class="label">${name(u,ui)}</span></div>`+nodes(u);
-    const d=u.lessons.filter(l=>S.done[l.id]).length,t=u.lessons.length,fin=d===t,k="path-"+c.id+"-"+ui,op=FOLD.has(k)?FOLD.get(k):false;
+    const d=shownLessons(u).filter(l=>S.done[l.id]).length,t=shownLessons(u).length,fin=d===t,k="path-"+c.id+"-"+ui,op=FOLD.has(k)?FOLD.get(k):false;
     const body=nodes(u);
     return `<details class="pfold ${fin?"fin":""}" data-fold="${k}"${op?" open":""}><summary><span class="pf-ic">${fin?I.check:I.lock}</span><span class="pf-t">${name(u,ui)}</span><span class="pf-m">${fin?"Completed":d?d+" of "+t+" done":t+" lesson"+(t>1?"s":"")}</span>${FOLD_CHEV}</summary><div class="pf-b">${body}</div></details>`;}).join("")+`</div>`;
 }
 function lockText(c){const m=(c.requires||[]).filter(id=>!courseDone(courseById(id))).map(id=>courseById(id).title);return m.length?"Complete "+(m.length>2?"all four modules":m.join(" and "))+" first":"";}
 const reviewCard=()=>{const n=reviewCount();return n?`<div class="revcard"><div class="icon" style="background:var(--bad)">${I.warn}</div><div><div class="label">Review</div><h3>${n} question${n>1?"s":""} to review</h3><p>Questions answered incorrectly on the first try. Each one clears when answered correctly.</p></div><button class="btn" data-act="review">Start review</button></div>`:""};
-// "What changed in v2.6": one line per module, opens the list of changes in Ask CPG (askNews). Hidden until Start Here is done, because its warm-up asks what changed.
-const NEWS=[["trauma","Paediatric TXA for APs and CCPs"],["newborn","Suction only for airway obstruction"],["cardiac","DSED suspended"],["stroke","15-hour threshold removed"]];
-const newsHTML=()=>!S.done["in-3"]?"":`<section class="news"><h2>What changed in v2.6</h2>${NEWS.map(([id,t])=>{const c=courseById(id);return `<button class="news-r" data-news="${id}">${iconBox(c,44)}<span><small>${c.title}</small><b>${t}</b></span>${I.left}</button>`}).join("")}</section>`;
+// "What changed in v2.6": one line per module, opens the list of changes in Ask CPG (askNews). See newsOn for when a line appears.
+const NEWS=[["cardiac","DSED suspended"],["trauma","Paediatric TXA for APs and CCPs"],["newborn","Suction only for airway obstruction"],["stroke","15-hour threshold removed"]];
+const newsOn=()=>NEWS.filter(([id])=>S.done["in-3"]||S.done[{trauma:"tr-0",newborn:"nb-0",cardiac:"ca-0",stroke:"st-0"}[id]]); // a module appears once its What Changed? is done, so the panel does not give the answers
+const newsHTML=()=>!newsOn().length?"":`<section class="news"><h2>What changed in v2.6</h2>${newsOn().map(([id,t])=>{const c=courseById(id);return `<button class="news-r" data-news="${id}">${iconBox(c,44)}<span><small>${c.title}</small><b>${t}</b></span>${I.left}</button>`}).join("")}</section>`;
 function homeView(){
   const c=activeCourse(),nl=nextLesson(c),h=new Date().getHours(),d=doneCount(c),t=allLessons(c).length;
   const greet=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
@@ -233,12 +236,12 @@ function profileView(){
   const chk=["tr-x","nb-x","ca-x","st-x"].map(id=>({id,r:S.results[id],L:lessonById(id)}));
   const review=chk.filter(x=>x.r&&x.r.r<x.r.n).length;
   const rx=k=>S.rx&&S.rx[k];
-  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),!!S.video,...["tx-10","th-6","nr-6","cc-7"].map(id=>!!S.done[id])];
+  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),raceSeen(),...["tx-10","th-6","nr-6","cc-7"].map(id=>!!S.done[id])];
   const nDone=done.filter(Boolean).length;
   const nRev=reviewCount();
   const rows=(nRev?pRow(hueIcon("--bad","warn"),"Review queue","Questions answered incorrectly on the first try, asked again until correct",nRev,`data-act="review"`):"")+chk.map(({id,r,L})=>pRow(iconBox(L.c),L.l.title,r?(r.r===r.n?"All correct":(r.n-r.r)+" to review before the final"):open(id)?"Not taken yet":"Unlocks after the module lessons",r?r.r+"/"+r.n:"–",open(id)?`data-lesson="${id}"`:"")).join("")
    +pRow(iconBox(courseById("final")),"Final assessment",f?(f.met?"Passed":"Not passed yet · 100% needed to pass"):"Unlocks after all four modules · 100% needed to pass",f?f.pct+"%":"–",open("fa-1")?`data-lesson="fa-1"`:"")
-   +pRow(iconBox(courseById("stroke")),"Required RACE video",S.video?"Marked as watched":"Not yet watched",S.video?"Done":"–",`data-course-open="stroke"`)
+   +pRow(iconBox(courseById("stroke")),"RACE video",raceSeen()?"Watched":"Not yet watched",raceSeen()?"Done":"–",`data-course-open="stroke"`)
    +pRow(hueIcon("--c-trauma","syringe"),"TXA hands-on: solo run",S.sim&&S.sim.done?(S.sim.mode==="pressure"?"Pressure run":"Independent run")+" · "+(S.sim.comp?"Competent":"Needs review")+(S.done["tx-10"]?"":" · clean run needed"):"Not completed yet",S.sim&&S.sim.done?(S.sim.score!=null?S.sim.score+"%":"Done"):"–",`data-course-open="trauma"`)
    +pRow(hueIcon("--c-newborn","newborn"),"Thermal care: solo round",S.thermo&&S.thermo.done?S.thermo.errors+" incorrect · "+S.thermo.hints+" hints"+(S.done["th-6"]?"":" · clean run needed"):"Not completed yet",S.thermo&&S.thermo.done?S.thermo.first+"/"+S.thermo.of:"–",`data-course-open="newborn"`)
    +[["nbr","Newborn resuscitation: solo run","--c-newborn","newborn","newborn","nr-6"],["code","Code clock: solo run","--c-cardiac","cardiac","cardiac","cc-7"]].map(([k,t,hue,ic,c,lid])=>{const r=rx(k);
@@ -326,7 +329,7 @@ function render(){
   const mn=document.getElementById("main");mn.classList.toggle("wide",view==="reference");mn.classList.toggle("homewide",view==="home");
   mn.innerHTML=view==="reference"?referenceView():view==="courses"?coursesView():view==="profile"?profileView():view==="course"?courseDetail():homeView();
   if(typeof rsMount==="function"){if(view==="reference")rsMount();else rsUnmount();}
-  const bc=document.body.classList;bc.toggle("photo-bg",["courses","profile","home"].includes(view));bc.toggle("mods-on",view==="courses");bc.toggle("prog-on",view==="profile");bc.toggle("home-on",view==="home");if(view==="courses")modsMount();
+  const bc=document.body.classList;bc.toggle("photo-bg",["courses","profile","home"].includes(view));bc.toggle("mods-on",view==="courses");bc.toggle("prog-on",view==="profile");bc.toggle("home-on",view==="home");if(view==="courses")modsMount();if(view==="course"&&courseView==="trauma")prep3();
   // first-launch gate: until Welcome is done, the only way in is Start Here (the player sits above it)
   let g=document.getElementById("gate");const need=!S.done["in-1"];
   if(need&&!g){g=document.createElement("div");g.id="gate";g.className="gate";g.setAttribute("role","dialog");g.setAttribute("aria-modal","true");g.setAttribute("aria-labelledby","gateT");document.body.appendChild(g);}
@@ -350,15 +353,17 @@ const missedKeys=()=>Object.keys(S.conf).filter(k=>S.conf[k].ok===false&&!(S.fix
 function reviewStep(k){
   if(k.includes("@")){const [b,node]=k.split("@"),[lid,i]=b.split("#"),L=lessonById(lid),s=L&&L.l.steps&&L.l.steps[+i],n=s&&s.type==="walk"&&s.nodes[node];if(!n||!n.opts)return null;
     const ord=shuffle(n.opts.map((_,j)=>j)),ok=n.opts.find(x=>x.to);return {type:"choice",label:"Review · "+(s.title||"Algorithm"),scope:s.scope,intro:`<b>Case:</b> ${s.case}`,prompt:n.q,options:ord.map(j=>n.opts[j].t),answer:ord.findIndex(j=>n.opts[j].to),fb:ord.map(j=>n.opts[j].why||null),explain:ok?ok.t+".":"",src:s.src,_key:k};}
-  if(k.includes("#")){const [lid,i]=k.split("#"),L=lessonById(lid);if(!L||L.l.bank)return null;const s=L.l.steps[+i];return s&&QTYPES.includes(s.type)?{...s,_key:k}:null;}
-  const q=[...QB,...FQ].find(x=>x.id===k);return q?{type:"choice",label:"Review · "+MODS[q.mod],...shuffleOpts(q),_key:k}:null;}
+  if(k.includes("#")){const [lid,i]=k.split("#"),L=lessonById(lid);if(!L||L.l.bank||L.l.hide)return null;const s=L.l.steps[+i];return s&&!s.hide&&QTYPES.includes(s.type)?{...s,_key:k}:null;}
+  const q=[...QB,...FQ].find(x=>x.id===k&&!x.hide);return q?{type:"choice",label:"Review · "+MODS[q.mod],...shuffleOpts(q),_key:k}:null;}
 function openReview(){const steps=missedKeys().map(reviewStep).filter(Boolean).slice(0,5);if(!steps.length)return;
   P={c:null,l:{id:"review",title:"Review"},mode:"review",steps,i:0,answers:[],right:0,asked:0};resetStep();
   document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();}
 const reviewCount=()=>missedKeys().filter(k=>reviewStep(k)).length;
+// the 3D TXA tray is prepared in the background as soon as the trauma module is opened
+function prep3(){if(S.bench3!==false&&typeof D3!=="undefined")setTimeout(()=>D3.want(),400);}
 function openLesson(lid,opts={}){
   const f=lessonById(lid);if(!f||!isUnlocked(f.c,f.l))return;
-  S.current=f.c.id;S.lastMod=f.c.id;save();
+  S.current=f.c.id;S.lastMod=f.c.id;save();if(f.c.id==="trauma")prep3();
   P={c:f.c,l:f.l,mode:f.l.mode||"practice",steps:stepsFor(f.l),i:0,answers:[],watched:S.video,right:0,asked:0};
   const left=f.l.repeatMissed&&!S.done[lid]&&(S.soloLeft||{})[lid];if(left&&left.length){P.only=left;P.steps=P.steps.filter(s=>left.includes(s.stage));}
   if(f.l.scene){P.txMode=opts.txMode||(f.l.txRun||f.l.thRun||f.l.rxRun?"independent":"guided");P.thTemp=null;P.thHints={};P.thHintKeys={};P.t0=Date.now();P.txEvents=[];P.runCase=f.l.txRun?txRunCase():null;P.lab=null;txStartRunTimer();}
@@ -383,7 +388,7 @@ window.addEventListener("message",e=>{
 });
 // flip cards: S.cards[key] is true (got it) or false (still learning, remembered between sessions); still-learning cards come first, then unseen, then known
 const deckKey=(m,c)=>m+":"+c.f;
-const deckCards=m=>(CHANGES[m]||[]).filter(c=>c.kind==="habit");
+const deckCards=m=>(CHANGES[m]||[]).filter(c=>c.kind==="habit"&&!c.hide);
 const deckDue=m=>deckCards(m).filter(c=>S.cards[deckKey(m,c)]===false).length;
 function openDeck(mod){const rank=c=>{const v=S.cards[deckKey(mod,c)];return v===false?0:v===undefined?1:2};
   P={mode:"deck",mod,cards:deckCards(mod).map(c=>({...c,key:deckKey(mod,c)})).map((c,i)=>({c,i})).sort((a,b)=>rank(a.c)-rank(b.c)||a.i-b.i).map(x=>x.c),ci:0,flipped:false,known:0,again:[]};document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();}
@@ -397,11 +402,22 @@ function badges(s){
   if(s.id&&CRITICAL.includes(s.id)&&P.mode!=="final") b.push(`<span class="badge crit">Critical item</span>`);
   return b.length?`<div class="badges">${b.join("")}</div>`:"";
 }
+const raceSeen=()=>!!(S.video||(S.videos||{})["st-1"]); // RACE video watched in the lesson (S.video = the older "marked as watched")
+const watchOk=()=>P.watchDone||!!(S.videos||{})[P.l.id]; // a "watch" video already seen to the end stays unlocked
 const pendingBox=list=>list&&list.length?`<div class="pending"><b>Pending verification</b><ul>${list.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
 const srcLine=s=>s.src&&!assessMode()&&!(P&&locked())?`<div class="src">Source: ${s.src}</div>`:"";
 const locked=()=>P.status==="right"||P.status==="revealed";
 
+// "today" step (What Changed?): the learner picks what they do now, then sees v2.5 and v2.6 side by side. Not graded and not in the review queue. old = option(s) that match v2.5, answer = v2.6, P.wc = picks by step
+const tdPick=s=>(P.wc||{})[P.steps.indexOf(s)],tdOk=s=>tdPick(s)===s.answer;
+const tdSay=s=>tdOk(s)?"Your answer matches v2.6.":[].concat(s.old).includes(tdPick(s))?"Your answer is the earlier practice. This changes for you.":"Your answer differs from v2.6. This changes for you.";
+function tdHTML(s){const k=tdPick(s),d=k!==undefined;return `<div class="td-s${s.who==="Child"?" kid":""}"><span>${s.who}</span><div><b>${s.sit}</b>${s.sub?`<small>${s.sub}</small>`:""}</div></div>${d?"":`<span class="label">Your current practice</span>`}<h2>${s.prompt}</h2><div class="opts td-o" role="radiogroup" aria-label="Your current practice">${s.options.map((o,i)=>d&&i!==k?"":`<button class="opt${d&&tdOk(s)?" right":""}" role="radio" aria-checked="${k===i}" data-today="${i}" ${d?"disabled":""}><span class="k">${String.fromCharCode(65+i)}</span><span class="ot">${o}</span></button>`).join("")}</div>${d?`<div class="td-r${tdOk(s)?" ok":""}" role="status"><p><b>${tdSay(s)}</b></p>${vsHTML(s)}<div class="src">Source: ${s.src}</div></div>`:""}`;}
+function tdSet(i){(P.wc||(P.wc={}))[P.i]=i;drawPlayer(".p-foot .btn");const r=document.querySelector("#player .td-r");if(r)r.scrollIntoView({block:"nearest"});}
+function tdSumHTML(s){const A=P.steps.filter(x=>x.type==="today"),ch=A.filter(x=>!tdOk(x)),ok=A.filter(tdOk),row=x=>`<li><b>${x.short}</b><span>${x.now}</span></li>`;
+  return `<h2>${s.title}</h2>${ch.length?`<p>${ch.length} of ${A.length} practices change${ch.length===1?"s":""} for you. Look out for them in this module.</p><ul class="td-l">${ch.map(row).join("")}</ul>`:"<p>All your answers match v2.6. You will use them in this module.</p>"}${ok.length&&ch.length?`<details class="td-d"><summary>${ok.length} already match v2.6</summary><ul class="td-l ok">${ok.map(row).join("")}</ul></details>`:""}`;}
 function stepBody(s){
+  if(s.type==="today") return tdHTML(s);
+  if(s.type==="todaysum") return tdSumHTML(s);
   const lab=s.label?`<span class="label">${s.label}</span>`:"";
   if(s.type==="read"&&s.stepper) return `${badges(s)}<h2>${s.title}</h2>${s.body?`<p>${s.body}</p>`:""}${stepperHTML(s)}${srcLine(s)}`;
   if(s.type==="read") return `${badges(s)}${s.top&&s.top!=="title"&&s.visual?`<div class="visual">${V[s.visual]}</div>`:""}<h2>${s.title}</h2>${s.top==="title"&&s.visual?`<div class="visual">${V[s.visual]}</div>`:""}${s.body?`<p>${s.body}</p>`:""}${s.ptitle?`<span class="label">${s.ptitle}</span>`:""}${s.points?`<${s.ol?"ol":"ul"}>${s.points.map(p=>`<li>${p}</li>`).join("")}</${s.ol?"ol":"ul"}>`:""}${s.visual&&!s.top?`<div class="visual">${V[s.visual]}</div>`:""}${s.foot?`<p class="note">${s.foot}</p>`:""}${pendingBox(s.pending)}${srcLine(s)}`;
@@ -428,7 +444,7 @@ function stepBody(s){
   if(s.type==="match"){if(!P.matchOrd)P.matchOrd=shuffle(s.pairs.map((_,i)=>i));const L=locked(),card=(i,on)=>`<button class="mcard ${on?"on":""} ${P.matchSel===i?"sel":""}" data-mcard="${i}" aria-pressed="${P.matchSel===i}" ${L?"disabled":""}>${s.pairs[i].def}</button>`,pool=L?[]:P.matchOrd.filter(i=>!Object.values(P.match).includes(i));
     return `${badges(s)}${lab}<h2>${s.prompt}</h2><p class="note">Drag each definition onto its term, or tap a definition and then a term.</p>${pool.length?`<div class="mpool">${pool.map(i=>card(i)).join("")}</div>`:""}<div class="sort">${s.pairs.map((p,k)=>{const at=L?k:P.match[k],has=at!==undefined,cls=L?"right":P.status==="wrong"&&has?(at===k?"right":"wrong"):"";return `<div class="srow mslot ${cls}" data-k="${k}"><div class="ct">${p.term}</div>${has?card(at,true):`<button class="mdrop" data-mslot="${k}" aria-label="Place definition on ${p.term}">Drop here</button>`}</div>`}).join("")}</div>${srcLine(s)}`;}
   if(s.type==="input") return `${badges(s)}${lab}<h2>${s.prompt}</h2>${s.visual?vfold(s.visual):""}<div class="ans"><input id="ansInput" inputmode="decimal" autocomplete="off" aria-label="Your answer" value="${locked()?s.answer:P.val}" ${locked()?"disabled":""}>${s.unit?`<span>${s.unit}</span>`:""}</div>${srcLine(s)}`;
-  if(s.type==="watch") return `${badges(s)}<span class="label">Watch first</span><h2>${s.title}</h2><p>${s.body}</p>${s.src?`<div class="vid"><video id="watchvid" src="${s.src}" ${s.poster?`poster="${s.poster}"`:""} controls playsinline preload="metadata" aria-label="${s.title}"></video></div><p class="note" id="watchnote">${P.watchDone?"Video watched.":"Watch to the end to continue."}</p>`:`<div class="pending"><b>Video to be added</b><span>Your video will play here, before the hands-on practice. Until it is added you can continue.</span></div>`}${srcLine(s)}`;
+  if(s.type==="watch") return `${badges(s)}<span class="label">Video</span><h2>${s.title}</h2><p>${s.body}</p>${s.file?`<div class="vid"><video id="watchvid" src="${s.file}" ${s.poster?`poster="${s.poster}"`:""} controls playsinline preload="metadata" aria-label="${s.title}"></video></div><p class="note" id="watchnote">${watchOk()?"Video watched.":`${s.mins?`About ${s.mins} minutes. `:""}Watch to the end to continue.`}</p>`:`<div class="pending"><b>Video to be added</b><span>Your video will play here, before the hands-on practice. Until it is added you can continue.</span></div>`}${s.more?`<p class="note">${s.more}</p>`:""}${srcLine(s)}`;
   if(s.type==="lookup") return `${badges(s)}<span class="label">Source lookup</span><h2>${s.title}</h2><p>${s.body}</p><div class="lookup">${I.book}<div><span class="label">Find</span><b>${s.find}</b></div></div>${srcLine(s)}`;
   if(s.type==="blocked") return `${badges(s)}<h2>${s.title}</h2><p>${s.body}</p><div class="pending"><b>Waiting for</b><ul>${s.needs.map(x=>`<li>${x}</li>`).join("")}</ul></div>${srcLine(s)}`;
   if(s.type==="video") return `${badges(s)}<h2>${s.title}</h2><p>${s.body}</p><div class="watch"><a class="btn" href="${s.url}" target="_blank" rel="noopener">${I.play.replace('<svg','<svg width="18" height="18"')} Open video</a>
@@ -583,7 +599,7 @@ function walkPick(i){
   const s=P.steps[P.i],cur=P.cur||s.start,n=s.nodes[cur],o=n.opts[i];
   if(o.why){P.why=o.why;P.whyIdx=i;P.walkMiss=true;
     if(!P.wMiss.some(m=>m.node===cur)){const ok=n.opts.find(x=>x.to);P.wMiss.push({node:cur,q:n.q,a:ok?ok.t:""});
-      if(P.wRun===1&&P.mode==="practice"&&P.l){S.conf[P.l.id+"#"+P.i+"@"+cur]={c:null,ok:false,lesson:P.l.id,label:P.l.title+" · "+(s.title||"algorithm")};save();}}
+      if(P.wRun===1&&P.mode==="practice"&&P.l){S.conf[P.l.id+"#"+stepNo()+"@"+cur]={c:null,ok:false,lesson:P.l.id,label:P.l.title+" · "+(s.title||"algorithm")};save();}}
     drawPlayer("[data-walkretry]");walkScroll();return;}
   P.trail.push({q:n.q,a:o.t,miss:P.wMiss.some(m=>m.node===cur)});P.cur=o.to;P.why=null;P.whyIdx=null;
   drawPlayer(s.nodes[o.to].end?".p-foot .btn":".wopts .opt");walkScroll();
@@ -656,14 +672,15 @@ function isReady(s){
 function footHTML(s){
   if(s.type==="sort"&&s.drop&&!locked()) return "";
   if(s.type==="read"&&s.stepper){const ok=P.usSeen.length>=stepperItems(s.stepper).length;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Open every step to continue"}</button>`;}
-  if(["read","lookup","blocked"].includes(s.type)) return `<button class="btn wide" data-act="next">${s.type==="lookup"?"I've located it":"Continue"}</button>`;
+  if(s.type==="today"&&tdPick(s)===undefined) return `<button class="btn wide" disabled>Choose an answer to continue</button>`;
+  if(["read","lookup","blocked","today","todaysum"].includes(s.type)) return `<button class="btn wide" data-act="next">${s.type==="lookup"?"I've located it":"Continue"}</button>`;
   if(s.type==="video") return `<button class="btn wide" data-act="next" ${P.watched?"":"disabled"}>Continue</button>`;
-  if(s.type==="watch") return `<button class="btn wide" data-act="next" ${!s.src||P.watchDone?"":"disabled"}>Continue</button>`;
+  if(s.type==="watch") return `<button class="btn wide" data-act="next" ${!s.file||watchOk()?"":"disabled"}>Continue</button>`;
   if(s.type==="sim"){const ok=(S.sim&&S.sim.done)||P.simManual;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Finish independent mode to continue"}</button>`;}
   if(s.type==="scrub"){const D=SCRUB[s.scrub],ok=!D.goal||P.goalMet;return `<button class="btn wide" data-act="next" ${ok?"":"disabled"}>${ok?"Continue":"Complete the task to continue"}</button>`;}
   if(s.type==="onboard"){const last=(P.ob||0)>=s.slides.length-1;return `<button class="btn wide ob-btn" ${last?'data-act="next"':"data-obnext=\"1\""}>${last?"Start the app tour":"Continue"}</button>`;}
   if(s.type==="treefill") return tfDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>Place every decision to continue</button>`;
-  if(s.type==="raceclip") return rcDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>${P.rc&&P.rc.i>=RC_ITEMS.length?"Choose the destination to continue":"Score every item to continue"}</button>`;
+  if(s.type==="raceclip") return rcDone(s)?`<button class="btn wide" data-act="next">Continue</button>`:`<button class="btn wide" disabled>${rcFoot(s)}</button>`;
   if(s.type==="walk") return s.nodes[P.cur||s.start].end?(walkNeedsRerun(s)?`<button class="btn wide" data-walkrerun="1">Run it again</button>`:`<button class="btn wide" data-act="next">Continue</button>`):`<button class="btn wide" disabled>Work through the algorithm to continue</button>`;
   if(P.status==="idle"&&P.mode==="diag") return "";
   if(P.status==="idle"){const conf=needConf()&&QTYPES.includes(s.type)?`<div class="conf" role="group" aria-label="How sure are you?"><span class="label">How sure are you?</span>${CONF.map(([k,t])=>`<button class="cbtn" data-conf="${k}" aria-pressed="${P.conf===k}">${t}</button>`).join("")}</div>`:"";
@@ -732,7 +749,7 @@ document.addEventListener("keydown",e=>{const c=e.target.closest&&e.target.close
   if(bi!=null&&bi<s.bins.length){e.preventDefault();dropPlace(bi);}});
 function dropDone(){const s=P.steps[P.i],first=!P.dropMiss;P.asked++;if(first)P.right++;P.firstTry=false;
   if(P.mode==="review"){if(first){S.fixed=S.fixed||{};S.fixed[s._key]=true;}save();}
-  else if(P.mode!=="diag"&&P.l){S.conf[P.l.id+"#"+P.i]={c:null,ok:first,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}
+  else if(P.mode!=="diag"&&P.l){S.conf[P.l.id+"#"+stepNo()]={c:null,ok:first,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}
   P.status="right";drawPlayer();}
 let DK=null;
 const dkZoneAt=(x,y)=>{const z=[...document.querySelectorAll(".dk-z")].find(e=>{const r=e.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});return z?+z.dataset.dz:null;};
@@ -794,7 +811,7 @@ function drawPlayer(keepFocus){
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
     const bench=benchOn();el.classList.toggle("prepbench",bench);el.classList.toggle("pov-on",povOn());
-    el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}" ${s.stage==="tray"&&st.brief?"hidden":""}><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}`;
+    el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}" ${s.stage==="tray"&&st.brief?"hidden":""}><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}${updHTML()}`;updMount(el);
     {const nb=el.querySelector(".p-body");if(nb&&keepY)nb.scrollTop=keepY;}
     txAfter(s);
     const ft=keepFocus&&el.querySelector(keepFocus);if(ft)ft.focus({preventScroll:true});else if(st.fb){const b=el.querySelector(".p-foot .btn");if(b)b.focus({preventScroll:true});}
@@ -810,6 +827,7 @@ function drawPlayer(keepFocus){
   el.querySelectorAll("details.vfold").forEach(d=>d.addEventListener("toggle",()=>{P.vfold=d.open}));
   const wv=el.querySelector("#watchvid");if(wv)wv.addEventListener("ended",()=>{P.watchDone=true;S.videos=S.videos||{};S.videos[P.l.id]=true;save();const b=el.querySelector(".p-foot .btn");if(b)b.disabled=false;const n=el.querySelector("#watchnote");if(n)n.textContent="Video watched.";});
   if(s.type==="scrub")scrubWire(el,s);
+  if(s.type==="raceclip")rcMount(el);
   const wm=el.querySelector(".wmap:not(.full)"),wc=wm&&wm.querySelector(".cur");if(wc&&wm.scrollWidth>wm.clientWidth)wm.scrollLeft=wc.offsetLeft-wm.clientWidth/2+wc.offsetWidth/2;
   const spt=el.querySelector(".sp-txt");if(spt){const st=el.querySelector(".step");[":scope>.badges",":scope>.label",":scope>h2",...(s.type==="read"?[":scope>h2+p"]:[])].map(q=>st.querySelector(q)).filter(Boolean).forEach(n=>spt.appendChild(n));
     // nothing left under the picture (e.g. a scene-setting screen): let the picture fill the screen
@@ -838,17 +856,17 @@ function matchPlace(k,i){for(const x in P.match)if(P.match[x]===i)delete P.match
 function check(){
   const s=P.steps[P.i];
   if(s.type==="chain"&&!assessMode()){const ok=evaluate(s);P.tries++;
-    if(!ok){if(!P.chainMiss&&P.mode==="practice"&&P.l){S.conf[P.l.id+"#"+P.i]={c:null,ok:false,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}P.chainMiss=true;P.status="wrong";drawPlayer();return;}
+    if(!ok){if(!P.chainMiss&&P.mode==="practice"&&P.l){S.conf[P.l.id+"#"+stepNo()]={c:null,ok:false,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}P.chainMiss=true;P.status="wrong";drawPlayer();return;}
     if(P.ci<s.fields.length-1){P.ci++;P.val="";P.status="idle";drawPlayer();return;}
     const first=!P.chainMiss;P.asked++;if(first)P.right++;P.firstTry=false;
     if(P.mode==="review"){if(first){S.fixed=S.fixed||{};S.fixed[s._key]=true;}save();}
-    else if(first){S.conf[P.l.id+"#"+P.i]={c:null,ok:true,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}
+    else if(first){S.conf[P.l.id+"#"+stepNo()]={c:null,ok:true,lesson:P.l.id,label:P.l.title+" · "+(s.label||"question")};save();}
     P.status="right";drawPlayer();return;}
   const ok=evaluate(s);
   P.tries++;
   if(P.firstTry){P.asked++;if(ok)P.right++; if(s.id) P.answers.push({id:s.id,mod:s.mod,lesson:s.lesson,ok,conf:P.conf});
     if(P.mode==="review"){if(ok){S.fixed=S.fixed||{};S.fixed[s._key]=true;}save();}
-    else if(P.mode!=="diag"){S.conf[s.id&&P.mode!=="practice"?s.id:P.l.id+"#"+P.i]={c:P.conf,ok,lesson:s.lesson||P.l.id,label:s.id?s.id+" · "+MODS[s.mod]:P.l.title+" · "+(s.label||"question")};save();}}
+    else if(P.mode!=="diag"){S.conf[s.id&&P.mode!=="practice"?s.id:P.l.id+"#"+stepNo()]={c:P.conf,ok,lesson:s.lesson||P.l.id,label:s.id?s.id+" · "+MODS[s.mod]:P.l.title+" · "+(s.label||"question")};save();}}
   P.firstTry=false;
   if(P.mode==="diag"){P.status=ok?"right":"revealed";drawPlayer();return;}
   if(assessMode()){nextStep();return;}
@@ -896,7 +914,7 @@ function nextInModule(){if(!P||!P.c||!P.l||courseDone(P.c))return null;const ls=
 function finishBtns(label="Done"){const n=nextInModule();return n?`<button class="btn ghost" data-act="finish">Back to modules</button><button class="btn" data-revisit="${n.id}">Next: ${n.title}</button>`:`<button class="btn" data-act="finish">${label}</button>`;}
 function revisitButtons(lessonIds){
   const u=[...new Set(lessonIds)].filter(Boolean);
-  return u.length?`<div class="revisit">${u.map(id=>{const L=lessonById(id);return L?`<button class="btn ghost sm" data-revisit="${id}">Revisit: ${L.l.title}</button>`:""}).join("")}</div>`:"";
+  return u.length?`<div class="revisit">${u.map(id=>{const L=lessonById(id);return L&&!L.l.hide?`<button class="btn ghost sm" data-revisit="${id}">Revisit: ${L.l.title}</button>`:""}).join("")}</div>`:"";
 }
 // break suggestion: active time (page visible, input within 2 min) counted in this session; offered on a lesson's end screen after 30 min, then again 30 min later
 const BRK={t:0,last:Date.now(),every:(()=>{try{return new URLSearchParams(location.search).get("break")==="1"?60:30*60}catch(e){return 30*60}})()}; // index.html?break=1: every minute, for testing

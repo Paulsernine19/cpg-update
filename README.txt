@@ -16,6 +16,7 @@ tx/         TXA preparation activity photos, avatar and video
 th/         Newborn thermal care activity photos and the thermoregulation poster
 rx/         Newborn resuscitation, code clock and spinal stretcher equipment photos
 sc/         Trauma scene pictures
+vid/        Videos: newborn resuscitation, RACE teaching video and RACE patient clips (vid/stroke/)
 
 Notes
 -----

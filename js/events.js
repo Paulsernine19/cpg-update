@@ -40,6 +40,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.refpeek){rsPeek(t.dataset.refpeek);return}
   if(t.dataset.scconfirm){scrubConfirm();return}
   if(t.dataset.cpick&&!locked()){P.sel=+t.dataset.cpick;P.status="idle";drawPlayer(`[data-cpick="${P.sel}"]`);return}
+  if(t.dataset.today){tdSet(+t.dataset.today);return}
   if(t.dataset.opt&&!locked()){P.sel=+t.dataset.opt;P.status="idle";if(P.mode==="diag"){check();return}drawPlayer(`[data-opt="${P.sel}"]`);return}
   if(t.dataset.multi&&!locked()){const i=+t.dataset.multi;P.multi=P.multi.includes(i)?P.multi.filter(x=>x!==i):[...P.multi,i];P.status="idle";drawPlayer(`[data-multi="${i}"]`);return}
   if(t.dataset.ord!==undefined&&!locked()){P.ord.push(+t.dataset.ord);P.status="idle";drawPlayer(P.ord.length<P.steps[P.i].items.length?"[data-ord]":"[data-act=check]");return}
@@ -75,6 +76,7 @@ document.addEventListener("keydown",e=>{
   if(P.mode==="deck"){if(e.key===" "&&e.target.tagName!=="BUTTON"&&P.ci<P.cards.length){e.preventDefault();P.flipped=!P.flipped;drawPlayer(".inner")}
     if(e.key==="Enter"&&e.target===document.body){const b=document.querySelector("#player .p-foot .btn:not(.ghost)");if(b){e.preventDefault();b.click()}}return}
   const s=P.steps[P.i];
+  if(s&&s.type==="today"&&P.status!=="complete"&&tdPick(s)===undefined){const i=e.key.toUpperCase().charCodeAt(0)-65;if(e.key.length===1&&i>=0&&i<s.options.length){tdSet(i);return}}
   if(s&&s.type==="choice"&&!locked()&&P.status!=="complete"&&e.target.tagName!=="INPUT"){const k=e.key.toUpperCase();const i=k.charCodeAt(0)-65;if(k.length===1&&i>=0&&i<s.options.length){P.sel=i;P.status="idle";drawPlayer(`[data-opt="${i}"]`);return}}
   // additive label: Enter goes to the next empty blank, and confirms the label once every blank is filled
   if(e.key==="Enter"&&e.target.id==="wbLabBig"){e.preventDefault();const b=document.querySelector('[data-tr="lab-next"]');if(b)b.click();return}

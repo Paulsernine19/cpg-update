@@ -20,8 +20,9 @@ function rxCodeCase(kind){
   if(kind==="adult") return {pop:"adult",label:AD,device:"LP15",rh:["VF","VF","VF","VF","VF","ROSC"],w:80,ev:{2:"consc",5:"etco2"}};
   if(kind==="trauma") return {pop:"trauma",label:TR,device:"LP15",rh:["PEA","PEA","PEA","ROSC"],w:80,ev:{2:"move"}};
   if(kind==="paed") return {pop:"paed",label:"Child · 3 years · 15 kg",device:"LP15",rh:["VF","VF","VF","VF","ROSC"],w:15,age:3};
-  // Solo Run: only cases that the guided lessons don't cover (adult VF is Call 1); never the same kind twice in a row
-  const k=rxLastKind=txPick(["adultns","mixed","paedns","traumavf"].filter(x=>x!==rxLastKind)),dev=txPick(["LP15","Zoll"]);
+  if(kind==="paedcall") return {pop:"paed",label:"Child · 5 years · 17.5 kg",device:"LP15",rh:["VF","VF","VF","VF","ROSC"],w:17.5,age:5}; // Call 2: 4 J/kg = 70 J, a setting the LP15 has
+  // Solo Run: only cases that the guided lessons don't cover (adult VF is Call 1; the trauma case traumavf is not picked since trauma arrest left the module); never the same kind twice in a row
+  const k=rxLastKind=txPick(["adultns","mixed","paedns"].filter(x=>x!==rxLastKind)),dev=txPick(["LP15","Zoll"]);
   if(k==="adultns"){const rh=txPick([["Asys","PEA","Asys","ROSC"],["PEA","Asys","PEA","ROSC"]]);return {pop:"adult",label:AD,device:dev,rh,w:80,ev:evs(rh,{1:"sga",2:"tor"})};}
   if(k==="mixed"){const rh=["Asys","VF","VF","VF","VF","ROSC"];return {pop:"adult",label:AD,device:dev,rh,w:80,ev:evs(rh,{1:"sga"})};}
   if(k==="paedns"){const p=txPick([[1,10],[3,15],[5,20]]);return {pop:"paed",label:`Child · ${p[0]} year${p[0]>1?"s":""} · ${p[1]} kg`,device:dev,rh:txPick([["Asys","Asys","PEA","ROSC"],["PEA","Asys","Asys","ROSC"]]),w:p[1],age:p[0]};}
@@ -55,6 +56,7 @@ function rxTrace(type,rate=75){
   return `<svg viewBox="0 0 ${W} 80" preserveAspectRatio="none" aria-hidden="true"><g class="trk"><path d="M0 ${y0}${seg(0)}${seg(W)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
 }
 function rxMonitor(o){
+  if(P&&P.call) return lpMon(o); // Call 1: laid out like the screen of the LIFEPAK 15
   const v=(k,l,val,u="",cls="")=>`<div class="mv ${cls}"><span>${l}</span><b id="mv-${k}">${val}</b>${u?`<small>${u}</small>`:""}</div>`;
   return `<div class="mon" role="img" aria-label="Monitor: ${o.aria||""}"><div class="mon-l">${o.strip?`<div class="ry-scr${o.live?" live":""}" tabindex="0" role="group" aria-label="ECG strip, scrolls sideways on a small screen"><img src="rx/ecg/strip-${o.strip}.webp" alt="ECG strip" draggable="false"></div>`:`<div class="mon-row ecg"><span class="ml">${o.lead||"Pads"}</span>${rxTrace(o.rhythm,o.rate)}</div>`}${o.spo!=null?`<div class="mon-row pl"><span class="ml">Pleth</span>${rxTrace(o.spo==="--"?"flat":"pleth",o.rate||120)}</div>`:""}${o.status?`<div class="mon-st">${o.status}</div>`:""}</div>
    <div class="mon-r">${o.hr===null?"":v("hr","HR",o.hr??"---","","hr")}${o.spo!=null?v("spo","SpO₂",o.spo,"%","sp"):""}${o.co2!=null?v("co2","EtCO₂",o.co2,"mmHg","co"):""}${o.bp?v("bp","NIBP",o.bp,"","bp"):""}${o.energy?v("en","Energy",o.energy,"J","en"):""}${o.clock?v("clk","Time",o.clock,"","ck"):""}</div></div>`;
@@ -399,7 +401,7 @@ TXS.ccpads={phases:["place"],init:(st,c)=>{st.tag="ccpads";st.rx=1;st.placed={};
    return rxHead(pr?"Place both pads":`${paed?c.label+" · ":""}Pad ${k+1} of ${L.length}: ${p.label.toLowerCase()}`)+
     `<div class="ccsteps">${L.map((q,i)=>`<span class="ccstep ${st.placed[q.id]?"done":i===k&&!pr?"on":""}">${st.placed[q.id]?I.check:i+1} ${q.label}</span>`).join("")}</div>
     ${padStage(p,st,"ccz",st.placed[p.id],pr?st.k>0:k>0,L)}
-    <div class="src">Source: CPG v2.6 p.34 · ERC Guidelines 2025 Adult ALS p.19 (pad positions)</div>`;}
+    <div class="src">Source: ${paed?"CPG 2.3 p.42 (position under 25 kg) · CPG v2.6 p.34 (where each pad goes)":"CPG v2.6 p.34 · ERC Guidelines 2025 Adult ALS p.19 (pad positions)"}</div>`;}
 };
 
 
@@ -592,7 +594,8 @@ function rxClick(t,st){
   case "ccz": {const L=ccPads(c),p=L[0].pair?L.find(q=>q.id===t.dataset.p):L[st.k],z=padZ(p,t.dataset.z);if(!z)return true;
     if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,(c.pop==="paed"&&c.w<25&&z.id!=="face"?"Under 25 kg, anterior-posterior is first choice. ":"")+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.placed[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.k++;
-    if(st.k>=L.length) txOk(c.pop==="paed"&&c.w<25?"Anterior and posterior pads in position: first choice under 25 kg.":"Both pads are in position with good contact. ERC 2025: the lateral pad goes on the mid-axillary line, just under the armpit.",{next:"END"});else drawPlayer();return true;}
+    if(st.k>=L.length&&P.call) st.guide=null;
+    if(st.k>=L.length) txOk(c.pop==="paed"&&c.w<25?"Anterior and posterior pads in position: first choice under 25 kg.":"Both pads are in position with good contact. ERC 2025: the lateral pad goes on the mid-axillary line, just under the armpit.",{next:P.call?"lead":"END"});else drawPlayer();return true;}
   case "ccstart": return pick(i===0,c.pop==="paed"?"Five ventilations, then 15:2.":"HOTT alongside compressions, minimum scene time. If there aren't enough people for both, correct the reversible causes first.","check","Start",c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Trauma arrest: correct reversible causes alongside compressions. Adrenaline comes only after HOTT and volume."),true;
   case "cccheck": {const r=c.rh[st.cyc-1];
     if(r==="VF") return pick(i===0,"VF: shockable. Charge and shock.","defib","Rhythm check","This is VF, a shockable rhythm. Shock without delay.","Every minute without defibrillation in VF lowers survival."),true;
@@ -642,7 +645,7 @@ function rxClick(t,st){
   case "ccfi": {const S2=[0,1,2,3,4,5,6,7,9,12,15,25],k=S2.indexOf(st.fi)+ +t.dataset.d;if(k<0||k>=S2.length)return true;st.fi=S2[k];txSound("click");drawPlayer(`[data-tx="ccfi"][data-d="${t.dataset.d}"]`);return true;}
   case "ccspo": {const s2=st.spo;if(s2>=94&&s2<=98)txOk(`SpO₂ ${s2}%: within 94–98%. Avoid hyperoxaemia after ROSC.`,{next:"bp"});else txErr(`SpO₂ ${s2}%`,s2>98?"Too high. Titrate oxygen down to 94–98%; prolonged 100% is hyperoxaemia.":"Too low. Titrate oxygen up to 94–98%.",undefined,{always:true,old:s2>98?"spo2":undefined});return true;}
   case "ccbp": return pick(i===0,c.pop==="paed"?"10 ml/kg fluid boluses as required, titrated to the age-based SBP target.":"250 ml boluses to SBP >90 / MAP >65, reassessing after each.","co2","Fluid",c.pop==="paed"?(i===1?`The SBP target for ${c.age} year${c.age>1?"s":""} is (age × 2) + 70 = ${c.age*2+70} mmHg. 66 is below it.`:"Give a fluid bolus first. An adrenaline infusion is only considered if vasopressor support is still needed."):(i===1?"Give 250 ml boluses and reassess. Avoid overload.":"SBP 82 is below the >90 mmHg target.")),true;
-  case "ccco2": return pick(i===1,"A high EtCO₂ is expected after ROSC. Don't try to normalise it on scene, and don't hyperventilate: use tidal volumes for ideal body weight.",c.pop==="adult"?"dest":"END","Ventilation","Don't try to normalise EtCO₂ before hospital; it is corrected over time in hospital. Use tidal volumes for ideal body weight and don't hyperventilate."),true;
+  case "ccco2": return pick(i===1,"A high EtCO₂ is expected after ROSC. Don't try to normalise it on scene, and don't hyperventilate: use tidal volumes for ideal body weight.",c.pop==="adult"||P.call?"dest":"END","Ventilation","Don't try to normalise EtCO₂ before hospital; it is corrected over time in hospital. Use tidal volumes for ideal body weight and don't hyperventilate."),true;
   case "ccdest": return pick(i===1,"Avoid rapid movement for up to 10 minutes after ROSC, as it can cause re-arrest. A STEMI goes to a PCI facility, with hospital prenotification.","END","Plan",i===0?"A STEMI needs a facility for PCI, and moving him straight away risks re-arrest.":"Avoid rapid movement for up to 10 minutes after ROSC, and prenotify before arrival, not on arrival."),true;
   case "ccicey": {const yes=c.pop==="adult";return pick(i===(yes?0:1),yes?"Comatose adult after a medical arrest: start ice-pack cooling.":"Ice-pack cooling is only for comatose adults after a medical arrest. Monitor temperature and avoid hyperthermia.",yes?"place":"END","Cooling",yes?"This is a comatose adult after a medical arrest, so ice-pack cooling applies.":`Not for this patient (${c.pop==="paed"?"paediatric":"trauma"} arrest).`),true;}
   case "ccicez": {const z=ICEZ.find(x=>x.id===t.dataset.z);if(!z.ok){st.wrongId=z.id;return txErr(z.label,"Place the ice packs in the axillae and groin.",undefined,{always:true}),true;}
@@ -665,14 +668,14 @@ const RX_RUNS={
  code:{title:"Code clock: solo run",stages:[["ccpads","Pads on","cl-1"],["ccloop","Rhythm checks & drugs","cl-1"],["ccrosc","ROSC care","cl-1"],["ccice","Cooling","cl-1"]]}
 };
 function rxRunResult(kind){
-  const ev=P.txEvents||[],R=RX_RUNS[kind],rows=R.stages.map(([k,t,l])=>{const e=ev.filter(x=>!x.ok&&x.stage===k);const h=(P.thHints&&P.thHints[k])||0;return {k,title:t,lesson:kind==="code"&&P.rxc&&(P.rxc.pop==="paed"&&/pads|loop/.test(k)?"cc-5":P.rxc.pop==="trauma"&&k==="ccloop"&&"cc-4")||l,earlier:!!P.only&&!P.only.includes(k),errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
+  const ev=P.txEvents||[],R=RX_RUNS[kind],rows=R.stages.filter(([k])=>!P.l.steps.some(s=>s.stage===k&&s.hide)).map(([k,t,l])=>{const e=ev.filter(x=>!x.ok&&x.stage===k);const h=(P.thHints&&P.thHints[k])||0;return {k,title:t,lesson:kind==="code"&&P.rxc&&(P.rxc.pop==="paed"&&/pads|loop/.test(k)?"cl-2":P.rxc.pop==="trauma"&&k==="ccloop"&&"cc-4")||l,earlier:!!P.only&&!P.only.includes(k),errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
   return {kind,rows,first:rows.filter(r=>!r.errors&&!r.hints).length,errors:rows.reduce((n,r)=>n+r.errors,0),hints:rows.reduce((n,r)=>n+r.hints,0),time:Math.round((Date.now()-P.t0)/1000),label:P.rxc&&P.rxc.label};
 }
 function rxRunEnd(){
   const R=P.rxRes,good=R.first===R.rows.length;
   return `<div></div><div class="p-body"><div class="done wide">
-   <div class="mate big"><img src="${TXM((good?"avatar-celebrate":"avatar-happy")+"-half.webp")}" alt="Crew mate" width="150"><div class="bubble"><p><b>${good?"Clean run.":"Your learning summary."}</b> ${good?"Every stage first time, without hints.":"Review the stages that needed another attempt or a hint."}</p></div></div>
-   ${soloGate()}<span class="label">${RX_RUNS[R.kind].title}${R.label?" · "+R.label:""} · ${txFmt(R.time)}</span><h1 style="font-size:2rem">${R.first} / ${R.rows.length} stages first attempt</h1>
+   <div class="mate big"><img src="${TXM((good?"avatar-celebrate":"avatar-happy")+"-half.webp")}" alt="Crew mate" width="150"><div class="bubble"><p><b>${good?"Clean run.":"Your learning summary."}</b> ${good?(R.rows.length>1?"Every stage first":"Right first")+" time, without hints.":"Review the stages that needed another attempt or a hint."}</p></div></div>
+   ${soloGate()}<span class="label">${RX_RUNS[R.kind].title}${R.label?" · "+R.label:""} · ${txFmt(R.time)}</span><h1 style="font-size:2rem">${R.rows.length>1?`${R.first} / ${R.rows.length} stages first attempt`:good?"Right first time":"Not yet right first time"}</h1>
    <div class="tiles"><div class="tile"><b style="color:var(--good)">${R.first}</b><span>Without retries or hints</span></div><div class="tile"><b style="color:${R.errors?"var(--bad)":"var(--ink)"}">${R.errors}</b><span>Errors</span></div><div class="tile"><b style="color:var(--sun)">${R.hints}</b><span>Hints</span></div></div>
    <div class="res">${R.rows.map(r=>`<div class="resrow"><b>${r.title}</b><small class="${r.errors||r.hints?"no":"ok"}">${r.errors?r.errors+" error"+(r.errors>1?"s":""):""}${r.errors&&r.hints?" · ":""}${r.hints?r.hints+" hint"+(r.hints>1?"s":""):""}${!r.errors&&!r.hints?r.earlier?"Cleared earlier":"First attempt":""}</small>${r.choices.length?`<p class="note" style="grid-column:1/-1;margin:0">To review: ${r.choices.join("; ")}.</p>`:""}${r.errors||r.hints?`<div class="revisit"><button class="btn ghost sm" data-revisit="${r.lesson}" data-step="${r.lesson==="cl-1"?0:Math.max(0,lessonById(r.lesson).l.steps.findIndex(s=>s.stage===r.k||s.key===r.k))}">Revisit: ${lessonById(r.lesson).l.title}</button></div>`:""}</div>`).join("")}</div>
    ${R.kind==="nbr"?`<div class="res"><div class="resrow" style="display:block"><b>Your timeline</b>${nbDebHTML()}</div></div>`:""}
@@ -683,7 +686,7 @@ function rxRunEnd(){
 function rxTop(s){
   const c=rxCase(s),k=P.l.scene;
   if(["nrintro","rhythm"].includes(s.stage)) return "";
-  if(P.call) return s.stage==="clbrief"?"":`<div class="pt"><div class="pt-id"><b>${clK().pt.name}, ${clK().pt.age}</b><span>medical arrest</span></div>${P.call.clk?`<div class="pt-v"><span>Clock <b id="cltop">${txFmt(P.call.t)}</b></span></div>`:""}</div>`;
+  if(P.call) return s.stage==="clbrief"?"":`<div class="pt"><div class="pt-id"><b>${clK().pt.name}, ${clK().pt.age}</b><span>${clK().pt.type}${P.call.wt?" · "+clK().w+" kg":""}</span></div>${P.call.clk?`<div class="pt-v"><span>Clock <b id="cltop">${txFmt(P.call.t)}</b></span></div>`:""}</div>`;
   if(k==="nbr") return `<div class="pt"><div class="pt-id"><b>Newborn</b><span>${c.gest} weeks · ${c.weight} kg</span></div><div class="pt-v">${P.nbT!=null?`<span class="nbclk" title="Time since birth">Age <b>${txFmt(P.nbT)}</b></span>`:""}<span>${c.gest<37?"Preterm":"Term"}</span><span>O₂ start <b>${nbO2(c)===21?"room air":"30%"}</b></span></div></div>`;
   if(k==="code") return `<div class="pt"><div class="pt-id"><b>${c.label.split(" · ")[0]}</b><span>${c.label.split(" · ").slice(1).join(" · ")}</span></div><div class="pt-v"><span>${c.pop==="paed"?"Actual weight <b>"+c.w+" kg</b>":"Monitor <b>"+c.device+"</b>"}</span></div></div>`;
   return `<div class="pt"><div class="pt-id"><b>${c.conscious?"Woman":"Motorcyclist"}</b><span>${c.conscious?"GCS 15 · neck pain":"GCS 6 · unconscious"}</span></div><div class="pt-v"><span>SMR</span></div></div>`;
@@ -701,6 +704,7 @@ function txBindHold(btn,done){
 /* ---------- actions ---------- */
 function txClick(t){
   const s=P.steps[P.i],st=P.sx,c=txCaseFor(s),a=t.dataset.tx,i=t.dataset.i!==undefined?+t.dataset.i:null;
+  if(a==="updok"){updClose();return;}
   if(a==="cont"){const f=st.fb;st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";txGo(f.next);return;}
   if(a==="dismiss"){st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";drawPlayer();return;}
   if(a==="hint"){st.hint=!st.hint;if(st.hint&&st.tag){const k=st.tag+":"+st.phase;P.thHintKeys=P.thHintKeys||{};if(!P.thHintKeys[k]){P.thHintKeys[k]=1;P.thHints=P.thHints||{};P.thHints[st.tag]=(P.thHints[st.tag]||0)+1;}}drawPlayer('[data-tx="hint"]');return;}
@@ -823,7 +827,7 @@ function txFoot(s){
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
   if(s.stage==="tray"&&st.brief) return "";
   if(st.fb) return `<div class="fb"><h3>${Object.values(PAD_OFF).some(z=>z.label===st.fb.title)?st.fb.title:"Not quite"}</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
-  const hint=(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!(st.phase==="process")&&!(st.ry&&(st.q===5||st.phase==="intro"));
+  const hint=!(P.call&&P.call.hard)&&(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!["process","vent5","radio","reach","packet"].includes(st.phase)&&!(st.tag==="clbrief"&&st.phase==="call")&&!(st.ry&&(st.q===5||st.phase==="intro"));
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";
   if(!main&&!hint) return `<p class="note" style="text-align:center;margin:0">${P.txMode==="guided"?"Choose an option above.":"Work through the task above."}</p>`;
   return `<div class="foot-btns">${hint?`<button class="btn ghost" data-tx="hint" aria-pressed="${st.hint}" style="flex:0 0 auto;min-width:0">Hint</button>`:""}${main}</div>`;

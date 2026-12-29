@@ -101,9 +101,9 @@ let txVoice=null;
 function txPickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));txVoice=v.find(x=>/en-GB/i.test(x.lang)&&/male|ryan|george|thomas|daniel/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v[0]||null}catch(e){}}
 try{if(window.speechSynthesis){txPickVoice();speechSynthesis.addEventListener("voiceschanged",txPickVoice)}}catch(e){}
 function txHush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-function txSay(text){
+function txSay(text,fem){ // fem: a female voice when the device has one
   if(!txSoundOn()||!window.speechSynthesis)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,""));if(txVoice){u.voice=txVoice;u.lang=txVoice.lang}else u.lang="en-GB";u.rate=1.02;speechSynthesis.speak(u)}catch(e){}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,"")),v=fem&&speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&/female|sonia|libby|hazel|susan|zira|jenny|aria|samantha|kate|serena/i.test(v.name))||txVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=1.02;speechSynthesis.speak(u)}catch(e){}
 }
 
 /* ---------- engine ---------- */

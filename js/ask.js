@@ -36,7 +36,7 @@ function askIndex(){if(ASKX)return ASKX;const docs=[];
   Object.keys(REF).forEach(m=>REF[m].items.forEach((it,i)=>{if(it.pend)return;const lab=(it.t.match(/^<b>([^<]+?):?<\/b>/)||[])[1],bk=bookOf[it.t];
     docs.push({id:`r-${m}-${i}`,mod:m,title:askPlain(lab||(bk&&bk.title)||MODS[m]||"Reference").replace(/:$/,"").trim(),html:it.t.replace(/^<b>[^<]+<\/b>\s*/,"").replace(/^[a-z]/,c=>c.toUpperCase()),src:it.src,scope:it.scope,book:bk&&bk.key,
       text:`${lab||""} ${lab||""} ${bk?bk.title:""} ${it.t}`})}));
-  COURSES.forEach(c=>{if(c.id==="final"||c.id==="intro")return;allLessons(c).forEach(l=>(l.steps||[]).forEach((s,k)=>{if(s.type!=="read"||!s.src)return;
+  COURSES.forEach(c=>{if(c.id==="final"||c.id==="intro")return;allLessons(c).forEach(l=>(l.steps?shownSteps(l):[]).forEach((s,k)=>{if(s.type!=="read"||!s.src)return;
     const html=`${s.body?`<p>${s.body}</p>`:""}${s.points?`<ul>${s.points.map(p=>`<li>${p}</li>`).join("")}</ul>`:""}`;if(!html)return;
     docs.push({id:`l-${l.id}-${k}`,mod:c.id,title:askPlain(s.title).trim(),html,src:s.src,scope:s.scope,lid:l.id,step:k,ltitle:l.title,text:`${s.title} ${s.title} ${s.ptitle||""} ${s.body||""} ${(s.points||[]).join(" ")}`})}))});
   const df={};docs.forEach(d=>{const tk=askToks(d.text),tf={};tk.forEach(w=>tf[w]=(tf[w]||0)+1);d.tf=tf;d.len=tk.length;Object.keys(tf).forEach(w=>df[w]=(df[w]||0)+1)});
@@ -119,7 +119,7 @@ function askLog(q,why){q=String(q).trim().slice(0,160);if(!q)return;const L=askM
 /* ---------- chat panel ---------- */
 const ASK_SUGG={trauma:["TXA dose for a 6-year-old","Can this driver self-extricate?","MAP target in neurogenic shock"],
   newborn:["Newborn not breathing","Oxygen at 30 weeks","Newborn HR 50"],
-  cardiac:["Adrenaline dose","Joules for a 20 kg child","e-CPR criteria"],stroke:["Stroke 10 hours ago","RACE score 5"]};
+  cardiac:["Adrenaline dose","Joules for a 20 kg child","Cooling after ROSC"],stroke:["Stroke 10 hours ago","RACE score 5"]};
 const ASK_START=["TXA dose for a 6-year-old","Adrenaline dose","Newborn not breathing","Stroke 10 hours ago"];
 const ASK_SAY=Object.fromEntries(ASK_PHRASE.map(([a,b])=>[b,a])),askSay=ws=>ws.map(w=>ASK_SAY[w]||w).join(", ");
 const ASK_HELLO=/^(hi|hello|hey|salam|assalam|good (morning|afternoon|evening))\b/i,ASK_THANKS=/^(thanks|thank you|thx|great|ok thanks|cheers)\b/i;
@@ -135,7 +135,7 @@ function askDocHTML(d,near){const c=courseById(d.mod),lk=d.lid&&lessonById(d.lid
 // the old practice for a card: habit card (f → b) or diagnostic item (was → now)
 const askWas=id=>{if(!id)return null;const d=DQ.find(x=>x.id===id);if(d&&d.was)return {f:d.was,b:d.now,circ:d.circ};for(const m in CHANGES){const h=CHANGES[m].find(x=>x.id===id);if(h)return {f:h.f,b:h.b};}return null};
 const askWho=e=>[e.g||{adult:"Adult",child:"Child",newborn:"Newborn",preg:"Obstetric"}[e.pop],e.age!==undefined&&`${e.age} years`,e.mo!==undefined&&`${e.mo} months`,e.kg&&`${e.kg} kg`,e.wk&&`${e.wk} weeks`].filter(Boolean).join(" · ");
-function askCardHTML(c,e,topic){const o=c.fn?c.fn(e)||{}:{},x={...c,...o},w=askWas(x.was),lk=x.l&&lessonById(x.l),open=lk&&isUnlocked(lk.c,lk.l),doc=x.d&&askIndex().docs.find(d=>d.mod===x.mod&&d.title===x.d),q=x.q&&QB.find(k=>k.id===x.q&&(hasFinalQs(k.mod)||courseDone(courseById("final")))),id=AK.cards.push({c:x,e,topic,q:AK.q})-1;
+function askCardHTML(c,e,topic){const o=c.fn?c.fn(e)||{}:{},x={...c,...o},w=askWas(x.was),lk=x.l&&lessonById(x.l),open=lk&&isUnlocked(lk.c,lk.l),doc=x.d&&askIndex().docs.find(d=>d.mod===x.mod&&d.title===x.d),q=x.q&&QB.find(k=>k.id===x.q&&!k.hide&&(hasFinalQs(k.mod)||courseDone(courseById("final")))),id=AK.cards.push({c:x,e,topic,q:AK.q})-1;
   return {x,html:`<div class="ak-ans"><div class="ak-meta"><span class="ak-mod" style="--mc:var(--c-${x.mod})">${MODS[x.mod]}</span>${askWho(e)?`<span class="ak-who">${askEsc(askWho(e))}</span>`:""}</div>
    <h3>${x.t}</h3>${x.big?`<p class="ak-big">${x.big}</p>`:""}${x.sub?`<p class="ak-sub">${x.sub}</p>`:""}
    ${x.none?`<p>${x.li.join(" ")}</p>`:x.li&&x.li.length?`<ul class="ak-li">${x.li.map(l=>`<li>${l}</li>`).join("")}</ul>`:""}${x.viz?`<details class="ak-viz"><summary>Show the full table</summary>${V[x.viz]}</details>`:""}
@@ -217,7 +217,7 @@ addEventListener("keydown",e=>{if(AK&&e.key==="Escape"&&!(typeof RS!=="undefined
 const AF_WAIT=2500,AF_SHOW=14000,AF_MOD={trauma:"TXA dose for a 6-year-old",newborn:"Oxygen at 30 weeks",cardiac:"Adrenaline dose",stroke:"RACE 6 at 10 hours"};
 let afSeen=false,afT=0;
 // subject of a question answered incorrectly: the card linked to that question, or the lesson when its cards share one subject
-function afMissed(){const ks=missedKeys().reverse();for(const k of ks){const id=k.split("#")[0];
+function afMissed(){const ks=missedKeys().filter(k=>reviewStep(k)).reverse();for(const k of ks){const id=k.split("#")[0];
   const own=ASK_TOPIC.find(t=>t.cards.some(c=>c.q===id)),L=ASK_TOPIC.filter(t=>t.cards.some(c=>c.l===id)),t=own||L.length===1&&L[0];if(t&&!(S.nudge.k||{})["m-"+t.k])return t;}return null;}
 // {k, t = message, q = question asked when the message is tapped}
 function afPick(){const n=S.nudge||(S.nudge={}),k=n.k||{},mods=COURSES.filter(c=>AF_MOD[c.id]),fin=mods.filter(c=>courseDone(c)&&!k["d-"+c.id]).pop();

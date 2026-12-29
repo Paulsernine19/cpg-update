@@ -42,20 +42,20 @@ const OB_ART={
 };
 
 COURSES.push(
- { id:"intro", title:"Start Here", category:"Orientation", hue:"--c-intro", icon:"flag", minutes:5,
-   desc:"Course objectives, app tour and a short warm-up on what changed in v2.6.",
+ { id:"intro", title:"Start Here", category:"Orientation", hue:"--c-intro", icon:"flag", minutes:3,
+   desc:"Course objectives and app tour.",
    units:[{title:"Orientation", lessons:[
     {id:"in-1", title:"Welcome", steps:[
      {type:"onboard", slides:[
       {img:"brand/gate-fleet-phone.webp", pos:"center 74%", alt:"HMCAS LifeFlight air ambulance, response buggy and bicycles in front of the Doha skyline", logo:"brand/hmcas-wordmark.webp", title:"What’s new in CPG Version 2.6",
        text:"In effect from <b>1 October 2026</b>. Apply the updated guidelines through realistic prehospital scenarios.",
-       mods:[["trauma","Trauma"],["newborn","Newborn"],["cardiac","Cardiac arrest"],["stroke","Stroke"],["final","Final assessment"]]},
+       mods:[["cardiac","Cardiac arrest"],["trauma","Trauma"],["newborn","Newborn"],["stroke","Stroke"],["final","Final assessment"]]},
       {art:"identify", kicker:"Objective 1 of 3", verb:"Identify", text:"the key changes introduced in CPG Version 2.6 that are relevant to prehospital clinical practice."},
       {art:"apply", kicker:"Objective 2 of 3", verb:"Apply", text:"the updated guidelines to make appropriate clinical decisions in realistic patient scenarios."},
       {art:"demo", kicker:"Objective 3 of 3", verb:"Demonstrate", text:"an understanding of how the updated guidelines influence patient assessment, management and clinical decision-making."}]},
      {type:"tour"}
     ]},
-    {id:"in-3", title:"Still True or Changed?", mode:"diag", bank:"diag"}
+    {id:"in-3", hide:true, title:"Still True or Changed?", mode:"diag", bank:"diag"}
    ]}]},
 
 );

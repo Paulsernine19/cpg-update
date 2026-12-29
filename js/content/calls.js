@@ -1,26 +1,28 @@
 /* ============================ CALLS: THE CASES (content) ============================
-   One record per call (Module 3). The activity itself (clock, orders, defibrillator, scene, debrief) is js/hands-on/call.js; everything about one patient is here.
+   One record per call (Module 1). The activity itself (clock, orders, defibrillator, scene, debrief) is js/hands-on/call.js; everything about one patient is here.
    A lesson picks its record with call:"medical"; clK() in call.js returns the record of the running call. Rhythms per check come from rxCodeCase (lesson variant).
    Fields:
      n, title      number and name of the call · pt = {name, age, type, place}
-     disp          dispatch screen {img, alt, say} · alt = description of the first-person view on arrival
+     disp          the call on the crew's tablet: {no = end of the CFS number (today's date goes in front), loc, cls = classifications 1 to 3, pri and code = priority and response code (shown only when set), note} · alt = description of the first-person view on arrival
      chk           first assessment: buttons as shown {k, t, r = finding}; chkO = correct order
-     first         first orders {o, a = correct, no = reason per wrong option, ok, src}
+     first         first orders {o, a = correct, no = reason per wrong option, radio = partner's report to NCC, reach = line as the partner goes for the LP15, src}
      ord           orders offered during CPR (keys of CL_ORD)
      cause, trans  question asked on "Reversible causes" / "Plan transport": o, a, no, plus the crew's lines (ask = [open question, direct prompt], go, done) and log = text on the timeline
      ev            events during CPR {cyc, k = key of CC_EV, at = s in the cycle, need = order that must be done}
      due           debrief rows [title, when, cycle, log key, which one, name in a sentence, verb]; row 8 = condition on the log
      post          crew mate's line for each stage after ROSC ("stage:phase")
      hand          handover: line, fields {k, t, o = [value, label], w = correct value from the log}
+   Fields used only by a child (kid:1, Call 2): w = actual weight in kg · vent5 = the crew mate's line during the first 5 ventilations · weight, sga, rate, move = questions {q, sub, o, a, no, src, say, log}
+     (weight before the pads, size when the SGA is ordered, ventilation rate once it is in, plan after ROSC) · ok = [title, text] when everything was on time · vent = line about ventilation in the debrief · src = sources of the debrief
    Clinical text must match the CPG and keep its source. Texts say "he": a female patient needs the crew's lines in call.js checked too. */
 const CALLS={
  medical:{n:1,title:"Collapse at home",pt:{name:"Yusuf",age:64,type:"medical arrest",place:"at home"},
-  disp:{img:"sc/cover-cardiac.webp",alt:"Two paramedics kneeling in a living room",say:"64-year-old man, collapsed at home, not breathing normally. His son is doing compressions with telephone guidance."},
+  disp:{no:"004117",loc:"Private home, Al Khor",cls:["EMS","Medical","Collapse, not breathing normally"],pri:"",code:"Zulu",note:"64-year-old man, collapsed at home, not breathing normally. His son is doing compressions with telephone guidance."},
   alt:"Your view on arrival: Yusuf lies on his back on the living room floor with his eyes closed, his son kneels beside him with a hand on his shoulder",
   chk:[{k:"air",t:"Open the airway",r:"Airway open, nothing in the mouth."},{k:"loc",t:"Check for a response",r:"No response to voice or touch."},{k:"br",t:"Check for breathing",r:"Occasional gasps. He is not breathing normally."}],chkO:["loc","air","br"],
   first:{o:["Insert the SGA and ventilate. Partner: get the pads ready, then start compressions","Start compressions. Partner: update NCC and request help, then apply the pads","Check blood pressure and glucose. Partner: connect the monitor, then update NCC"],a:1,
-   no:["The airway comes after the first rhythm assessment. Start CPR and attach the defibrillator first.",null,"Unresponsive with agonal breathing is cardiac arrest. Don't delay compressions for a blood pressure or a glucose."],ok:"CPR started. NCC is updated and help is on the way. Pads next.",src:"CPG 2.1 pp.34, 36"},
-  ord:["tm","fb","cause","trans","sga","iv","adr","amio300","amio150","vec","prep","lucas"],
+   no:["The airway comes after the first rhythm assessment. Start CPR and attach the defibrillator first.",null,"Unresponsive with agonal breathing is cardiac arrest. Don't delay compressions for a blood pressure or a glucose."],radio:"NCC, cardiac arrest confirmed. CPR in progress. We need further help on scene.",reach:"NCC is updated and help is on the way. Getting the LP15 for the pads.",src:"CPG 2.1 pp.34, 36"},
+  ord:["tm","fb","switch","cause","trans","sga","iv","adr","amio300","amio150","vec","prep","lucas"],
   cause:{say:"His son: “He had chest pain for an hour, then he collapsed. He had a stent two years ago. No bleeding, no fall.”",o:["Coronary thrombosis","Hypovolaemia","Airway obstruction"],a:0,no:[null,"There is no bleeding and no fluid loss in this history.","He collapsed after an hour of chest pain, and the airway was clear."],
    ask:["His son is here. Do we know why he arrested?","Shall we look for a reversible cause now?"],go:"Ask his son what happened.",done:"Chest pain, then collapse. It points to his heart.",log:"Reversible causes reviewed: coronary thrombosis likely"},
   trans:{o:["Continue on scene until he has ROSC","Transport early, without e-CPR activation","Transport early and activate e-CPR"],a:1,no:["VF that persists after repeated shocks calls for early transport, with CPR and shocks continuing on the way.",null,"The e-CPR criteria include an age under 60. He is 64."],
@@ -36,5 +38,43 @@ const CALLS={
    {k:"sh",t:"Shocks",o:[3,4,5,6].map(n=>[n,n]),w:()=>clN("shock")},
    {k:"adr",t:"Adrenaline, total",o:[0,1,2,3].map(n=>[n,n+" mg"]),w:()=>clN("adr")},
    {k:"amio",t:"Amiodarone, total",o:[0,150,300,450].map(n=>[n,n+" mg"]),w:()=>clN("amio300")*300+clN("amio150")*150},
-   {k:"ice",t:"Cooling measures",o:[["yes","Report them"],["no","Leave them out"]],w:()=>"yes"}]}}
+   {k:"ice",t:"Cooling measures",o:[["yes","Report them"],["no","Leave them out"]],w:()=>"yes"}]}},
+ paed:{n:2,kid:1,w:17.5,title:"Child collapse at home",pt:{name:"Adam",age:5,type:"paediatric arrest",place:"at home"},
+  disp:{no:"004286",loc:"Private home, Al Khor",cls:["EMS","Medical","Collapse, not breathing normally"],pri:"",code:"Zulu",note:"5-year-old boy, collapsed at home, not breathing normally. His father is with him and has telephone guidance."},
+  alt:"Your view on arrival: Adam lies on his back on the living room floor with his eyes closed, his father kneels beside him",
+  chk:[{k:"air",t:"Open the airway",r:"Airway open, nothing in the mouth."},{k:"loc",t:"Check for a response",r:"No response to voice or touch."},{k:"br",t:"Check for breathing",r:"Occasional gasps. He is not breathing normally."}],chkO:["loc","air","br"],
+  first:{o:["30 compressions, then 2 ventilations. Partner: update NCC and request help, then apply the pads","5 ventilations, then CPR at 15:2. Partner: update NCC and request help, then apply the pads","Compressions only for 2 minutes. Partner: update NCC and request help, then apply the pads"],a:1,
+   no:["30 compressions first is the adult sequence. In a child, start with 5 ventilations, then 15:2.",null,"A child in cardiac arrest needs ventilations from the start: 5 ventilations, then CPR at 15:2."],radio:"NCC, paediatric cardiac arrest confirmed. CPR in progress. We need further help on scene.",reach:"NCC is updated and help is on the way. Getting the LP15 for the pads.",src:"CPG 2.3 p.44"},
+  vent5:"Five ventilations first. Watching for chest rise.",
+  weight:{q:"Which weight do you use for the energy and the drugs?",sub:"His father: “He was weighed at the health centre last week. 17 and a half kilos.”",o:["18 kg, from the age-based formula","17.5 kg, the weight his father gives","20 kg, estimated from his height"],a:1,no:["The age-based formula is for when the actual weight isn't available. His father knows it.",null,"Don't estimate. His father knows the actual weight."],src:"CPG 2.3 p.43",say:"17.5 kilos. I'm writing it down.",log:"Weight 17.5 kg, from his father"},
+  ord:["tm","fb","switch","cause","sga","iv","adr","amio"],
+  sga:{q:"Which SGA size?",sub:"He weighs 17.5 kg.",o:["Size 1.5","Size 2","Size 2.5"],a:1,no:["Size 1.5 is for 5–12 kg.",null,"Size 2.5 is for 25–35 kg."],src:"CPG 2.3 p.43"},
+  rate:{q:"The SGA is in. How do we continue?",sub:"There is good chest rise and no air leak.",o:["Continuous compressions, 10 ventilations per minute","Continuous compressions, 20 ventilations per minute","15:2, stopping compressions for each ventilation"],a:1,no:["10 per minute is the rate over 12 years. He is 5.",null,"With the SGA in, compressions are continuous. Go back to 15:2 only if there is an air leak."],src:"CPG 2.3 p.45",say:"Continuous compressions. One ventilation every 3 seconds.",log:"SGA in: continuous compressions, 20 ventilations per minute"},
+  cause:{say:"His father: “He was playing in his grandfather's room. I found the heart tablets open on the floor and some are missing. He wasn't ill and he didn't choke.”",o:["Toxins","Hypoxia from choking","Hypovolaemia"],a:0,no:[null,"Nothing suggests choking: the airway was clear and he wasn't eating.","There is no bleeding and no fluid loss in this history."],
+   ask:["His father is here. Do we know why he arrested?","Shall we look for a reversible cause now?"],go:"Ask his father what happened.",done:"He may have swallowed heart tablets. I'll bring the packet with us.",log:"Reversible causes reviewed: toxins likely (heart tablets)"},
+  move:{q:"He has a pulse. What is the plan?",o:["Carry him to the ambulance now and drive as fast as possible","Avoid rapid movement for up to 10 minutes and prenotify the hospital","Stay on scene until he regains consciousness"],a:1,no:["Rapid movement soon after ROSC may cause re-arrest. Avoid it for up to 10 minutes, and prenotify the hospital.",null,"Waiting for consciousness delays hospital care. Avoid rapid movement at first, prenotify, then transport."],src:"CPG 2.6 p.55"},
+  ev:[],
+  due:[["SGA, size 2","CPR after shock 1",1,"sga",0,"The SGA","inserted"],["IV/IO access","CPR after shock 2",2,"iv",0,"IV/IO access","secured"],["Adrenaline 0.01 mg/kg","after 4 minutes of CPR",3,"adr",0,"The first adrenaline","given"],["Amiodarone 5 mg/kg","after shock 3",3,"amio",0,"Amiodarone","given"]],
+  ok:["Airway, access and drugs were all on time, without a prompt.","All pauses in compressions were under 5 seconds."],
+  vent:"<b>Ventilation:</b> 5 ventilations, then 15:2. With the SGA in, continuous compressions and 20 ventilations per minute from 1 to 8 years. If the SGA leaks, go back to 15:2. Source: CPG 2.3 pp.44–45",src:"CPG 2.3 pp.42–45 · CPG 2.6 pp.54–56",
+  post:{"ccrosc:o2":()=>`Adam has a pulse after ${clN("shock")} shocks. He is ventilated through the SGA. Oxygen first?`,"ccrosc:bp":()=>"Oxygen is in range. His blood pressure is low for his age.","ccrosc:co2":()=>"The bolus is in and his pressure is better. Look at the EtCO₂.","ccrosc:dest":()=>"Help is here with the stretcher. Do we move him?",
+   "ccice:decide":()=>"Adam is still comatose, GCS 3. Do we cool him?","clhand:h":()=>"The hospital is on the line. Give the prenotification, from memory."},
+  hand:{line:()=>`Paediatric arrest at home, ROSC at ${txFmt(P.call.rosc||0)}. Complete the rest.`,h:"Go back over the call: his weight, each shock, then the drugs given after the 3rd.",src:"CPG 2.6 p.55 (prenotification)",f:[
+   {k:"wt",t:"Weight",o:[[15,"15 kg"],[17.5,"17.5 kg"],[18,"18 kg"]],w:()=>17.5},
+   {k:"sh",t:"Shocks at 70 J",o:[3,4,5,6].map(n=>[n,n]),w:()=>clN("shock")},
+   {k:"adr",t:"Adrenaline, total",o:[[0,"0 mg"],[.175,"0.175 mg"],[.35,"0.35 mg"],[1,"1 mg"]],w:()=>+(clN("adr")*.175).toFixed(3)},
+   {k:"amio",t:"Amiodarone, total",o:[[0,"0 mg"],[87.5,"87.5 mg"],[175,"175 mg"],[300,"300 mg"]],w:()=>clN("amio")*87.5},
+   {k:"cau",t:"Likely cause",o:[["tox","Toxins"],["hyp","Choking"],["vol","Hypovolaemia"]],w:()=>"tox"}]}}
+};
+
+/* Update cards of the calls ("Updated in v2.6", shown by clUpd in call.js after the decision). was = earlier practice, only where the course has it; now = v2.6; tag = other heading (a circular).
+   Only changes already documented in the course (question bank, diagnostic, CC_EV) with their source: add a card only when the change from v2.5 is confirmed. */
+const CL_UPD={
+ vec:{tag:"Updated by staff circular",t:"Vector change and DSED",was:"CCPs could use DSED.",now:"DSED is suspended from 6 December 2026. After 3 consecutive shocks with the rhythm still shockable, APs and CCPs move the pads to anterior-posterior.",src:"Staff Circular AS/SC 26-85 · CPG 2.1 p.34"},
+ trans:{tag:"Updated by staff circular",t:"Refractory VF/VT",now:"Consider the e-CPR criteria and start transport early. Continue high-quality compressions and timely defibrillation.",src:"Staff Circular AS/SC 26-85 · CPG 2.9 p.60"},
+ amio:{t:"Second amiodarone dose",was:"150 mg after the 4th shock.",now:"150 mg after the 5th shock.",src:"CPG 2.1 · Summary p.1"},
+ nmb:{t:"CPR-induced consciousness",now:"Neuromuscular blocking drugs must not be given. If the consciousness continues without ROSC, CCPs should consider ketamine 1 mg/kg IV/IO.",src:"CPG 2.8 p.59 · CPG 2.1 p.35"},
+ kvent:{t:"Ventilation rate in a child",was:"Avoid excessive ventilation. No rate by age was given.",now:"With an advanced airway: under 1 year 25, 1–8 years 20, 8–12 years 15, over 12 years 10 per minute.",src:"CPG 2.3 p.45 (v2.5 p.44)"},
+ apkid:{t:"Pads under 25 kg",was:"Anterior-lateral first; anterior-posterior for a vector change after 3 shocks.",now:"Under 25 kg, anterior-posterior is the first choice. Over 25 kg, either position.",src:"CPG 2.3 p.42 (v2.5 p.41)"},
+ ice:{t:"Cooling after ROSC",was:"Monitor the temperature, avoid hypothermia and hyperthermia.",now:"Comatose adult after a medical arrest: ice packs to the axillae and groin, not below 33 °C. Tell the hospital.",src:"CPG 2.6 p.55 (v2.5 p.52)"}
 };

@@ -1,7 +1,8 @@
 /* ============================ RHYTHM CHECK (native) ============================
    Real monitor strips and answers supplied by the instructor (rhythms.docx, strips numbered in document order; cropped to
    the ECG in rx/ecg/): the rhythms crews find hard on scene. Every patient is in cardiac arrest, so the only decision is
-   shockable or not, within 5 seconds (RY_SEC); tachyarrhythmias with a pulse are left out on purpose. After a wrong
+   shockable or not, within 5 seconds (RY_SEC), on the LIFEPAK 15 screen (ryLp, traces in js/content/rhythm-traces.js); the printed
+   strip with its squares comes after the decision, to explain it; tachyarrhythmias with a pulse are left out on purpose. After a wrong
    decision only, P waves → QRS → rate explain it: fast + no P waves + wide QRS = shockable (pulseless VT); no organised QRS = shockable (VF).
    All feedback is built from the answer key below: don't add findings to a strip that the instructor has not given. */
 const RY_SEC=5;
@@ -41,6 +42,25 @@ const ryImg=(R,cls="")=>`<img class="${cls}" src="${rySrc(R)}" alt="ECG strip" d
 const ryMon=(st,R)=>`<div class="mon ry-mon"><div class="ry-scr${st.q===0?" live":""}" tabindex="0" role="group" aria-label="ECG strip, scrolls sideways on a small screen">${ryImg(R)}</div>
    <div class="ry-bar"><span>1 square = 0.2 s</span><span class="ry-pulse">Cardiac arrest · <b>no pulse</b></span></div></div>`;
 
+// LIFEPAK 15 screen: the same recording as a moving trace, swept like the monitor does (RY_SW seconds across); starts with the countdown (st.t0)
+const RY_SW=4.8,RY_DEV="rx/lp15-screen.webp";
+// en = energy shown in the corner of the screen (the picture says 200 J)
+const ryLp=en=>`<div class="ry-lp" role="img" aria-label="LIFEPAK 15 screen with the moving ECG trace. No heart rate is shown."><div class="ry-lpi"><img src="${RY_DEV}" alt="" draggable="false"><b class="hr" aria-hidden="true">---</b><span class="ld" aria-hidden="true">Paddles</span>${en?`<span class="en" aria-hidden="true">${en}J</span>`:""}<canvas id="rytr" aria-hidden="true"></canvas></div></div>`;
+// drawn sinus rhythm at 92/min in the same format as the recordings: there is no recording of ROSC
+const RY_SIN=(()=>{const sp=110,n=Math.round(sp*60/92),pt=[[0,0],[5,0],[9,-5],[13,0],[19,0],[21,4],[24,-36],[27,9],[29,0],[38,0],[47,-11],[55,0],[n,0]],y=x=>{const i=Math.max(1,pt.findIndex(p=>p[0]>=x)),[a,b]=pt[i-1],[c,d]=pt[i];return b+(d-b)*(x-a)/(c-a);},lo=[],hi=[];for(let i=0;i<n;i++){const v=[y(i),y(Math.min(n,i+.5)),y(Math.min(n,i+1))];lo.push(Math.max(...v));hi.push(Math.min(...v));}return {sp,lo,hi};})();
+function rySweep(st,T=RY_TR[st.order&&st.order[st.k]]){
+  const cv=document.getElementById("rytr");if(!cv||!T)return;
+  const x=cv.getContext("2d"),n=T.lo.length,w=T.sp*RY_SW,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const fr=()=>{if(!cv.isConnected||!P||P.sx!==st)return;
+    const d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight,k=W/w,sy=H/150,m=H/2,i1=!st.t0?-1:still?Math.floor(w)-1:Math.floor((performance.now()-st.t0)/1000*T.sp);
+    if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+    x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.strokeStyle="#3CFF5A";x.lineWidth=Math.max(1.5,W/400);x.lineJoin=x.lineCap="round";x.beginPath();
+    let p=null;for(let i=Math.max(0,Math.ceil(i1-w*(still?1:.96)));i<=i1;i++){const j=i%n,lo=T.lo[j],hi=T.hi[j],X=i%w*k;if(lo===null)continue;
+      if(p&&X>=p[0]&&X-p[0]<14*k)x.lineTo(X,m+(lo+hi)/2*sy);x.moveTo(X,m+lo*sy);x.lineTo(X,m+hi*sy);x.moveTo(X,m+(lo+hi)/2*sy);p=[X];}
+    x.stroke();if(!still||!st.t0)requestAnimationFrame(fr);};
+  fr();
+}
+
 /* ---------- wording ---------- */
 // the question heading takes the focus after each answer, so that no answer looks preselected
 const ryHead=t=>`<h3 class="q3 ry-qh" tabindex="-1">${t}</h3>`;
@@ -67,25 +87,25 @@ function ryEndHTML(st){
 /* ---------- stage: st.k = strip, st.q = 0 decide, 1–3 questions (only after a wrong decision, st.redo), 5 verdict ---------- */
 function ryCall(st,R){const s=st.time[R.id],d=`<b>${RY_D[R.d].toLowerCase()}</b>`;
   return `<p class="ry-call ${st.redo?"no":"ok"}" role="status">${st.redo?I.x:I.check}<span>${st.redo?`Incorrect. This rhythm is ${d}.`:`Correct: ${d}.`} Decided in ${s.toFixed(1)} s${s>RY_SEC?`, over the ${RY_SEC}-second limit`:""}.${st.redo?" What on the strip explains it?":""}</span></p>`;}
-TXS.rhythm={phases:["intro",...RY_SET.map((_,i)=>"r"+i),"end"],init:st=>{st.tag="rhythm";st.ry=1;st.order=txShuffle(RY_SET);st.k=0;st.q=0;st.miss={};st.time={};st.pre=st.order.map(id=>{const m=new Image();m.src=rySrc(ryBy(id));return m;});},
- guide:()=>[["thinking",`These are real monitor strips. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. If the decision is wrong, find what on the strip explains the right one.`]],
+TXS.rhythm={phases:["intro",...RY_SET.map((_,i)=>"r"+i),"end"],init:st=>{st.tag="rhythm";st.ry=1;st.order=txShuffle(RY_SET);st.k=0;st.q=0;st.miss={};st.time={};st.pre=[RY_DEV,...st.order.map(id=>rySrc(ryBy(id)))].map(s=>{const m=new Image();m.src=s;return m;});},
+ guide:()=>[["thinking",`These are real recordings, shown on the LIFEPAK 15 screen. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. The printed strip then explains the answer.`]],
  hint:(c,st)=>st.phase==="end"||st.q===5?"":st.q>0?RY_Q[st.q-1].h:"Organised or chaotic? If organised: is it fast, without P waves, and wide?",
  body:st=>{
   const n=st.order.length;
   if(st.phase==="intro") return `<ol class="stages">${[`Decide within ${RY_SEC} seconds`,"Check the criteria","Compare look-alikes"].map((x,i)=>`<li><b>${i+1}</b>${x}</li>`).join("")}</ol>`;
   if(st.phase==="end") return ryEndHTML(st);
-  const R=ryR(st),mon=`<span class="label">Rhythm ${st.k+1} of ${n}</span>`+ryMon(st,R);
+  const R=ryR(st),lab=`<span class="label">Rhythm ${st.k+1} of ${n}${st.q?" · printed strip":""}</span>`,mon=st.q?lab+ryMon(st,R):`<div class="ry-top">${lab}<span class="ry-pulse">Cardiac arrest · <b>no pulse</b></span></div>`+ryLp();
   if(st.q===0) return mon+`<div class="ry-clk" id="ryclk"><i></i><b>${RY_SEC} s</b></div>`+ryHead("Is this rhythm shockable?")+`<div class="seg ry-seg big">${RY_D.map((o,i)=>`<button class="segb" data-tx="ryd" data-i="${i}">${o}</button>`).join("")}</div>`;
   if(st.q===5) return mon+(st.redo?"":ryCall(st,R))+`<div class="ry-ver ${RY_C[R.d]}" role="status"><span>${RY_D[R.d]}</span><h3>${ryName(R)}</h3>${ryCritHTML(R)}<p>${ryRule(R)}</p></div>`+ryCmpHTML(st,R);
   const q=RY_Q[st.q-1];
   return mon+ryCall(st,R)+
    ryHead(q.q)+`<div class="seg ry-seg">${q.o.map((o,i)=>`<button class="segb" data-tx="ryq" data-i="${i}">${o}</button>`).join("")}</div>`+ryFinds(R,st.q-1);},
- after:st=>{const sc=document.querySelector("#player .ry-mon .ry-scr");if(sc&&st.q>0){sc.scrollLeft=st.sl||0;sc.addEventListener("scroll",()=>{st.sl=sc.scrollLeft;},{passive:true});}ryClock(st);},
+ after:st=>{const sc=document.querySelector("#player .ry-mon .ry-scr");if(sc&&st.q>0){sc.scrollLeft=st.sl||0;sc.addEventListener("scroll",()=>{st.sl=sc.scrollLeft;},{passive:true});}ryClock(st);if(st.q===0&&st.phase!=="intro")rySweep(st);},
  foot:st=>st.phase==="intro"?`<button class="btn wide" data-tx="rygo">Start</button>`:st.phase==="end"?`<button class="btn wide" data-tx="ryend">Continue</button>`:st.q===5?`<button class="btn wide" data-tx="rynext">${st.k<st.order.length-1?"Next rhythm":"See the summary"}</button>`:""};
-// decision countdown: starts once the strip is visible, keeps running on a redraw; over time is recorded, not blocked
+// decision countdown: starts with the trace, once the LP15 picture is visible, keeps running on a redraw; over time is recorded, not blocked
 function ryClock(st){
   clearInterval(P.ryT);if(st.q!==0||st.phase==="intro")return;
-  const im=document.querySelector("#player .ry-mon img");
+  const im=document.querySelector("#player .ry-lp img");
   const tick=()=>{const el=document.getElementById("ryclk");if(!P||P.sx!==st||st.q!==0||!el){clearInterval(tm);return;}
     if(!st.t0){if(im&&!im.complete)return;st.t0=performance.now();}
     const left=RY_SEC-(performance.now()-st.t0)/1000,over=left<=0;el.querySelector("i").style.width=Math.max(0,left/RY_SEC*100)+"%";el.querySelector("b").textContent=over?"Time is up: decide now":Math.ceil(left)+" s";

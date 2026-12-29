@@ -16,7 +16,15 @@ let wanted=false;
 function fetch3(){if(state!=="idle")return;state="loading";if(window.THREE){state="loaded";return;}const s=document.createElement("script");s.src="js/vendor/three.min.js";
   s.onload=()=>{state="loaded";if(wanted)want();redraw();};s.onerror=()=>{state="off";redraw();};document.head.appendChild(s);}
 function redraw(){const x=typeof P!=="undefined"&&P&&P.sx;if(x&&x.syr&&document.querySelector(".wb"))drawPlayer(wbDrawOpen(x)?wbFoc(x)||".wd-stage":wbFoc(x));}
-function want(){if(state==="ready")return true;wanted=true;if(state==="idle")fetch3();if(state==="loaded")init();return state==="ready";}
+function want(){if(state==="ready")return true;wanted=true;if(state==="idle")fetch3();if(state==="loaded")build();return state==="ready";}
+// the tray is built in short slices and the graphics card prepares its materials in parallel (compileAsync), so the page never freezes; until then loading() is true and the lesson shows its placeholder.
+// Started when the trauma module or one of its lessons opens (js/app.js)
+async function build(){if(state!=="loaded")return;state="building";const nap=()=>new Promise(r=>setTimeout(r,16)),mats=()=>Promise.race([R.compileAsync(B3.g,cam,scene),new Promise(r=>setTimeout(r,20000))]);
+  await nap();init();if(state==="off"){redraw();return;}
+  try{await nap();cabinBake(innerWidth<=600?390:612,innerWidth<=600?554:408);await nap();if(!B3.g)benchBuild();await nap();
+    await mats();const tm=R.toneMapping,rt=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType});   // second set: the same materials seen through the fluid (transmission pass)
+    R.toneMapping=T.NoToneMapping;R.setRenderTarget(rt);const p=mats();R.setRenderTarget(null);R.toneMapping=tm;await p;rt.dispose();}catch(e){R.setRenderTarget(null);R.toneMapping=T.ACESFilmicToneMapping;console.warn(e);}
+  if(state==="building")state="ready";redraw();}
 addEventListener("load",()=>setTimeout(()=>(window.requestIdleCallback||(f=>setTimeout(f,0)))(fetch3),1500));
 function init(){try{T=window.THREE;cv=document.createElement("canvas");cv.className="wd3-cv";cv.setAttribute("aria-hidden","true");
     R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:"high-performance"});}catch(e){state="off";return;}
@@ -27,8 +35,7 @@ function init(){try{T=window.THREE;cv=document.createElement("canvas");cv.classN
   const key=new T.DirectionalLight(0xffffff,1.5);key.position.set(-25,40,50);scene.add(key);const rim=new T.DirectionalLight(0xdfe9ff,.6);rim.position.set(30,-10,-30);scene.add(rim);
   scene.add(new T.HemisphereLight(0xf6fbff,0x8796a4,.45));
   rig=new T.Group();scene.add(rig);syringe();hands();
-  cv.addEventListener("webglcontextlost",e=>{e.preventDefault();state="off";});
-  state="ready";}
+  cv.addEventListener("webglcontextlost",e=>{e.preventDefault();state="off";});}
 /* ---------- ambulance cabin behind the work: built once, rendered out of focus into the background, static (no swaying) ---------- */
 let CB=null;
 function cabinBuild(){const C=new T.Scene(),cc=new T.PerspectiveCamera(46,1,.1,220);
@@ -155,7 +162,16 @@ function finger(p,J,R){J.forEach((q,k)=>{const r=R[Math.min(k,R.length-1)];mesh(
 function ell(p,c,sc,rot){const o=mesh(new T.SphereGeometry(1,32,22),glove(),p,5);o.position.set(...c);o.scale.set(...sc);if(rot)o.rotation.set(...rot);return o;}
 function forearm(p,a,b,r0,r1){bone(p,a,b,r0,r1);const A=V3(...a),B=V3(...b),cf=mesh(new T.TorusGeometry(r0*1.08,.13,8,32),glove(),p,5);cf.position.copy(A).lerp(B,.16);cf.quaternion.setFromUnitVectors(V3(0,0,1),B.clone().sub(A).normalize());}
 // opening the ampoule: one hand holds the body (thumb in front low on the body, fingers wrapped behind), the other pinches the head between thumb and index and follows it as it bends
-function handSnap(){const g=new T.Group();scene.add(g);
+// hands of the snap window from the user's picture (SNAP_HANDS): each hand is a flat layer behind the ampoule, with its thumb again in front of it, so the glass sits in the grip.
+// Three layers in one plane: solid (the fluid only refracts solid things), the same with soft edges, and the thumb drawn last over the glass. HPX = picture pixels per cm, HNK = the neck of the ampoule in the picture
+const HPX=44,HNK=[651,481],HTH={up:[[645,474],[646,436],[655,408],[672,380],[705,350],[750,322],[800,298],[850,268],[864,248],[1394,100],[1394,480]],lo:[[652,516],[641,490],[600,487],[480,508],[370,600],[142,880],[142,1022],[340,1022],[400,800],[496,652],[520,632],[550,609],[600,598],[630,577],[650,547]]};
+function handSnap(){if(typeof SNAP_HANDS==="undefined")return handSnapOld();const g=new T.Group();scene.add(g);const hh=new T.Group();g.add(hh);hh.position.y=AMP_NECK;g.userData.hh=hh;
+  for(const k of ["lo","up"]){const [bx,by,bw,bh]=SNAP_HANDS[k].box,im=new Image(),tx=new T.Texture(im);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;im.onload=()=>{tx.needsUpdate=true;};im.src=SNAP_HANDS[k].src;
+    const M=o=>new T.MeshBasicMaterial({map:tx,toneMapped:false,depthWrite:false,...o}),pv=new T.Group();(k==="up"?hh:g).add(pv);if(k==="lo")pv.position.y=AMP_NECK;pv.rotation.y=YAW;
+    const bk=[[bx,by],[bx+bw,by],[bx+bw,by+bh],[bx,by+bh]];[[bk,M({alphaTest:.95}),-6],[bk,M({transparent:true}),0],[HTH[k],M({transparent:true,depthTest:false}),20]].forEach(([p,m,ro])=>{const q=new T.ShapeGeometry(new T.Shape(p.map(([x,y])=>new T.Vector2((x-HNK[0])/HPX,(HNK[1]-y)/HPX)))),a=q.attributes.position,uv=q.attributes.uv;
+      for(let j=0;j<a.count;j++)uv.setXY(j,(a.getX(j)*HPX+HNK[0]-bx)/bw,1-(HNK[1]-a.getY(j)*HPX-by)/bh);mesh(q,m,pv,ro);});}
+  return g;}
+function handSnapOld(){const g=new T.Group();scene.add(g);
   // lower hand (holds the body)
   finger(g,[[-3.0,-1.35,.85],[-2.3,-.5,1.4],[-1.45,.2,1.62],[-.6,.6,1.35]],[.9,.84,.78,.72]);            // thumb
   finger(g,[[-2.55,2.05,-.55],[-1.15,2.2,-1.25],[.2,2.25,-1.5],[1.15,2.2,-.95]],[.84,.79,.74,.7]);        // index, wrapped behind
@@ -178,13 +194,113 @@ const K=.06,TV=(x,y,h=0)=>new T.Vector3((x-450)*K,h,(y-300)*K),B3={drag:null,dro
 const pkT=(o,k,v)=>{o.userData.pk={k,v};return o;};
 function rrect(w,d,r){const s=new T.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 const hitM=()=>new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
-const HALO={chart:[140,330,6.5],bag:[400,300,2.4],basin:[700,492,7],a0:[130,520,2.4],a1:[200,520,2.4],check:[130,520,2.4],label:[140,115,8],sharps:[820,135,5.5],mix:[420,165,9],give:[420,165,9],set:[645,222,5],line:[300,430,3],tap:[523,664,3]};
+const HALO={chart:[140,330,6.5],bag:[400,300,2.4],basin:[700,492,7],a0:[130,520,2.4],a1:[200,520,2.4],check:[130,520,2.4],label:[140,115,8],sharps:[820,135,5.5],mix:[420,165,9],give:[420,165,9],set:[645,222,5],line:[300,430,3],tap:[523,700,3]};
+/* ---------- the patient's arm on the bench: a child's right arm, palm up, sleeve on the left, hand on the right. One smooth shape (signed distance function, meshed once
+   with surface nets), so elbow, wrist, palm and fingers run into each other like skin. Units cm, origin = AO on the worktop, x towards the hand, z towards the viewer. ---------- */
+const TAP=[523,700,6.5],AO=[470,712];
+const smn=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k/4;};
+const cone=(x,y,z,a,b,r0,r1)=>{const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],t=Math.min(1,Math.max(0,((x-a[0])*u+(y-a[1])*v+(z-a[2])*w)/(u*u+v*v+w*w)));const p=x-a[0]-u*t,q=y-a[1]-v*t,s=z-a[2]-w*t;return Math.sqrt(p*p+q*q+s*s)-r0-(r1-r0)*t;};
+// fingers (index to little), then the thumb: joints from the knuckle to the tip and the radius at each joint; relaxed, slightly curled
+const FNG=[[[17.2,1.75,1.75],[19.5,2.0,2.1],[20.9,2.75,2.25],[21.7,3.6,2.3]],[[17.4,1.75,.6],[20.0,2.1,.7],[21.5,3.0,.75],[22.3,3.95,.75]],[[17.3,1.75,-.55],[19.7,2.25,-.65],[21.0,3.25,-.7],[21.6,4.2,-.7]],[[16.9,1.75,-1.6],[18.7,2.3,-1.9],[19.7,3.15,-2.0],[20.15,3.95,-2.0]],[[13.6,2.0,2.0],[15.3,2.5,3.45],[16.9,2.95,3.95],[18.1,3.3,4.0]]],
+ FNR=[[.74,.66,.58,.48],[.76,.68,.6,.5],[.72,.64,.57,.47],[.64,.56,.5,.42],[.95,.76,.68,.54]];
+const AX=[[-24,2.5,.5],[-6,2.5,.15],[-5,2.45,.1],[1.5,2.5,0],[1.5,2.45,0],[12.4,2.45,0],[13.3,2.0,1.35],[15.2,2.3,2.05],[13.4,1.95,-1.35],[16.0,1.95,-1.6],[17.2,1.95,1.5],[16.9,1.95,-1.5]];
+function armD(x,y,z){const q=Math.min(1,Math.max(0,(x-1)/11)),yy=2.45+(y-2.45+.4*q)/(1-.2*q);
+  let d=cone(x,yy,z,AX[0],AX[1],3.2,2.75);d=smn(d,cone(x,yy,z,AX[2],AX[3],2.7,2.85),1.4);d=smn(d,cone(x,yy,z,AX[4],AX[5],2.8,1.95),1.2);
+  if(x>9){const bx=Math.abs(x-15.1)-1.9,by=Math.abs(y-1.7)-.25,bz=Math.abs(z)-1.65-.05*(x-13);let h=Math.sqrt(Math.max(bx,0)**2+Math.max(by,0)**2+Math.max(bz,0)**2)+Math.min(Math.max(bx,by,bz),0)-.78;
+    h=smn(h,cone(x,y,z,AX[6],AX[7],1.0,.85),.7);h=smn(h,cone(x,y,z,AX[8],AX[9],.92,.75),.7);h=smn(h,cone(x,y,z,AX[10],AX[11],.68,.62),.5);
+    d=smn(d,h,1.6);let f=9;for(let i=x>11?0:5;i<5;i++){const J=FNG[i];let g=9;for(let k=1;k<4;k++)g=smn(g,cone(x,y,z,J[k-1],J[k],FNR[i][k-1],FNR[i][k]),.12);if(i===4)d=smn(d,g,.7);else f=Math.min(f,g);}d=smn(d,f,.45);}
+  return d;}
+// skin folds as [points, half-width, depth]: elbow, wrist, the three palm lines, finger joints (added below)
+const FOLD=[[[[-5.2,-2.6],[-4.7,-.8],[-4.8,1],[-5.4,2.6]],.24,.09],[[[-6.1,-2],[-5.7,0],[-6.2,2]],.2,.05],[[[12.0,-1.7],[12.25,0],[12.0,1.7]],.17,.07],[[[12.6,-1.4],[12.8,0],[12.6,1.4]],.14,.04],
+ [[[13.4,.5],[14.4,.75],[15.6,1.35],[16.4,2.3]],.17,.09],[[[14.6,-1.7],[15.4,-.4],[16.0,.9],[16.5,2.1]],.15,.07],[[[16.0,-2.1],[16.5,-1.0],[16.9,.2],[17.4,.95]],.15,.07]];
+FNG.forEach((J,i)=>{for(const k of [0,1,2]){if(i===4&&!k)continue;const p=J[k],r=FNR[i][k]*.8,dx=k?0:.55;FOLD.push([[[p[0]+dx-(k?.12:0),p[2]-r],[p[0]+dx-(k?.12:0),p[2]+r]],.13,.05]);}});
+const FX=FOLD.map(([pt,w])=>[Math.min(...pt.map(p=>p[0]))-3*w,Math.max(...pt.map(p=>p[0]))+3*w]),F0=[0,0];
+const fold=(x,y,z)=>{if(y<1.9)return F0;let g=0,m=0;for(let q=0;q<FOLD.length;q++){if(x<FX[q][0]||x>FX[q][1])continue;const [pt,w,dp]=FOLD[q];for(let i=1;i<pt.length;i++){const a=pt[i-1],b=pt[i],u=b[0]-a[0],v=b[1]-a[1],t=Math.min(1,Math.max(0,((x-a[0])*u+(z-a[1])*v)/(u*u+v*v))),e=Math.sqrt((x-a[0]-u*t)**2+(z-a[1]-v*t)**2)/w;if(e<3){const s=Math.exp(-e*e);g=Math.max(g,s*dp);m=Math.max(m,s*Math.min(1,dp*10));}}}return [g,m];};
+const armS=(x,y,z)=>armD(x,y,z)+fold(x,y,z)[0];
+// size by age: AS = [length, thickness], full size from 10 years; a toddler's arm is shorter but relatively thicker. It is scaled about the cannula (x = -.6)
+let AS=[1,1];const armSize=a=>{const k=Math.min(1,Math.max(0,(a-1)/9));return [.66+.34*k,.76+.24*k];};
+const armTop=(x,z)=>AS[1]*armTop1(-.6+(x+.6)/AS[0],z/AS[1]);
+const armTop1=(x,z)=>{let y=9;for(let i=0;i<60;i++){const d=armD(x,y,z);if(d<.004)break;y-=d*.8;if(y<0)return 0;}return y;};
+function armSkin(){const h=.2,x0=-24,y0=-.6,z0=-3.8,nx=236,ny=35,nz=45,D=new Float32Array(nx*ny*nz).fill(9),id=(i,j,k)=>i+nx*(j+ny*k),B=5;
+  // blocks far from the surface are skipped
+  for(let k=0;k<nz;k+=B)for(let j=0;j<ny;j+=B)for(let i=0;i<nx;i+=B){const c=armD(x0+(i+2)*h,y0+(j+2)*h,z0+(k+2)*h);if(Math.abs(c)>1.3){if(c<0)for(let c2=k;c2<Math.min(k+B,nz);c2++)for(let b=j;b<Math.min(j+B,ny);b++)for(let a=i;a<Math.min(i+B,nx);a++)D[id(a,b,c2)]=-9;continue;}
+    for(let c2=k;c2<Math.min(k+B,nz);c2++)for(let b=j;b<Math.min(j+B,ny);b++)for(let a=i;a<Math.min(i+B,nx);a++)D[id(a,b,c2)]=armS(x0+a*h,y0+b*h,z0+c2*h);}
+  const V=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],C=[],F=[],c1=new T.Color(),mixC=(a,b,t)=>a.lerp(b,Math.min(1,Math.max(0,t))),cb=new T.Color(0xb57a59),cp=new T.Color(0xc4836a),ct=new T.Color(0xc9715f),cf=new T.Color(0x8a4c37),cv=new T.Color(0x8d7a78);
+  const q=new Float32Array(8),OF=[0,1,2,3,4,5,6,7].map(e=>id(e&1,e>>1&1,e>>2));
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const o=id(i,j,k);let neg=0;for(let e=0;e<8;e++)if((q[e]=D[o+OF[e]])<0)neg++;if(!neg||neg===8)continue;let n=0,sx=0,sy=0,sz=0;
+    for(let e=0;e<8;e++)for(const b of [1,2,4])if(!(e&b)&&(q[e]<0)!==(q[e|b]<0)){const t=q[e]/(q[e]-q[e|b]);sx+=(e&1)+(b===1?t:0);sy+=(e>>1&1)+(b===2?t:0);sz+=(e>>2)+(b===4?t:0);n++;}
+    if(!n)continue;const x=x0+(i+sx/n)*h,y=y0+(j+sy/n)*h,z=z0+(k+sz/n)*h,E=.06;V[id(i,j,k)]=P.length/3;P.push(x,y,z);
+    const a=armS(x+E,y-E,z-E),b=armS(x-E,y-E,z+E),c=armS(x-E,y+E,z-E),d=armS(x+E,y+E,z+E),g=new T.Vector3(a-b-c+d,c+d-a-b,b+d-a-c).normalize();N.push(g.x,g.y,g.z);
+    // colour: palm pinker than the forearm, fingertips redder, folds darker, faint veins on the forearm
+    c1.copy(cb);mixC(c1,cp,(x-11)/3);let tip=9;FNG.forEach(J=>{tip=Math.min(tip,Math.hypot(x-J[3][0],y-J[3][1],z-J[3][2]));});mixC(c1,ct,.75*(1-tip/1.7));if(x>13&&x<17)mixC(c1,ct,.35*Math.min(1,Math.abs(z)/2));
+    if(x>-9&&x<12&&g.y>.3){const v1=Math.abs(z-.9-.5*Math.sin(x*.45)),v2=Math.abs(z+1.1+.4*Math.sin(x*.5+1));mixC(c1,cv,.2*Math.max(Math.exp(-v1*v1*14),Math.exp(-v2*v2*14)));}
+    mixC(c1,cf,.55*fold(x,y,z)[1]);c1.multiplyScalar(.97+.06*(Math.sin(x*2.1+z*1.7)*Math.sin(z*2.9-x*.8)*.5+.5));if(y<1)c1.multiplyScalar(.7+.3*Math.max(0,y));C.push(c1.r,c1.g,c1.b);}
+  const qd=(a,b,c,d,s)=>{if(a<0||b<0||c<0||d<0)return;if(s)F.push(a,b,c,a,c,d);else F.push(a,c,b,a,d,c);};
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const s=D[id(i,j,k)]<0;
+    if(s!==D[id(i+1,j,k)]<0)qd(V[id(i,j-1,k-1)],V[id(i,j,k-1)],V[id(i,j,k)],V[id(i,j-1,k)],s);
+    if(s!==D[id(i,j+1,k)]<0)qd(V[id(i-1,j,k-1)],V[id(i-1,j,k)],V[id(i,j,k)],V[id(i,j,k-1)],s);
+    if(s!==D[id(i,j,k+1)]<0)qd(V[id(i-1,j-1,k)],V[id(i,j-1,k)],V[id(i,j,k)],V[id(i-1,j,k)],s);}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));g.setAttribute("color",new T.Float32BufferAttribute(C,3));g.setIndex(F);return g;}
+// a film or tape that follows the skin
+function skinPatch(x0,x1,z0,z1,off){const n=28,m=28,P=[],U=[],F=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*j/m;P.push(x,armTop(x,z)+off,z);U.push(i/n,1-j/m);if(i<n&&j<m){const a=j*(n+1)+i;F.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2);}}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setIndex(F);g.computeVertexNormals();return g;}
+function armBuild(g){const root=new T.Group();root.position.copy(TV(AO[0],AO[1],-.3));g.add(root);B3.arm=root;const arm=new T.Group();root.add(arm);B3.flesh=arm;
+  const sh=mesh(new T.PlaneGeometry(90,11),new T.MeshBasicMaterial({map:tex(256,64,(q,w,h)=>{const r=q.createLinearGradient(0,0,0,h);r.addColorStop(0,"rgba(30,40,55,0)");r.addColorStop(.5,"rgba(30,40,55,.36)");r.addColorStop(1,"rgba(30,40,55,0)");q.fillStyle=r;q.fillRect(0,0,w,h);q.globalCompositeOperation="destination-in";const s=q.createLinearGradient(0,0,w,0);s.addColorStop(.88,"#000");s.addColorStop(.99,"rgba(0,0,0,0)");q.fillStyle=s;q.fillRect(0,0,w,h);}),transparent:true,depthWrite:false}),arm,1);sh.rotation.x=-Math.PI/2;sh.position.set(-20,-.1,.5);
+  mesh(armSkin(),new T.MeshPhysicalMaterial({vertexColors:true,roughness:.56,sheen:.35,sheenColor:0xffb9a0,sheenRoughness:.5,envMapIntensity:.75}),arm);
+  // T-shirt sleeve: runs out of the picture on the left
+  {const n=60,m=40,P=[],F=[];for(let i=0;i<=n;i++){const x=-60+(i/n)*47.6,o=i===n?-.35:0;for(let j=0;j<=m;j++){const a=j/m*2*Math.PI,e=Math.exp((x+12.4)*.9),r=3.55+.2*Math.sin(a*2+x*.33+1)*Math.sin(x*.5+a*.8)+.09*Math.sin(x*.95-a*3)*(1-e)+(x>-14&&i<n?.1:0)+o;P.push(x+(i===n?-.15:.12*Math.sin(a*2)),Math.max(-.1,2.5+r*Math.sin(a)),.4+r*1.03*Math.cos(a));if(i<n&&j<m){const b=i*(m+1)+j;F.push(b,b+1,b+m+1,b+1,b+m+2,b+m+1);}}}
+   const q=new T.BufferGeometry();q.setAttribute("position",new T.Float32BufferAttribute(P,3));q.setIndex(F);q.computeVertexNormals();mesh(q,std(0x55708c,{roughness:.92,side:T.DoubleSide}),arm);}
+  armFit(10);}
+// arm size for this patient, with the dressing, cannula and tap (always their real size) placed on it
+function armFit(age){B3.age=age;AS=armSize(age);const [L,G]=AS,D=Math.max(.8,L);B3.flesh.scale.set(L,G,G);B3.flesh.position.x=-.6*(1-L);
+  if(B3.kit){B3.arm.remove(B3.kit);B3.kit.traverse(o=>{if(o.geometry)o.geometry.dispose();});}const arm=new T.Group();B3.arm.add(arm);B3.kit=arm;TAP[2]=armTop(-.6,0)+1.25;
+  // dressing, as in the arm photo: clear film with a white tape strip across the cannula
+  mesh(skinPatch(-.6-3.3*D,-.6+2.1*D,-2.2*G,2.2*G,.05),new T.MeshPhysicalMaterial({map:tex(320,260,(q,w,h)=>{q.beginPath();q.roundRect(4,4,w-8,h-8,52);q.fillStyle="rgba(255,250,246,.26)";q.fill();q.lineWidth=6;q.strokeStyle="rgba(255,255,255,.6)";q.stroke();q.save();q.clip();q.strokeStyle="rgba(255,255,255,.2)";q.lineWidth=2;for(let i=-h;i<w;i+=13){q.beginPath();q.moveTo(i,0);q.lineTo(i+h*.7,h);q.stroke();}q.restore();}),transparent:true,depthWrite:false,roughness:.25,clearcoat:.6}),arm,3);
+  const ty=armTop(-.6,0),HY=ty+.42,blue=std(0x1d74c4,{roughness:.35}),clr=glassy(0xe4eef2,.3,.9),wh=std(0xf1f3f3,{roughness:.4}),ax=(a,b,r0,r1,m,y=HY,o)=>{const c=mesh(cylX(r0,r1,b-a,a,20),m,arm,o||0);c.position.y=y;return c;};
+  {const cth=mesh(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(-.6-2.4*D,armTop(-.6-2.4*D,0)-.06,0),new T.Vector3(-1.5,HY,0)),4,.11,10),std(0x3f8fd0,{roughness:.3}),arm);cth.renderOrder=2;}
+  ax(-1.7,.3,.3,.44,blue);{const wg=mesh(skinPatch(-1.15,-.05,-1.1,1.1,.12),blue,arm);wg.renderOrder=2;const pt=mesh(new T.CylinderGeometry(.34,.36,.55,20),blue,arm);pt.position.set(-.55,HY+.5,0);}
+  {const tape=tex(128,256,(q,w,h)=>{q.fillStyle="#fbfaf7";q.fillRect(0,0,w,h);q.fillStyle="rgba(120,125,130,.16)";for(let y=6;y<h;y+=9)for(let x=6+(y/9%2)*4;x<w;x+=9)q.fillRect(x,y,2,2);});
+   const tm=new T.MeshStandardMaterial({map:tape,roughness:.85,side:T.DoubleSide});mesh(skinPatch(-1.35,.15,-2.6*G,-.75,.15),tm,arm,4);mesh(skinPatch(-1.35,.15,.75,2.6*G,.15),tm,arm,4);}
+  // short clear connector, then the three-way tap (its blue handle and side port as in the photo); ends are capped until something is connected
+  const tx=(TAP[0]-AO[0])*K,tz=(TAP[1]-AO[1])*K,TY=TAP[2]+.3;
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.2,HY,0],[1,HY+.02,-.05],[1.8,(HY+TY)/2,tz*.6],[tx-.4,TY,tz]].map(q=>V3(...q))),20,.33,16),clr,arm,5);mesh(new T.TorusGeometry(.38,.1,10,24),wh,arm,5).position.set(.45,HY,0);arm.children[arm.children.length-1].rotation.y=Math.PI/2;
+  const tp=new T.Group();arm.add(tp);tp.position.set(tx,TY,tz);pkT(tp,"tap");
+  mesh(new T.CylinderGeometry(.56,.56,.85,28),clr,tp,5);mesh(cylX(.34,.34,1.5,.4,20),clr,tp,5);{const s=mesh(cylX(.34,.34,1.5,.4,20),clr,tp,5);s.rotation.y=Math.PI/2;}
+  const hb=std(0x1f4fd0,{roughness:.32});mesh(new T.CylinderGeometry(.42,.46,.4,24),hb,tp,6).position.y=.55;for(let i=0;i<4;i++){const w=new T.Group();w.rotation.y=i*Math.PI/2;tp.add(w);mesh(cylX(.17,.22,.85,.3,14),hb,w,6).position.y=.6;mesh(new T.SphereGeometry(.22,14,10),hb,w,6).position.set(1.15,.6,0);}
+  const cap=r=>{const w=new T.Group();w.rotation.y=r;tp.add(w);mesh(cylX(.44,.44,.95,1.25,24),wh,w,6);for(let i=0;i<10;i++){const a=i/10*2*Math.PI,b=mesh(new T.BoxGeometry(.75,.07,.07),wh,w,6);b.position.set(1.72,.45*Math.sin(a),.45*Math.cos(a));}return w;};
+  B3.capX=cap(0);B3.capZ=cap(Math.PI/2);mesh(new T.SphereGeometry(2.2,10,8),hitM(),tp);}
+// soft shadows on the tray and the table: the objects are drawn as a flat silhouette, pushed along the light onto the tray (SHD), blurred twice (narrow for the dark line where things touch, wide for the soft edge)
+// and shown on two thin layers under everything. three.js shadow maps are not used: they made every material slower to prepare (+1.4 s before Start). Nothing else is darkened, so the scale, labels and chart keep their contrast.
+const SHD=.4,SHW=96;
+function shadeBuild(g,W,D){const n=768,rt=()=>new T.WebGLRenderTarget(n,n,{depthBuffer:false}),vs="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
+  const c=new T.Camera();c.matrixAutoUpdate=c.matrixWorldAutoUpdate=false;c.layers.set(1);const k=2/SHW;c.projectionMatrix.set(k,k*SHD,0,k*SHD*.4, 0,k*SHD,-k,k*SHD*.4, 0,-.02,0,0, 0,0,0,1);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  const bm=new T.ShaderMaterial({uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:vs,fragmentShader:"varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){float c=0.,n=0.;for(int i=-6;i<=6;i++){float x=float(i),w=exp(-x*x/14.);c+=texture2D(t,v+d*x).r*w;n+=w;}gl_FragColor=vec4(c/n,0.,0.,1.);}",depthTest:false,depthWrite:false,toneMapped:false});
+  const q=new T.Mesh(new T.PlaneGeometry(2,2),bm),qs=new T.Scene();q.frustumCulled=false;qs.add(q);
+  const o=B3.shd={c,bm,qs,qc:new T.Camera(),A:rt(),N:rt(),X:rt(),om:new T.MeshBasicMaterial({color:0xff0000,side:T.DoubleSide,toneMapped:false,depthTest:false,depthWrite:false}),px:1/n};
+  const m=new T.ShaderMaterial({uniforms:{n:{value:o.N.texture},w:{value:o.X.texture}},transparent:true,depthWrite:false,vertexShader:"varying vec2 v;void main(){v=position.xy/"+SHW.toFixed(1)+"+.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:"varying vec2 v;uniform sampler2D n,w;void main(){gl_FragColor=vec4(.03,.09,.2,.3*texture2D(n,v).r+.24*texture2D(w,v).r);}"});
+  [[new T.ShapeGeometry(rrect(W-1,D-1,2)),-.354],[new T.PlaneGeometry(SHW,SHW),-.44]].forEach(([z,y])=>{const p=mesh(z,m,g,-1);p.rotation.x=-Math.PI/2;p.position.y=y;p.raycast=()=>{};p.userData.flat=1;});
+  g.traverse(x=>{const m=x.material;if(x.isMesh&&!x.userData.flat&&m&&!Array.isArray(m)&&m.isMeshStandardMaterial)x.layers.enable(1);});B3.chart.layers.enable(1);
+  // clear things let the light through: only the edge of the bag shades the tray (a hollow, unseen frame) and the glass pieces do not, so the saline never looks dark or cloudy
+  B3.bag.userData.sq.traverse(x=>x.layers.disable(1));for(const k in B3.gl)B3.gl[k].traverse(x=>x.layers.disable(1));
+  const s=rrect(BW,BH,.6);s.holes.push(rrect(BW-1,BH-1,.4));const e=mesh(new T.ShapeGeometry(s),o.om,B3.bag);e.layers.set(1);}
+// drawn again only when something on the tray has moved
+function shadeStep(){const o=B3.shd;let k=B3.pl.position.x;B3.g.children.forEach((x,i)=>{const p=x.position,q=x.rotation;if(x.visible)k+=(i+1)*(1+p.x*1.31+p.y*2.17+p.z*3.73+q.x*5.1+q.y*7.3+q.z*9.7);});if(Math.abs(k-(B3.shK??1e9))<.002)return;B3.shK=k;
+  B3.g.updateMatrixWorld(true);o.c.matrixWorld.copy(B3.g.matrixWorld);o.c.matrixWorldInverse.copy(B3.g.matrixWorld).invert();const bg=scene.background,cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();scene.background=null;scene.overrideMaterial=o.om;R.setClearColor(0,1);R.setRenderTarget(o.A);R.clear();R.render(scene,o.c);scene.overrideMaterial=null;scene.background=bg;
+  const pass=(a,b,x,y)=>{o.bm.uniforms.t.value=a.texture;o.bm.uniforms.d.value.set(x*o.px,y*o.px);R.setRenderTarget(b);R.render(o.qs,o.qc);};
+  pass(o.A,o.X,.7,0);pass(o.X,o.N,0,.7);pass(o.N,o.A,2.2,0);pass(o.A,o.X,0,2.2);R.setRenderTarget(null);R.setClearColor(cc,ca);}
+// fine grain and a few hairline scratches for moulded plastic (roughness and relief from one tileable picture)
+let grC=null;function grain(rx,ry){if(!grC){grC=document.createElement("canvas");grC.width=grC.height=256;const q=grC.getContext("2d"),d=q.createImageData(256,256);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+    for(let i=0;i<65536;i++){const v=196+rnd()*44;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255;}q.putImageData(d,0,0);q.lineWidth=.7;
+    for(let i=0;i<16;i++){const x=20+rnd()*200,y=20+rnd()*200,a=rnd()*6.3,l=8+rnd()*26;q.strokeStyle=`rgba(255,255,255,${.25+rnd()*.35})`;q.beginPath();q.moveTo(x,y);q.lineTo(x+Math.cos(a)*l*.7,y+Math.sin(a)*l*.7);q.stroke();}}
+  const x=new T.CanvasTexture(grC);x.wrapS=x.wrapT=T.RepeatWrapping;x.repeat.set(rx,ry);x.anisotropy=8;return x;}
+const grained=(m,rx,ry,b=.35)=>{m.roughnessMap=m.bumpMap=grain(rx,ry);m.bumpScale=b;return m;};
 function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
-  const wt=mesh(new T.PlaneGeometry(150,120),std(0xb4bec4,{roughness:.75}),g);wt.rotation.x=-Math.PI/2;wt.position.set(0,-.46,10);
+  const wt=mesh(new T.PlaneGeometry(150,120),grained(std(0xb4bec4,{roughness:.85}),14,11),g);wt.userData.flat=1;wt.rotation.x=-Math.PI/2;wt.position.set(0,-.46,10);
   // blue moulded tray with a low rim
-  const W=918*K,D=606*K,blue=std(0x2c6bcf,{roughness:.38}),o=rrect(W,D,2.4);o.holes.push(rrect(W-1.4,D-1.4,1.8));
+  const W=918*K,D=606*K,blue=grained(std(0x2c6bcf,{roughness:.48}),.11,.11),o=rrect(W,D,2.4);o.holes.push(rrect(W-1.4,D-1.4,1.8));
   const rim=mesh(new T.ExtrudeGeometry(o,{depth:2.4,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:2,curveSegments:10}),blue,g);rim.rotation.x=-Math.PI/2;rim.position.y=-.4;
-  const fl=mesh(new T.ShapeGeometry(rrect(W-1,D-1,2)),std(0x3a7bdc,{roughness:.55}),g);fl.rotation.x=-Math.PI/2;fl.position.y=-.36;
+  const fl=mesh(new T.ShapeGeometry(rrect(W-1,D-1,2)),grained(std(0x3a7bdc,{roughness:.66}),.11,.11),g);fl.userData.flat=1;fl.rotation.x=-Math.PI/2;fl.position.y=-.36;
   // saline bag lying flat, ports towards you
   const b=bag();b.rotation.x=-Math.PI/2;b.position.copy(TV(420,165,1.5));g.add(b);b.userData.plane.constant=1e4;pkT(b,"bagbody");B3.bag=b;
   const sc=document.createElement("canvas");sc.width=1200;sc.height=786;B3.stkC=sc;B3.stkT=new T.CanvasTexture(sc);B3.stkT.colorSpace=T.SRGBColorSpace;
@@ -199,7 +315,7 @@ function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
   B3.gl={};for(const k of ["t0","t1","a0","a1"]){const q=ampFull();scene.remove(q.o);let o2;if(k[0]==="t"){q.o.remove(q.top);o2=q.top;}else{q.top.visible=false;q.fl.visible=false;q.sf.visible=false;q.brk.visible=true;o2=q.o;}
     g.add(o2);const [x,y]=WB_GPOS[k];o2.userData.home=TV(x,y-22,k[0]==="t"?.25:.55);o2.position.copy(o2.userData.home);o2.rotation.set(0,k[1]==="1"?.4:-.3,Math.PI/2);o2.scale.setScalar(1.35);{const hp=mesh(new T.SphereGeometry(k[0]==="t"?1.6:2.4,10,8),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),o2);hp.position.y=k[0]==="t"?1:2.6;}pkT(o2,"glass",k);o2.visible=false;B3.gl[k]=o2;}
   // kidney basin
-  const bs=basin();g.add(bs);bs.position.copy(TV(700,492,2.65));bs.userData.str.visible=false;pkT(bs,"basin");B3.bs=bs;
+  const bs=basin();g.add(bs);grained(bs.children[0].material,6,3,.25).roughness=.52;bs.position.copy(TV(700,492,2.65));bs.userData.str.visible=false;pkT(bs,"basin");B3.bs=bs;
   // sharps bin, as in the photo used on the tray (tx/wb/sharps.webp): yellow rounded body, ribbed blue screw lid with the opening, blue carry handle, printed front
   const sb=new T.Group();g.add(sb);sb.position.copy(TV(820,130,-.4));pkT(sb,"sharps");
   const SW=7.4,SD=6.6,SH=8.4,yel=std(0xf5c800,{roughness:.42}),blu=std(0x1f5fd8,{roughness:.35});
@@ -246,19 +362,11 @@ function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
   for(let i=0;i<4;i++){const t=mesh(new T.TorusGeometry(3.2-i*.15,.2,10,64),tube,set,4);t.rotation.x=Math.PI/2;t.position.set(i*.35,.25+i*.06,i*.2);}
   const ch=mesh(cylX(.55,.55,2.4,0,24),glassy(0xe8f2f4,.2,.85),set,4);ch.position.set(2.6,.6,-2.2);mesh(cylX(.22,.04,1.4,2.4,16),std(0xf4f6f6),set).position.set(2.6,.6,-2.2);
   mesh(new T.BoxGeometry(1.6,.8,1),std(0xf4f6f6,{roughness:.4}),set).position.set(-3.8,.5,1.2);mesh(new T.CylinderGeometry(4.6,4.6,1.4,16),hitM(),set).position.y=.5;
-  // patient's forearm with the cannula and the three-way tap (shown once the bag is labelled)
-  const arm=new T.Group();g.add(arm);B3.arm=arm;const skin=std(0xc99a7e,{roughness:.62}),A0=TV(150,738,3),A1=TV(760,712,3.3);
-  {const L2=A0.distanceTo(A1),f=mesh(new T.CylinderGeometry(3.7,3.1,L2,32),skin,arm);f.position.copy(A0).add(A1).multiplyScalar(.5);f.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),A1.clone().sub(A0).normalize());
-   const hd=mesh(new T.SphereGeometry(1,24,16),skin,arm);hd.scale.set(4.6,1.5,3.4);hd.position.copy(A0).add(new T.Vector3(-3.6,-.6,0));}
-  const drs=mesh(new T.PlaneGeometry(5,4),clear(0xf4fbff,.55),arm,6);drs.rotation.x=-Math.PI/2;drs.position.copy(TV(470,712,6.35));
-  mesh(cylX(.35,.35,2.2,0,16),std(0xf0f0ee),arm).position.copy(TV(452,712,6.5));
-  const tp=new T.Group();arm.add(tp);tp.position.copy(TV(523,664,6.2));pkT(tp,"tap");const wt2=std(0xf6f7f6,{roughness:.35});
-  mesh(cylX(.4,.4,3,-1.5,20),wt2,tp);{const st2=mesh(new T.CylinderGeometry(.4,.4,2,20),wt2,tp);st2.rotation.x=Math.PI/2;st2.position.z=-1;}
-  const hd2=mesh(new T.BoxGeometry(2.4,.35,.5),std(0x2f6fd6,{roughness:.4}),tp);hd2.position.y=.6;const hd3=hd2.clone();hd3.rotation.y=Math.PI/2;hd3.scale.x=.6;hd3.position.z=-.4;tp.add(hd3);
-  mesh(new T.TorusGeometry(.4,.05,6,20),wt2,tp).position.set(-1.6,0,0);
+  armBuild(g);   // patient's arm with the cannula and the three-way tap (shown once the bag is labelled)
   // hint halo and drop halo
   const hm=new T.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:0,depthWrite:false,depthTest:false,toneMapped:false,side:T.DoubleSide});B3.halo=mesh(new T.RingGeometry(.82,1,56),hm,g,9);B3.halo.rotation.x=-Math.PI/2;
-  const dm=hm.clone();dm.color.set(0x26c48d);B3.dhalo=mesh(new T.RingGeometry(.9,1,56),dm,g,9);B3.dhalo.rotation.x=-Math.PI/2;}
+  const dm=hm.clone();dm.color.set(0x26c48d);B3.dhalo=mesh(new T.RingGeometry(.9,1,56),dm,g,9);B3.dhalo.rotation.x=-Math.PI/2;
+  shadeBuild(g,W,D);}
 function benchPose(){if(!B3.g)benchBuild();vertOn=vert();B3.g.rotation.y=vertOn?-Math.PI/2:0;if(B3.chart)B3.chart.rotation.y=(vertOn?Math.PI/2:0)+.05;B3.g.updateMatrixWorld(true);pit=vertOn?1.2:.98;
   const H=st&&st.labeled?800:600;pts=[];for(const [x,y] of [[-10,-10],[910,-10],[-10,H],[910,H]])for(const h of [0,6])pts.push(B3.g.localToWorld(TV(x,y,h)));fit();}
 function rayAt(cx,cy,h){const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),cam);const p=new T.Vector3();
@@ -280,25 +388,26 @@ function labDraw(q,w,h,L){const k=w/600;q.save();q.scale(k,h/393);q.fillStyle="#
     hw(L.conc,356,76,20,34);hw(L.date,76,170,15,102);hw(L.time,244,170,15,98);hw(L.weight&&L.weight+" kg",426,170,15,128);hw(L.supplied,224,244,14,38);hw(L.addMg,360,244,14,44);hw(L.addMl,462,244,14,42);hw(L.toMl,60,312,14,58);hw(L.sol,174,312,13,84);hw(L.total,452,312,14,82);}
   q.restore();}
 function stkDraw(){const L=(typeof P!=="undefined"&&P.lab)||{},k=JSON.stringify(L);if(B3.stkK===k)return;B3.stkK=k;labDraw(B3.stkC.getContext("2d"),1200,786,L);B3.stkT.needsUpdate=true;}
-function benchLine(){const key=[st.setOn,st.lineOn,st.labeled].map(x=>x?1:0).join("");if(B3.lk===key)return;B3.lk=key;if(B3.lineG)B3.g.remove(B3.lineG);B3.lineG=null;B3.lend=null;if(!st.setOn)return;
+function benchLine(){const key=[st.setOn,st.lineOn,st.labeled].map(x=>x?1:0).join("")+TAP[2];if(B3.lk===key)return;B3.lk=key;if(B3.lineG)B3.g.remove(B3.lineG);B3.lineG=null;B3.lend=null;if(!st.setOn)return;
   const L=new T.Group();B3.g.add(L);B3.lineG=L;B3.g.updateMatrixWorld(true);const p0=B3.g.worldToLocal(B3.bag.localToWorld(new T.Vector3(-BMX,-BH/2-2.9,0)));
   const ch=mesh(cylX(.55,.55,2.4,0,24),glassy(0xe8f2f4,.2,.85),L,4);ch.rotation.y=-Math.PI/2;ch.position.copy(p0);
   const cl=TV(330,430,.5),tb=pts2=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts2),64,.2,10),B3.tube,L,4);
   tb([p0.clone().add(new T.Vector3(0,0,2.4)),p0.clone().add(new T.Vector3(-.5,-.6,5)),cl.clone().add(new T.Vector3(1.5,0,-.6)),cl]);
   const end=new T.Group();L.add(end);mesh(new T.BoxGeometry(1.6,.8,1),std(0xf4f6f6,{roughness:.4}),end).position.copy(cl);
-  if(st.lineOn){const tq=TV(523,664,6.2);tb([cl,TV(260,470,.4),TV(300,600,2.5),tq.clone().add(new T.Vector3(0,0,1.8)),tq]);}
+  if(st.lineOn){const tq=TV(...TAP);tb([cl,TV(260,470,.4),TV(330,590,3),TV(470,618,TAP[2]-.3),tq.clone().add(new T.Vector3(0,0,-3.2)),tq.clone().add(new T.Vector3(0,0,-1.6))]);}
   else{const e2=TV(222,460,.4);tb([cl,cl.clone().lerp(e2,.5).add(new T.Vector3(0,.2,0)),e2]);mesh(new T.BoxGeometry(.8,.6,1.2),std(0xeef2f7),end).position.copy(e2);mesh(new T.SphereGeometry(2.2,10,8),hitM(),end).position.copy(cl.clone().lerp(e2,.5));pkT(end,"item","lend");B3.lend=end;}}
 function benchStep(dt,t){if(!st||!st.syr||!B3.g)return;const s=st.syr,lab=!!st.labeled;if(B3.lab!==lab){B3.lab=lab;benchPose();}
+  {const a=wbCase().row.age;if(a!==B3.age)armFit(a);}
   const f=calm()?1:1-Math.exp(-dt*14),v=wbV(s),x=v*ML,dr=B3.drag,tgt=(o,p)=>o.position.lerp(p,dr&&dr.w?1:f);
   B3.pl.position.x=x-.05;B3.fl.visible=v>.02;B3.fl.scale.x=Math.max(x,.001);B3.nz.visible=v>.02;B3.flM.color.copy(mix(s));
   const sy=B3.sy,dz=dockZ(),fz=cfly&&cfly.dir==="in"?cfly.z:dz;sy.visible=!s.at||s.at==="tap"||!!fz;B3.ndl.forEach(n=>n.visible=s.at!=="tap");
   // taken off: the camera eases back out to the whole tray while the syringe stays in the hand
   if(B3.dz&&!dz&&!(cfly&&cfly.dir==="in")){if(!calm()&&B3.dkF)cfly={dir:"out",z:B3.dz,t0:performance.now(),dur:480,c:B3.dkF};zt=zoom=1;}B3.dz=dz;
   // turning towards the item: yaw (needle towards the bag's port) and pitch (nose down into an ampoule); roll so the scale faces you, as in your hands
-  const fa=fz?FLYA[fz]:[0,0];B3.yw=(B3.yw||0)+(fa[0]-(B3.yw||0))*f;B3.pt=(B3.pt||0)+(fa[1]-(B3.pt||0))*f;const rl=fz?rollFor(B3.yw,B3.pt):0;B3.rl=(B3.rl||0)+(rl-(B3.rl||0))*f;
+  const fa=fz?FLYA[fz]:s.at==="tap"?[0,-.1]:[0,0];B3.yw=(B3.yw||0)+(fa[0]-(B3.yw||0))*f;B3.pt=(B3.pt||0)+(fa[1]-(B3.pt||0))*f;const rl=fz?rollFor(B3.yw,B3.pt):0;B3.rl=(B3.rl||0)+(rl-(B3.rl||0))*f;
   sy.quaternion.copy(syQ(B3.yw,B3.pt)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),B3.rl));
   {const g=dz&&P.txMode==="guided"&&st.hint>=2?wbTargetV(st):null;B3.tg.visible=g!=null;if(g!=null)B3.tg.position.x=g*ML;}
-  if(fz){const p=flyAt(fz);if(dz&&!cfly)p.addScaledVector(ndir(fz),DEP[fz]*ins);tgt(sy,p);}else if(dr&&dr.k==="syr"&&dr.w)sy.position.copy(dr.w).add(new T.Vector3(-6,0,0));else if(s.at==="tap")tgt(sy,TV(523,664,6.2).add(new T.Vector3(2.2,0,0)));else tgt(sy,TV(470,400,st.sel?4.5:1.6));
+  if(fz){const p=flyAt(fz);if(dz&&!cfly)p.addScaledVector(ndir(fz),DEP[fz]*ins);tgt(sy,p);}else if(dr&&dr.k==="syr"&&dr.w)sy.position.copy(dr.w).add(new T.Vector3(-6,0,0));else if(s.at==="tap")tgt(sy,TV(...TAP).add(new T.Vector3(2.2,.15,0)));else tgt(sy,TV(470,400,st.sel?4.5:1.6));
   // bag
   {const u=B3.bag.userData,b=st.bag,bv=b.nss+b.txa;u.sq.scale.z=.62+.38*Math.min(1,bv/100);u.lm.color.copy(st.mixed?mix(b):new T.Color(WATER));
    u.puffs.forEach(p=>{p.material.opacity=st.mixed?0:Math.min(st.peek?.85:.5,b.txa*(st.peek?.1:.06));if(!calm()){const q=p.userData;p.position.x=q.x+Math.sin(t/1400+q.p)*.25;p.position.y=q.y+Math.sin(t/1700+q.p*2)*.3;}});
@@ -312,13 +421,13 @@ function benchStep(dt,t){if(!st||!st.syr||!B3.g)return;const s=st.syr,lab=!!st.l
   // giving set and arm
   B3.set.visible=!st.setOn;if(dr&&dr.k==="item"&&dr.v==="set"&&dr.w)B3.set.position.copy(dr.w);else tgt(B3.set,B3.set.userData.home);
   benchLine();if(B3.lend){if(dr&&dr.k==="item"&&dr.v==="lend"&&dr.w)B3.lend.position.copy(dr.w).sub(TV(222,460,.4));else B3.lend.position.lerp(new T.Vector3(),f);}
-  B3.arm.visible=lab;B3.ls.visible=!lab;
+  B3.arm.visible=lab;B3.capX.visible=s.at!=="tap";B3.capZ.visible=!st.lineOn;B3.ls.visible=!lab;
   // halos: next step (hint) and the drop target under the finger
   const wb=document.querySelector(".wb"),gk=wb&&wb.dataset.glow,H=HALO[gk],hm=B3.halo.material;
-  if(H){B3.halo.position.copy(TV(H[0],H[1],gk==="tap"?6.6:.3));B3.halo.scale.setScalar(H[2]);hm.opacity=calm()?.7:.45+.35*Math.sin(t/220);}else hm.opacity=0;
+  if(H){B3.halo.position.copy(TV(H[0],H[1],gk==="tap"?TAP[2]+.5:.3));B3.halo.scale.setScalar(H[2]);hm.opacity=calm()?.7:.45+.35*Math.sin(t/220);}else hm.opacity=0;
   // drop ring under the syringe being carried: the bag gets a ring round the whole bag, since dropping anywhere on it connects to the medication port
   const D2=B3.drop==="bag"?[410,215,8.2/1.15]:HALO[B3.drop],dm=B3.dhalo.material;
-  if(D2){B3.dhalo.position.copy(TV(D2[0],D2[1],B3.drop==="tap"?6.7:.35));B3.dhalo.scale.setScalar(D2[2]*1.15);dm.opacity=.85;}else dm.opacity=0;}
+  if(D2){B3.dhalo.position.copy(TV(D2[0],D2[1],B3.drop==="tap"?TAP[2]+.6:.35));B3.dhalo.scale.setScalar(D2[2]*1.15);dm.opacity=.85;}else dm.opacity=0;}
 // camera flight between the whole tray and one item: in = towards the item before its close-up opens, out = back to the tray after it closes
 let cfly=null;const FLY={bag:[392,345,1.5,17],basin:[700,492,2,20],a0:[150,505,4,14],a1:[220,505,4,14]};
 // where the syringe goes while the camera flies in: needle tip at the bag's medication port (pointing into it), just above an opened ampoule's neck, over the basin
@@ -489,12 +598,12 @@ function loop(t){raf=0;if(!cv.isConnected||state!=="ready"){lastAt=null;outCb=nu
     flowT-=dt;if(S3.basin){const u=S3.basin.userData,on=cur==="basin"&&flowT>0;u.str.visible=on;
       if(on){const tp=new T.Vector3(TIP,0,0);P3.s.localToWorld(tp);const y1=S3.basin.position.y-2.9,hh=tp.y-y1;u.str.scale.y=hh;u.str.position.set(tp.x,(tp.y+y1)/2,0);u.str.rotation.z=calm()?0:Math.sin(t/60)*.015;}}
     if(cur==="bag"&&!calm())S3.bag.userData.puffs.forEach(p=>{const u=p.userData;p.position.x=u.x+Math.sin(t/1400+u.p)*.25;p.position.y=u.y+Math.sin(t/1700+u.p*2)*.3;});}
-  else{const dz=dockZ();if(dz){if(!cfly&&!pull&&!outCb)insT=1;const was=ins;ins=calm()?insT:insT>ins?Math.min(insT,ins+rdt/.35):Math.max(insT,ins-rdt/.3);
-      if(was<.5&&ins>=.5&&dz!=="basin"&&typeof txSound==="function")txSound("click");flowT-=dt;
+  else{const dz=dockZ();if(dz){if(!cfly&&!pull&&!outCb)insT=demoIns(t);const was=ins;ins=calm()?insT:insT>ins?Math.min(insT,ins+rdt/.35):Math.max(insT,ins-rdt/.3);
+      if(was<.5&&ins>=.5&&!demoT&&dz!=="basin"&&typeof txSound==="function")txSound("click");flowT-=dt;
       if(outCb&&ins<=0){const c=outCb;outCb=null;c();return;}}
     if(base){if(mode==="bench"&&cfly)flyCam();else if(dz)dockCam(dz,f);else{cam.position.copy(base.t).addScaledVector(base.dir,base.d);cam.lookAt(base.t);}}
     if(mode==="mix")mixStep(rdt,t);else if(mode==="dq")dqStep(dt);else if(mode==="bench")benchStep(dt,t);else snapStep(dt,rdt);}
-  R.render(scene,cam);if(mode==="draw"||dockZ())tag();if(mode==="bench")cues();
+  if(mode==="bench")shadeStep();R.render(scene,cam);if(mode==="draw"||dockZ())tag();if(mode==="bench")cues();
   // slow devices: first a lower pixel ratio, then plain see-through fluid
   if(tier<2&&!document.hidden){slow=slow*.97+dt*.03;if(++seen>90&&slow>.04){seen=0;slow=.02;tier++;if(tier===1)R.setPixelRatio(1);else{lite=true;scene.traverse(o=>{if(o.material&&o.material.transmission)thin(o.material);});}size();}}}
 /* taking the syringe off by hand: grab the barrel or hub (in front of the stopper) and pull along the axis; the plunger stays a plunger */
@@ -504,14 +613,17 @@ function grab(e){if(!(mode==="draw"||dockZ())||!ray)return "plunger";const r=cv.
   let o=hs[0].object;while(o&&o!==so){if(o.userData.grab)return o.userData.grab;if(o===pl)return "plunger";o=o.parent;}
   // where the finger falls along the syringe axis (closest point of the pointer ray to the axis): within the stopper = plunger
   const A=so.localToWorld(new T.Vector3()),u=so.localToWorld(new T.Vector3(1,0,0)).sub(A).normalize(),d=ray.ray.direction,w0=ray.ray.origin.clone().sub(A),b=u.dot(d),den=1-b*b,x=den>1e-6?(u.dot(w0)-b*d.dot(w0))/den:so.worldToLocal(hs[0].point.clone()).x;
-  return Math.abs(x-pl.position.x-.4)<.9?"plunger":"syringe";}
+  // nothing left to do here: the stopper inside the barrel counts as the barrel, so only the rod still moves the plunger
+  if(mode==="bench"&&wbTake(st)==="done"&&x<LB-.3)return "syringe";return Math.abs(x-pl.position.x-.4)<.9?"plunger":"syringe";}
 function scr(v){const p=v.clone().project(cam),r=cv.getBoundingClientRect();return [r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height];}
 function pullStart(e){const A=new T.Vector3(0,0,0),B=new T.Vector3(10*ML,0,0),so=SO();so.localToWorld(A);so.localToWorld(B);const [ax,ay]=scr(A),[bx,by]=scr(B);
   pull={ax,ay,dx:bx-ax,dy:by-ay};pull.p0=pproj(e);const dz=dockZ();
   // on the bench the needle needs a deliberate pull: its depth, and at least ~70 px on screen, so a small slip does not take the syringe off
   pull.need=dz?Math.max(1.6,DEP[dz],70/(Math.hypot(pull.dx,pull.dy)/(10*ML)||1)):3.4;pull.sx=e.clientX;pull.sy=e.clientY;pull.pc=Math.hypot(pull.dx,pull.dy)/(10*ML)||1;}
 const pproj=e=>((e.clientX-pull.ax)*pull.dx+(e.clientY-pull.ay)*pull.dy)/(pull.dx*pull.dx+pull.dy*pull.dy||1)*10*ML;
-function pullMove(e){if(!pull)return false;const dz=dockZ();let cm=pproj(e)-pull.p0;if(dz==="basin")cm=Math.max(cm,Math.hypot(e.clientX-pull.sx,e.clientY-pull.sy)/pull.pc);ins=insT=Math.max(0,Math.min(1,1-cm/pull.need));if(ins<=.06){pull=null;return true;}return false;}
+function pullMove(e){if(!pull)return false;const dz=dockZ();const cm=pproj(e)-pull.p0,far=Math.hypot(e.clientX-pull.sx,e.clientY-pull.sy);let q=cm/pull.need;
+  // any direction takes it off (90 px), except pushing it further in
+  if(dz&&(dz==="basin"||cm*pull.pc>-.5*far))q=Math.max(q,far/90);ins=insT=Math.max(0,Math.min(1,1-q));if(ins<=.06){pull=null;return true;}return false;}
 function pullEnd(){pull=null;insT=1;}
 function leave(cb){ins=insT=0;lastAt=null;if(mode==="bench"){cb();return;}const w=cv.closest(".wd");if(w)w.classList.add("wd-leave");setTimeout(cb,calm()?0:170);}
 function out(cb){if(!(mode==="draw"||dockZ())||calm()||!raf||!cv.isConnected){cb();return;}if(outCb)return;outCb=cb;insT=0;}
@@ -521,9 +633,20 @@ function tag(){const el=document.getElementById("wd3Tag");if(!el||!st)return;if(
   el.hidden=false;el.textContent=wbMl(wbV(st.syr))+" mL";el.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*h}px) translate(-50%,-50%)`;}
 // cue chips: placed beside the syringe, the arrow along its axis (towards the plunger end = pulling out / drawing)
 function cue(id,x,side){const el=document.getElementById(id);if(!el)return;const so=SO(),a=so.localToWorld(new T.Vector3(x,side,0)),b=so.localToWorld(new T.Vector3(x+2,side,0));a.project(cam);b.project(cam);
-  const w=host.clientWidth,h=host.clientHeight,ay=(1-a.y)/2*h,ax0=(a.x+1)/2*w,ang=Math.atan2((1-b.y)/2*h-ay,(b.x+1)/2*w-ax0),hw=(el.offsetWidth||120)/2+6,ax=Math.max(hw,Math.min(w-hw,ax0));el.hidden=ax0<-20||ax0>w+20||ay<14||ay>h-14;
-  el.style.transform=`translate(${ax}px,${ay}px) translate(-50%,-50%)`;el.style.setProperty("--a",ang+"rad");}
-function cues(){if(!B3.sy)return;const dz=dockZ(),px=B3.pl.position.x;if(dz){cue("cueOut",Math.min(LB-1.2,Math.max(px+2.8,LB*.55)),-(RO+2.2));cue("cuePl",px+14.6,0);}else if(B3.sy.visible)cue("cueMove",5,-(RO+2.4));}
+  const w=host.clientWidth,h=host.clientHeight,ay=(1-a.y)/2*h,ax0=(a.x+1)/2*w,ang=Math.atan2((1-b.y)/2*h-ay,(b.x+1)/2*w-ax0),hw=(el.offsetWidth||120)/2+6,so0=so.localToWorld(new T.Vector3(x,0,0)).project(cam),ox=ax0-(so0.x+1)/2*w,oy=ay-(1-so0.y)/2*h,ol=Math.hypot(ox,oy)||1,out=id==="cueOut",bx=out?ax0+ox/ol*(hw-8):ax0,by=out?ay+oy/ol*((el.offsetHeight||30)/2+2):ay,ax=Math.max(hw,Math.min(w-hw,bx));el.hidden=ax0<-20||ax0>w+20||ay<14||ay>h-14;
+  el.style.transform=`translate(${ax}px,${by}px) translate(-50%,-50%)`;el.style.setProperty("--a",ang+"rad");}
+// a hand shows how the syringe comes off: it holds the barrel, slides it part of the way out and lets it back; every 4.5 s until the learner touches the screen
+let demoT=0;const DM=4500;function demo(on){if(!on||calm()&&!demoT){demoT=0;return;}if(!demoT)demoT=performance.now();}
+const demoK=t=>demoT?(t-demoT)%DM/1000:-1,sm01=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+function demoIns(){const k=demoK(performance.now());return k<0?1:1-.62*(sm01((k-.8)/1)-sm01((k-2.5)/.6));}
+function demoHand(dz){const el=document.getElementById("cueHand");if(!el)return;const k=demoK(performance.now());if(k<0||!dz){el.hidden=true;return;}
+  const so=SO(),p=q=>{const v=so.localToWorld(new T.Vector3(q,0,0)).project(cam);return [(v.x+1)/2*host.clientWidth,(1-v.y)/2*host.clientHeight];},a=p(LB*.6),b=p(LB*.6+3),len=Math.hypot(b[0]-a[0],b[1]-a[1])/3;let r=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2;if(Math.cos(r)<0)r+=Math.PI;
+  const w=len*11.5;el.hidden=false;el.style.width=w+"px";el.style.opacity=.92*Math.min(sm01(k/.45),1-sm01((k-2.3)/.4));el.style.transform=`translate(${a[0]}px,${a[1]}px) rotate(${r}rad) translate(-29%,-46%)`;}
+// the edges of the barrel glow (the scale and the fluid keep their look) while the hint to take the syringe off is showing
+function outGlow(dz,t){const w=host.closest?host.closest(".wb3"):null,on=dz&&w&&document.getElementById("cueOut")&&!w.classList.contains("grab-out")&&(w.classList.contains("cue-on")||w.classList.contains("cue-stuck"));
+  if(!B3.og){if(!on)return;B3.og=mesh(new T.CylinderGeometry(RO+.16,RO+.16,LB-.5,40,1,true),new T.ShaderMaterial({uniforms:{o:{value:0}},transparent:true,depthWrite:false,depthTest:false,vertexShader:"varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}",fragmentShader:"uniform float o;varying vec3 n,v;void main(){float r=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(1.,.76,.1,o*smoothstep(.45,.95,r));}"}),B3.sy,8);B3.og.geometry.rotateZ(Math.PI/2);B3.og.position.x=LB/2;B3.og.raycast=()=>{};}
+  B3.og.visible=!!on;if(on)B3.og.material.uniforms.o.value=calm()?.85:.7+.3*Math.sin(t/260);}
+function cues(){if(!B3.sy)return;const dz=dockZ(),px=B3.pl.position.x;outGlow(dz,performance.now());demoHand(dz);if(dz){cue("cueOut",LB*.2,-(RO+.9));cue("cuePl",px+14.6,0);}else if(B3.sy.visible)cue("cueMove",5,-(RO+2.4));}
 // pointer → mL along the syringe axis on screen, so the stopper follows the finger 1:1 at any angle or zoom
 function ml(e){const r=cv.getBoundingClientRect(),A=new T.Vector3(0,0,0),B=new T.Vector3(10*ML,0,0),so=SO();so.localToWorld(A);so.localToWorld(B);A.project(cam);B.project(cam);
   const ax=(A.x+1)/2*r.width,ay=(1-A.y)/2*r.height,bx=(B.x+1)/2*r.width,by=(1-B.y)/2*r.height,dx=bx-ax,dy=by-ay,px=e.clientX-r.left-ax,py=e.clientY-r.top-ay;
@@ -579,10 +702,13 @@ function tapDq(e){const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vec
   if(h.object===Q3.label&&h.uv){const u=h.uv.x,v=h.uv.y;if(u>.08&&u<.52){if(v>.74||(v>.57&&v<.665))k="name";else if(v>.665)k="strength";else return;}else if(u>=AMP_WIN[0]&&u<=AMP_WIN[1])k="clarity";else if(u>.66||u<.02)k="expiry";else return;}
   st.chk=st.chk||{};if(!st.chk[k]){st.chk[k]=true;txSound("click");}drawPlayer(".w3-stage");}
 function poseSnap(fresh){if(!N3.o){Object.assign(N3,ampFull(),{h:handSnap()});N3.rf=ampRefl();N3.h.add(N3.rf);}N3.h.visible=true;N3.rf.userData.hd.forEach(p=>p.visible=true);N3.brk.visible=false;N3.o.visible=true;N3.o.rotation.set(0,YAW,0);N3.i=wbSnapI(st);
-  if(fresh||!N3.fly){N3.top.position.set(0,AMP_NECK,0);N3.top.rotation.set(0,0,0);N3.top.visible=true;N3.hold=0;N3.holding=false;N3.fly=null;}
-  pit=.08;frame([[-3.4,-1.0],[3.4,-1.0],[-3.4,8.5],[3.4,8.5]]);}
+  if(fresh||!N3.fly){N3.top.position.set(0,AMP_NECK,0);N3.top.rotation.set(0,0,0);if(N3.h.userData.hh)N3.h.userData.hh.position.set(0,AMP_NECK,0);N3.top.visible=true;N3.hold=0;N3.holding=false;N3.fly=null;}
+  pit=.08;frame(typeof SNAP_HANDS==="undefined"?[[-3.4,-1.0],[3.4,-1.0],[-3.4,8.5],[3.4,8.5]]:[[-3.6,-1.7],[3.6,-1.7],[-3.6,9.6],[3.6,9.6]]);}
 function snapStep(dt,rdt){const n=N3;
-  if(n.fly){n.fly.t+=rdt;n.top.position.x+=n.fly.vx*dt;n.top.position.y+=n.fly.vy*dt;n.fly.vy-=34*dt;n.top.rotation.z-=dt*8;
+  // the upper hand carries the broken top away
+  if(n.fly&&typeof SNAP_HANDS!=="undefined"){n.fly.t+=rdt;const k=1-Math.pow(1-Math.min(1,n.fly.t/.6),3),hh=n.h.userData.hh;for(const o of [hh,n.top]){o.position.set(1.7*k,AMP_NECK+.9*k,0);o.rotation.z=-.24-.16*k;}}
+  else if(n.fly){n.fly.t+=rdt;n.top.position.x+=n.fly.vx*dt;n.top.position.y+=n.fly.vy*dt;n.fly.vy-=34*dt;n.top.rotation.z-=dt*8;}
+  if(n.fly){
     if(n.fly.t>.8){n.fly=null;n.top.visible=false;if(st.amps.some(a=>!a.open)){st.snapI=null;drawPlayer(".w3-stage");}else{st.snap3=false;drawPlayer(wbFoc(st));}}return;}
   n.hold=n.holding?(performance.now()-n.t0)/1000:Math.max(0,n.hold-dt*3);n.top.rotation.z=-Math.min(1,n.hold/.65)*.24;if(n.h.userData.hh)n.h.userData.hh.rotation.z=n.top.rotation.z;if(n.hold>=.65)snapNow();}
 function snapNow(){const n=N3;if(mode!=="snap"||n.fly||n.i<0)return;n.holding=false;n.hold=0;wbSnap(st,n.i);if(st.msg&&!st.msg.ok){close3();return;}n.fly={t:0,vx:calm()?0:9,vy:calm()?0:7};n.brk.visible=true;n.rf.userData.hd.forEach(p=>p.visible=false);if(calm())n.fly.t=.79;}
@@ -606,4 +732,4 @@ function wire(stg){
 // a small picture of the close-up as it is now, for the debrief
 function shot(){if(state!=="ready"||!cv.isConnected||!cv.width)return null;if(mode==="bench")try{const t=B3.tg.visible;B3.tg.visible=false;R.render(scene,cam);B3.tg.visible=t;const w=300,h=Math.round(w*cv.height/cv.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(cv,0,0,w,h);return c.toDataURL("image/jpeg",.8);}catch(e){return null;}
   if(mode!=="draw")return null;try{if(typeof P!=="undefined"&&P.sx)sync(P.sx);const t=P3.tg.visible,rp=rig.position.clone(),cp=cam.position.clone(),cq=cam.quaternion.clone();P3.tg.visible=false;rig.position.set(0,0,0);if(base){cam.position.copy(base.t).addScaledVector(base.dir,base.d);cam.lookAt(base.t);}R.render(scene,cam);P3.tg.visible=t;rig.position.copy(rp);cam.position.copy(cp);cam.quaternion.copy(cq);const w=300,h=Math.round(w*cv.height/cv.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(cv,0,0,w,h);return c.toDataURL("image/jpeg",.8);}catch(e){return null;}}
-  return {fly,tipTray:()=>{if(mode!=="bench"||!B3.sy)return null;B3.g.updateMatrixWorld(true);return toTray(B3.g.worldToLocal(B3.sy.localToWorld(new T.Vector3(TIP,0,0))));},pick:bpick,trayAt:(e,h=0)=>mode==="bench"&&B3.g?toTray(rayAt(e.clientX,e.clientY,h)):null,drag:d=>{B3.drag=d&&mode==="bench"?{...d,w:rayAt(d.cx,d.cy,d.h==null?5:d.h)}:null;},dropAt:k=>{B3.drop=k||null;},benchScreen,shot,screenOf:x=>{const v=new T.Vector3(x,0,0);SO().localToWorld(v);return scr(v);},want,on:()=>state==="ready",loading:()=>state==="loading"||state==="loaded"&&!wanted,mount,sync,ml,out,grab,pullStart,pullMove,pullEnd,leave,tilt,snapNow,flow:()=>{flowT=.26;},zoom:()=>{zt=zt>1?1:2.4;zoomBtn();},zoomed:()=>zt>1};})();
+  return {fly,demo,tipTray:()=>{if(mode!=="bench"||!B3.sy)return null;B3.g.updateMatrixWorld(true);return toTray(B3.g.worldToLocal(B3.sy.localToWorld(new T.Vector3(TIP,0,0))));},pick:bpick,trayAt:(e,h=0)=>mode==="bench"&&B3.g?toTray(rayAt(e.clientX,e.clientY,h)):null,drag:d=>{B3.drag=d&&mode==="bench"?{...d,w:rayAt(d.cx,d.cy,d.h==null?5:d.h)}:null;},dropAt:k=>{B3.drop=k||null;},benchScreen,shot,screenOf:x=>{const v=new T.Vector3(x,0,0);SO().localToWorld(v);return scr(v);},want,on:()=>state==="ready",loading:()=>state==="loading"||state==="building"||state==="loaded"&&!wanted,mount,sync,ml,out,grab,pullStart,pullMove,pullEnd,leave,tilt,snapNow,flow:()=>{flowT=.26;},zoom:()=>{zt=zt>1?1:2.4;zoomBtn();},zoomed:()=>zt>1};})();

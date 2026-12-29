@@ -24,11 +24,38 @@ const ST_TREE={cards:{p1:"P1 to HGH ED",p2:"P2 to nearest appropriate ED",race:"
         {arr:"d",g:"14/4/15/6"},{arr:"d",g:"14/6/15/8"},
         {slot:"hi",g:"15/4/16/6"},{slot:"lo",g:"15/6/16/8"},
         {t:"Wake-up or unknown-onset stroke should be treated as an acute stroke and transported P1 to HGH ED. RACE positive is defined as a RACE score of ≥5.",k:"note",g:"16/1/17/9"}]};
+// RACE practice patients (raceclip): cases, clips, cue times and scores from the user's activity "RACE Score the Patient".
+// Weak side per clip (checked 2026-12-29): face droop, gaze and arm 2 show the LEFT side; arm 1, leg 1 and leg 2 the RIGHT side. So each patient is put together from clips of one side:
+// left (agnosia) = 1, 2, 3; right (aphasia) = 4, 9; no weakness (aphasia) = 5, 8 (8: the case was written to match the video, 2026-12-29: gaze to his right, no weakness, closes his eyes but makes no fist). A third number in cue = the video the clip comes from. Never mix sides when changing a patient.
+// win: mid (>8 to <24 h, RACE decides) | early | late (time alone, no video). test: 0 aphasia, 1 agnosia. cue = [start, end] s of each item in vid/stroke/patient<id>.mp4.
+// Patients 2 and 5 originally "woke" with the symptoms; that is left out here, because CPG 3.1 p.64 treats a wake-up stroke as P1 without RACE.
+const RACE_PT=[
+ {id:1,win:"mid",who:"67-year-old male",lkw:"23:00 last night (8½ hours ago)",story:"His wife found him slumped on the sofa at 07:30 this morning.",bef:"left facial droop, left arm weakness",test:1,score:{face:2,arm:2,leg:0,gaze:1,cort:2},cue:{face:[.5,6.9],arm:[6.9,28.1],leg:[22.1,57,3],gaze:[34.5,78.1],cort:[78.17,97.6]}},
+ {id:2,win:"mid",who:"54-year-old male",lkw:"02:00 (12 hours ago)",story:"He couldn't use his left arm properly at 14:00.",bef:"left arm weakness, mild facial droop",test:1,score:{face:1,arm:2,leg:0,gaze:1,cort:1},cue:{face:[.5,4.7],arm:[7.07,28.25,4],leg:[22.1,57,3],gaze:[28.5,72.1],cort:[72.17,88.77]}},
+ {id:3,win:"mid",who:"72-year-old male",lkw:"09:00 this morning (10 hours ago)",story:"At a family gathering at 19:00, his family noticed his face looked different.",bef:"facial droop, left arm weakness",test:1,score:{face:1,arm:2,leg:0,gaze:0,cort:0},cue:{face:[.5,4.7],arm:[7.07,28.25,4],leg:[22.1,57],gaze:[57.03,76.8],cort:[61.53,78.97,4]}},
+ {id:4,win:"mid",who:"61-year-old male",lkw:"16:00 yesterday (16 hours ago)",story:"A colleague found him at his desk at 08:00, unable to stand.",bef:"right arm and leg weakness",test:0,score:{face:0,arm:1,leg:1,gaze:0,cort:2},cue:{face:[.5,7.05],arm:[6.9,24.25,9],leg:[22.1,28.5,2],gaze:[41.77,61.5],cort:[82.47,89.5,5]}},
+ {id:5,win:"mid",who:"58-year-old male",lkw:"22:00 last night (9 hours ago)",story:"His family say he is not making sense.",bef:"confused speech, not following instructions, no arm or leg weakness",test:0,score:{face:0,arm:0,leg:0,gaze:0,cort:2},cue:{face:[.5,7.05],arm:[7.07,27.75],leg:[27.77,62.7],gaze:[62.7,82.45],cort:[82.47,89.5]}},
+ {id:8,win:"mid",who:"63-year-old male",lkw:"21:00 last night (11 hours ago)",story:"At breakfast his wife noticed he was not looking at her and was slow to respond.",bef:"eyes and speech affected, no arm or leg weakness",test:0,score:{face:0,arm:0,leg:0,gaze:1,cort:1},cue:{face:[.5,7.05],arm:[7.07,27.75],leg:[27.77,62.7],gaze:[62.7,106.35],cort:[106.37,114.07]}},
+ {id:9,win:"mid",who:"69-year-old male",lkw:"08:00 yesterday (23 hours ago)",story:"His daughter found him on the bathroom floor at 07:00.",bef:"right arm and leg weakness",test:0,score:{face:0,arm:1,leg:2,gaze:0,cort:2},cue:{face:[.5,7.05,4],arm:[6.9,24.25],leg:[24.27,37.75],gaze:[41.77,61.5,4],cort:[82.47,89.5,5]}},
+ {id:6,win:"early",who:"65-year-old male",lkw:"3 hours ago (witnessed onset)",story:"A colleague saw his face suddenly droop and his speech become slurred during a meeting.",bef:"left facial droop, slurred speech"},
+ {id:7,win:"late",who:"70-year-old male",lkw:"08:00 yesterday (26 hours ago)",story:"His son visited at 10:00 and found him weak on one side.",bef:"left arm drift, mild facial droop"},
+ {id:10,win:"early",who:"56-year-old male",lkw:"13:30 today (7½ hours ago)",story:"His left arm went weak at 13:30. His wife called the ambulance at 21:00.",bef:"left arm weakness"}];
 COURSES.push(
- { id:"stroke", title:"Stroke", category:"Module 4", hue:"--c-stroke", icon:"stroke", minutes:25, requires:["intro"],
+ { id:"stroke", title:"Stroke", category:"Module 4", hue:"--c-stroke", icon:"stroke", minutes:35, requires:["intro"],
    desc:"The changed time window, the destination and priority tree, and RACE.",
    coverage:"CPG 3.1",
    units:[
+    {title:"Updates", lessons:[
+     {id:"st-0", title:"What Changed?", steps:[
+      {type:"today", who:"Stroke", sit:"Last known well 10 hours ago", sub:"BEFAST positive", short:"Last known well 10 hours ago", prompt:"BEFAST positive, last known well 10 hours ago: what decides the destination?", options:["Time alone: P1 to HGH ED","The RACE score","Time alone: P2 to HGH ED"], old:0, answer:1,
+       was:"Under 15 hours: P1 to HGH ED", now:"Between 8 and 24 hours, perform RACE. 5 or more: P1 to HGH ED with prenotification. Under 5: P2 to the nearest appropriate ED", src:"CPG 3.1 p.64 (v2.5 p.59)"},
+      {type:"today", who:"Stroke", sit:"Last known well 18 hours ago", sub:"BEFAST positive", short:"Last known well 18 hours ago", prompt:"BEFAST positive, last known well 18 hours ago: could this patient still go P1?", options:["Yes, if RACE is 5 or more","No, always P2 after 15 hours","Yes, always P1 under 24 hours"], old:1, answer:0,
+       was:"Over 15 hours: always P2", now:"Yes. RACE 5 or more: P1 to HGH ED with prenotification", src:"CPG 3.1 p.64 (v2.5 p.59)"},
+      {type:"today", who:"Stroke", sit:"Last known well 30 hours ago", sub:"BEFAST positive", short:"Last known well 30 hours ago", prompt:"BEFAST positive, last known well 30 hours ago: where do you transport?", options:["P1 to HGH ED with prenotification","P2 to HGH ED with prenotification","P2 to the nearest appropriate ED"], old:1, answer:2,
+       was:"P2 to HGH ED with prenotification", now:"24 hours or more: P2 to the nearest appropriate ED. RACE isn't used", src:"CPG 3.1 p.64 (v2.5 p.59)"},
+      {type:"todaysum", title:"Your changes"}
+     ]}
+    ]},
     {title:"Destination", lessons:[
      {id:"st-3", title:"Route Decisions", steps:[
       {type:"treefill", label:"Rebuild the decision tree", title:"Stroke transport destination decision tree", scope:"AP", body:"Drag each decision card into its box, or tap a card and then a box. Not every card belongs in the tree.",
@@ -49,22 +76,17 @@ COURSES.push(
     ]},
     {title:"RACE", lessons:[
      {id:"st-1", title:"RACE Video", steps:[
-      {type:"video", title:"Required RACE video", scope:"AP", body:"Circular AS/SC 26-56 requires all crews to watch this RACE educational video. Watching it is recorded separately and does not by itself show accurate scoring.",
+      // hidden (user, 2026-12-29): the HMCAS video replaces the YouTube video of Circular AS/SC 26-56
+      {type:"video", hide:true, title:"Required RACE video", scope:"AP", body:"Circular AS/SC 26-56 requires all crews to watch this RACE educational video. Watching it is recorded separately and does not by itself show accurate scoring.",
        url:"https://youtu.be/9-65gGKgx_k?si=fyOk2lX7LI0lJ4PY", src:"Circular p.2"},
-      {type:"watch", title:"Performing the RACE assessment", scope:"AP", body:"How to perform each RACE item and score the patient's response.", src:"CPG 3.1 p.63"}
+      {type:"watch", title:"Performing the RACE assessment", scope:"AP", body:"How to perform each RACE item and score the patient's response.", file:"vid/stroke/race-video.mp4", poster:"vid/stroke/race-video.jpg", mins:10, src:"CPG 3.1 p.63"}
      ]},
      {id:"st-2", title:"RACE Guided Practice", steps:[
       {type:"read", title:"The RACE scale", scope:"AP", visual:"race", body:"RACE (Rapid Arterial oCclusion Evaluation) is used with BEFAST to spot a likely <b>large vessel occlusion</b>. It decides the destination only for BEFAST-positive patients last known well <b>more than 8 and less than 24 hours</b> ago.", src:"CPG 3.1 pp.63–64"},
-      // PLACEHOLDER scores: replace with the instructor's label for each clip of patient A
-      {type:"raceclip", mode:"guided", label:"Guided practice · Patient A", title:"Score each RACE item", scope:"AP", patient:"A", side:"right", placeholder:true,
-       case:"Suspected stroke with right-sided weakness. Watch each clip and score the response.", score:{face:1,arm:2,leg:1,gaze:1,cort:1},
-       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 p.63"}
+      {type:"raceclip", mode:"guided", label:"Guided practice", title:"Score each RACE item", scope:"AP", patients:[1], src:"CPG 3.1 pp.63–64; HMCAS RACE video"}
      ]},
      {id:"st-rb", title:"RACE Practice", steps:[
-      // PLACEHOLDER scores: replace with the instructor's label for each clip of patient B
-      {type:"raceclip", mode:"solo", label:"Practice · Patient B", title:"Score RACE on your own", scope:"AP", patient:"B", side:"left", placeholder:true, route:{lkw:"14 hours ago"},
-       case:"Suspected stroke with left-sided weakness, BEFAST positive. Watch each clip and score the response.", score:{face:2,arm:1,leg:0,gaze:0,cort:1},
-       pending:["Placeholder: the clips and their labelled scores are not in yet. Clips go in vid/stroke/ named by patient and item, e.g. A_face.mp4, A_arm.mp4, A_leg.mp4, A_gaze.mp4, A_cort.mp4; replace score with the instructor's label for each clip."], src:"CPG 3.1 pp.63–64"}
+      {type:"raceclip", mode:"solo", title:"Score the patient", scope:"AP", patients:[2,3,4,5,8,9,6,7,10], goal:5, src:"CPG 3.1 pp.63–64; HMCAS RACE video"}
      ]}
     ]},
     {title:"Module check", lessons:[{id:"st-x", title:"Stroke Check", mode:"exit", bank:"stroke"}]}
