@@ -8,7 +8,7 @@
    scope: "AP" (AP & CCP) | "CCP" (CCP only; APs recognise & escalate) | "verify"
    ===================================================================== */
 const MODS={cardiac:"Cardiac arrest",trauma:"Trauma",newborn:"Newborn",stroke:"Stroke"};
-const CRITICAL=["Q2","Q3","Q8","Q9","FC1","Q16","Q17","Q22","FT3","FT4"];
+const CRITICAL=["Q2","Q3","Q8","Q9","FC1","Q16","Q17","Q22","FT3","FT4","FN1","FN2","FS1","FS5"];
 
 /* ---------- Draft question bank (QB), used by module checks; also by the final for modules with no FQ questions yet ---------- */
 const QB=[
@@ -87,7 +87,7 @@ const QB=[
  {id:"Q23",hide:true,old:{0:"tarr"},mod:"cardiac",lesson:"ca-2",scope:"AP",prompt:"Adult traumatic cardiac arrest. When is adrenaline first given?",
   options:["As soon as IV access is in, then every 4 minutes","After reversible causes and at least 500 ml NS","After the third shock, then every 4 minutes"],answer:1,
   explain:"Trauma arrest: no adrenaline until reversible causes are managed and at least 500 ml NS is in. Then every 4 minutes.",src:"CPG 2.2 p.39"},
- {id:"Q24",old:{0:"D8"},mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive, last known well 12 hours ago, RACE 3. Where do they go?",
+ {id:"Q24",old:{0:"s15"},mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive, last known well 12 hours ago, RACE 3. Where do they go?",
   options:["P1 to HGH ED with prenotification","P2 to the nearest appropriate ED","P2 to HGH ED with prenotification"],answer:1,
   explain:">8 and <24 hours with RACE <5: P2 to the nearest appropriate ED.",src:"CPG 3.1 p.64"},
  {id:"Q25",mod:"cardiac",lesson:"cc-1",scope:"AP",prompt:"Rhythm check in cardiac arrest, no pulse. The rhythm is regular at 150/min, with no P waves and a QRS of 0.16 s. What do you do?",
@@ -115,7 +115,7 @@ const QB=[
 
 /* ---------- Final-only questions (FQ): never shown in a module check. Once a module has questions here,
    the final uses them instead of that module's QB questions, and its module check gets full feedback back.
-   DRAFT: awaiting clinical review. Modules still to do: newborn, stroke. ---------- */
+   DRAFT: awaiting clinical review. All four modules have final-only questions since 2026-12-29 (newborn FN, stroke FS). ---------- */
 const FQ=[
  {id:"FT1",old:{1:"xt"},mod:"trauma",lesson:"tr-1b",scope:"AP",prompt:"After a collision, a driver is alert, follows instructions and has no neurological deficit. The right ankle is deformed, but they can stand on the left leg. Which extrication approach applies?",
   options:["Self-extrication or minimally assisted extrication","Full immobilised extraction on a long board","Rapid extrication with gentle handling"],answer:0,
@@ -161,7 +161,43 @@ const FQ=[
   explain:"After 3 shocks, delay further shocks until the core temperature is above 30 °C. Withhold adrenaline below 30 °C; at 30–35 °C give it every 6–10 minutes.",src:"CPG 2.8 p.58"},
  {id:"FC8",hide:true,old:{1:"cv150"},mod:"cardiac",lesson:"ca-6",scope:"CCP",prompt:"An adult has an irregular narrow-complex tachycardia with life-threatening compromise. Which first energy does the CCP select for synchronised cardioversion?",
   options:["120 J","150 J","200 J"],answer:2,
-  explain:"Adult narrow-complex: irregular 200 J, regular 120 J. 150 J is for broad-complex. Escalate stepwise if needed.",src:"CPG 4.4 p.80"}
+  explain:"Adult narrow-complex: irregular 200 J, regular 120 J. 150 J is for broad-complex. Escalate stepwise if needed.",src:"CPG 4.4 p.80"},
+ {id:"FN1",mod:"newborn",lesson:"nb-2",scope:"AP",prompt:"A baby is born at 30 weeks and is breathing well. The cord has been clamped and cut. How do you keep the baby warm?",
+  options:["Straight into the plastic wrap without drying, then cap and towel","Dry the whole body first, then the plastic wrap, cap and towel","Dry the whole body first, then a towel, cap and thermal blanket"],answer:0,
+  explain:"Under 32 weeks, don't dry the body. Place the baby directly into the polyethylene wrap, then add the cap, a dry towel or blanket and the thermal blanket. The thermal mattress is mandatory as well (preterm, under 37 weeks).",src:"HMCAS newborn thermoregulation poster · CPG 12.13 p.247 · HMCAS consultant guidance (newborn thermal care video)"},
+ {id:"FN2",mod:"newborn",lesson:"nr-g",scope:"AP",prompt:"A term baby was apnoeic at birth. After 30 seconds of BVM ventilation with good chest rise, the heart rate is 50/min. What do you do?",
+  options:["Compressions at 15:2 with 100% oxygen","Compressions at 3:1, staying on room air","Compressions at 3:1 with 100% oxygen"],answer:2,
+  explain:"Heart rate still below 60 after 30 seconds of ventilation: start compressions at 3:1 and increase the oxygen to 100%. Reassess heart rate and breathing every 30 seconds.",src:"CPG 2.5 p.52"},
+ {id:"FN3",mod:"newborn",lesson:"nr-g",scope:"AP",prompt:"A baby born at 34 weeks is gasping. The airway is open. How do you start ventilation?",
+  options:["Ventilations at 60 per minute, without a PEEP valve","5 inflation breaths of 2–3 seconds, PEEP 6 cmH₂O","5 inflation breaths of 2–3 seconds, without a PEEP valve"],answer:1,
+  explain:"Give 5 inflation breaths of 2–3 seconds each, with the PEEP valve attached from the start and set to 6 cmH₂O. At 32 weeks or more, use room air. Aim to start within 60 seconds of birth.",src:"CPG 2.5 p.51"},
+ {id:"FN4",old:{0:"colour"},mod:"newborn",lesson:"nr-g",scope:"AP",prompt:"Two minutes after birth, a term baby is breathing well with a heart rate of 140/min. The skin looks blue. SpO₂ on the right hand is 68%. What do you do?",
+  options:["Give oxygen until the skin turns pink","Give oxygen until SpO₂ is above 94%","No oxygen; SpO₂ is normal for 2 minutes"],answer:2,
+  explain:"The normal SpO₂ range at 2 minutes is 65–70%, rising to 85–95% by 10 minutes. Skin colour is not an accurate way to assess oxygenation. Continue to monitor SpO₂ against the range for each minute.",src:"CPG 2.5 p.51"},
+ {id:"FN5",old:{0:"mec",2:"mec"},mod:"newborn",lesson:"nr-g",scope:"AP",prompt:"A baby is born through meconium-stained fluid and is not breathing. You look in the mouth: the airway is not obstructed. What comes next?",
+  options:["Suction the mouth, then the nose, then ventilate","Start the inflation breaths without suctioning","Suction the nose only, then start to ventilate"],answer:1,
+  explain:"Suction is only for airway obstruction, under direct vision. Meconium-stained fluid on its own is not a reason to suction, so ventilation is not delayed.",src:"CPG 2.5 p.51"},
+ {id:"FN6",mod:"newborn",lesson:"nb-5",scope:"AP",prompt:"A baby is born at 18 weeks, with dates confirmed by scan. There are brief gasps and twitches in the first minute. What do you do?",
+  options:["Wrap the baby and explain the movements to the parents","Start inflation breaths, because gasps are signs of life","Start resuscitation only if the gasps last over a minute"],answer:0,
+  explain:"Babies born under 20 weeks are not viable and resuscitation is not required. Brief gasps and twitches can be reflex activity. Explain this gently and offer the parents the chance to hold the baby. If gestation is uncertain, start resuscitation.",src:"CPG 12.13 p.247 · CPG 2.5 p.52"},
+ {id:"FS1",mod:"stroke",lesson:"st-2",scope:"AP",visual:"race",prompt:"BEFAST positive, last known well 11 hours ago. Severe facial palsy, moderate left arm weakness, normal leg, gaze deviation. The patient recognises the left arm but not that it is weak. What is the RACE score and the destination?",
+  options:["RACE 4: P2 to the nearest appropriate ED","RACE 5: P1 to HGH ED with prenotification","RACE 6: P1 to HGH ED with prenotification"],answer:1,
+  explain:"Face 2, arm 1, leg 0, gaze 1, agnosia 1 (recognises the arm but not the impairment): RACE 5. More than 8 and less than 24 hours with RACE 5 or more: P1 to HGH ED with prenotification.",src:"CPG 3.1 pp.63–64"},
+ {id:"FS2",mod:"stroke",lesson:"st-2",scope:"AP",prompt:"You are scoring RACE in a patient with right arm and leg weakness. How do you test the last item?",
+  options:["Aphasia: “Close your eyes” and “Make a fist”","Agnosia: “Whose arm is this?” and “Clap your hands”","Test both, and add the two scores to the total"],answer:0,
+  explain:"With right-sided weakness, test aphasia with two commands: “Close your eyes” and “Make a fist”. Agnosia is tested with left-sided weakness. Only one of them is scored.",src:"CPG 3.1 p.63"},
+ {id:"FS3",mod:"stroke",lesson:"st-rb",scope:"AP",prompt:"BEFAST is positive for speech, with no weakness in the arms or legs. Last known well 13 hours ago. How do you score the last RACE item?",
+  options:["Test agnosia with the arm questions","Leave it out, as there is no weakness","Test aphasia with the two commands"],answer:2,
+  explain:"Aphasia is tested with right-sided weakness, and also when BEFAST is positive with no weakness.",src:"CPG 3.1 p.63 · HMCAS RACE video"},
+ {id:"FS4",mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive, onset witnessed 5 hours ago. Your crew mate wants to complete RACE before you choose the destination. What do you do?",
+  options:["Perform RACE first; it decides between P1 and P2","P1 to HGH ED with prenotification; RACE is not needed","P2 to the nearest appropriate ED; RACE is not needed"],answer:1,
+  explain:"At 8 hours or less, time alone decides: P1 to HGH ED with prenotification. RACE is used only when the patient was last known well more than 8 and less than 24 hours ago.",src:"CPG 3.1 p.64"},
+ {id:"FS5",old:{0:"s15p2",2:"s15p2"},mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive, last known well 20 hours ago, RACE 7. Where do they go?",
+  options:["P2 to the nearest appropriate ED","P1 to HGH ED with prenotification","P2 to HGH ED with prenotification"],answer:1,
+  explain:"More than 8 and less than 24 hours with RACE 5 or more: P1 to HGH ED with prenotification. The old 15-hour limit has been removed.",src:"CPG 3.1 p.64"},
+ {id:"FS6",old:{0:"s24"},mod:"stroke",lesson:"st-3",scope:"AP",prompt:"BEFAST positive with severe arm and leg weakness. Last known well 30 hours ago. Where do they go?",
+  options:["P2 to HGH ED with prenotification","P1 to HGH ED, because the weakness is severe","P2 to the nearest appropriate ED"],answer:2,
+  explain:"24 hours or more: P2 to the nearest appropriate ED. RACE is not used, and severe weakness does not change the destination.",src:"CPG 3.1 p.64"}
 ];
 /* Modules with final-only questions use them in the final; the rest still reuse their QB questions */
 const hasFinalQs=m=>FQ.some(q=>q.mod===m);

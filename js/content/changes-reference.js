@@ -42,6 +42,9 @@ const CHANGES={
   {kind:"habit",id:"handover",f:"Accept any handover from a CCP after an antiemetic.",b:"Only if the patient is stable, has no adverse effects, and has had no other CCP medications not approved for AP sign-off.",src:"CPG 6.4 · ondansetron formulary"}
  ],
  stroke:[
+  {kind:"habit",id:"s15",f:"Every BEFAST-positive stroke under 15 hours goes P1 to HGH ED.",b:"The 15-hour limit is gone. 8 hours or less, wake-up or unknown onset: P1 to HGH ED. More than 8 and less than 24 hours: RACE decides.",src:"CPG 3.1 p.64"},
+  {kind:"habit",id:"s15p2",f:"After 15 hours, a stroke is always P2.",b:"Up to 24 hours, RACE 5 or more is P1 to HGH ED with prenotification.",src:"CPG 3.1 p.64"},
+  {kind:"habit",id:"s24",f:"An older stroke goes P2 to HGH ED with prenotification.",b:"24 hours or more: P2 to the nearest appropriate ED. RACE isn't used.",src:"CPG 3.1 p.64"}
  ]
 };
 

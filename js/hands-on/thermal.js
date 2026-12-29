@@ -93,8 +93,8 @@ TXS.thintro={phases:["intro"],
   foot:()=>`<button class="btn wide" data-tx="intro-go">Start</button>`};
 
 TXS.th={phases:["pick","process","range","read2","quiz","obs","site","treat"],
-  init:(st,c,s)=>{st.step=TH_SEQ.find(x=>x.key===s.key);st.tag=s.key;st.lo=36.0;st.hi=37.0;st.hintSeen={};st.envDone=[];st.sel=[];if(st.step.custom)st.phase={obs:"obs",glu:"site"}[st.step.custom];},
-  guide:(s)=>{const t=TH_SEQ.find(x=>x.key===s.key);return P.txMode==="guided"?[[t.mood,t.guide]]:[["neutral","What do you do next? Select the next item. Ask for a hint if you need support."]];},
+  init:(st,c,s)=>{st.step=TH_SEQ.find(x=>x.key===s.key);st.tag=s.key;st.lo=36.0;st.hi=37.0;st.hintSeen={};st.envDone=[];st.sel=[];if(s.key==="temp2"&&P.l.thRun&&P.thTemp==null)P.thTemp=thT1(); /* the solo round starts after the first check */ if(st.step.custom)st.phase={obs:"obs",glu:"site"}[st.step.custom];},
+  guide:(s)=>{const t=TH_SEQ.find(x=>x.key===s.key);return P.txMode==="guided"?[[t.mood,t.guide]]:[["neutral",s.key==="temp2"?"New baby: dried, capped and wrapped, thermal blanket on. The first reading was 36.0 °C, so you turned the AC off and closed the door. What do you do next?":"What do you do next? Select the next item. Ask for a hint if you need support."]];},
   hint:(c,st)=>thHint(st),
   body:(st)=>{
    const s=st.step,guided=P.txMode==="guided",head=`<h3 class="q3">${guided?s.title:"What do you do next?"}</h3>`;
@@ -138,12 +138,12 @@ function thClick(t,st){
     drawPlayer(`[data-tx="thstep"][data-k="${k}"][data-d="${t.dataset.d}"]`);return true;}
   if(a==="th-check"){if(st.lo===36.5&&st.hi===37.5){P.thTemp=thT1();txOk(TH_RANGE_WHY(thT1()),{next:"END"});}
     else txErr(`Target range ${st.lo.toFixed(1)}–${st.hi.toFixed(1)} °C`,`Not quite: ${st.lo.toFixed(1)}–${st.hi.toFixed(1)} °C is not the target range. Adjust the limits and check again.`,undefined,{always:true});return true;}
-  if(a==="thr2"){const i=+t.dataset.i,want=thT2()<36.5?0:1;if(i===want)P.thTemp=thT2();if(i===want)txOk(want?`${thT2().toFixed(1)} °C is within the target. Keep the warm chain going, recheck during transport and on arrival, and record each reading in the ePCR.`:`${thT2().toFixed(1)} °C is still below 36.5 °C. Keep every warming measure in place, recheck during transport and record each reading in the ePCR.`,{next:"quiz"});else txErr(TH_R2[i],`The reading is ${thT2().toFixed(1)} °C. Compare it with the 36.5–37.5 °C target.`,undefined,{always:true});return true;}
+  if(a==="thr2"){const i=+t.dataset.i,want=thT2()<36.5?0:1;if(i===want)P.thTemp=thT2();if(i===want)txOk(want?`${thT2().toFixed(1)} °C is within the target. Keep the warm chain going, recheck during transport and on arrival, and record each reading in the ePCR.`:`${thT2().toFixed(1)} °C is still below 36.5 °C. Keep every warming measure in place, recheck during transport and record each reading in the ePCR.`,{next:P.l.thRun?"END":"quiz"});else txErr(TH_R2[i],`The reading is ${thT2().toFixed(1)} °C. Compare it with the 36.5–37.5 °C target.`,undefined,{always:true});return true;}
   if(a==="thq"){const i=+t.dataset.i;if(i===1)txOk(TH_QUIZ_WHY,{next:"END"});else txErr(TH_QUIZ[i],"Review when monitoring must occur across the patient journey.",undefined,{always:true});return true;}
   return false;
 }
 function thRunResult(){
-  const ev=P.txEvents||[],rows=TH_SEQ.map(s=>{const e=ev.filter(x=>!x.ok&&x.stage===s.key);const h=(P.thHints&&P.thHints[s.key])||0;return {key:s.key,title:s.title,errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
+  const ev=P.txEvents||[],rows=TH_SEQ.filter(s=>P.steps.some(x=>x.key===s.key)).map(s=>{const e=ev.filter(x=>!x.ok&&x.stage===s.key);const h=(P.thHints&&P.thHints[s.key])||0;return {key:s.key,title:s.title,errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
   return {rows,first:rows.filter(r=>!r.errors&&!r.hints).length,errors:rows.reduce((n,r)=>n+r.errors,0),hints:rows.reduce((n,r)=>n+r.hints,0),time:Math.round((Date.now()-P.t0)/1000)};
 }
 function thRunEnd(){

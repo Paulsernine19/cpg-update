@@ -1,7 +1,7 @@
 /* ============================ LIFEPAK 15 CLOSE-UP (native) ============================
    Front panel of the LP15 for Call 1. After the pads (lpLeadHTML, phase "lead" of ccpads) the learner sets the lead to Paddles: LEAD opens the list, the speed dial is turned to a lead and pressed to confirm (user, 2026-12-28).
-   For shocks 1 to 3 (st.lp, set at the rhythm check) the device has already selected the energy (200, 300, 360 J; user, 2026-12-28): the learner presses CHARGE,
-   calls "Stand clear" and presses the shock button. From shock 4 the crew does it on order.
+   For every shock (user, 2026-12-29: the same way from the first to the last) the device has already selected the energy (200, 300, 360 J; user, 2026-12-28): the learner presses CHARGE,
+   calls "Stand clear" and presses the shock button.
    Child (Call 2): the device starts at its adult 200 J and the learner sets 4 J/kg with ENERGY SELECT (lpEnergy); the setting stays for the next shocks.
    Drawn after the user's photo of the device. LP_LD = the Lead menu as on the crew's own device (user's photo, 2026-12-28).
    st.chg = clock time when charging began (null when not charging); st.hd = a crew member is still holding his arm to prepare the IV (shock 2). */
@@ -19,7 +19,7 @@ function lpScr(o){const c=(k,l,u,v)=>`<div class="lm-c ${k}"><span>${l}<i>${u}</
    <div class="lm-w"><div class="lm-t" aria-hidden="true"><span id="mv-clk">${o.clock||""}</span>${bt(1)}${bt(2)}<i class="bt">⚡${o.j}J</i></div>
     <div class="lm-r e"><em>${o.lead||"Paddles"}</em>${o.ecg==="off"?LP_DASH:rxTrace(o.ecg,o.rate||90)}</div><div class="lm-r s"><em>SpO2</em>${o.spo!=null?rxTrace("pleth",o.rate||90):LP_DASH}</div><div class="lm-r c${o.co2!=null?" on":""}"><em>CO2</em>${o.co2!=null?`<u>50</u><u>0</u>${lpCap()}`:LP_DASH}</div></div></div>`;}
 const lpMon=o=>`<div class="lm-box" role="img" aria-label="LIFEPAK 15: ${o.aria||""}">${lpScr({ecg:o.rhythm,rate:o.rate,hr:o.hr,spo:o.spo,co2:o.co2,bp:o.bp,clock:o.clock,j:o.energy||o.j||360})}${o.status?`<div class="mon-st">${o.status}</div>`:""}</div>`;
-const lpOn=st=>!!(st&&st.tag==="cllive"&&st.lp&&["charge","clear","shock"].includes(st.phase));
+const lpOn=st=>!!(st&&st.tag==="cllive"&&["charge","clear","shock"].includes(st.phase));
 const lpMsg=st=>st.phase==="shock"&&st.done?"Shock delivered":st.phase!=="charge"?"Charge complete":st.chg!=null?"Charging":"Energy selected";
 const lpNow=st=>st.phase==="charge"&&st.chg!=null?Math.min(st.energy,Math.round(st.energy*(P.call.t-st.chg)/LP_T)):st.energy;
 function lpHTML(st){
@@ -43,9 +43,9 @@ function lpLeadHTML(st){const ok=st.lead===0,key=t=>`<span class="lp-k">${t}</sp
 // child: the learner sets the energy for the weight with ENERGY SELECT (the settings of the device, LP_J)
 function lpEnergy(st,d){if(st.phase!=="charge"||st.chg!=null) return;const i=Math.max(0,Math.min(LP_J.length-1,LP_J.indexOf(st.energy)+d));st.energy=LP_J[i];txSound("click");drawPlayer(`[data-tx=lpen][data-d="${d}"]`);}
 function lpCharge(st){st.chg=P.call.t;st.hint=false;if(txSoundOn()&&txAC)try{for(let k=0;k<12;k++) txTone(380+k*52,.2,"sine",.05,k*LP_T/12)}catch(e){}clSay(`Charging to ${st.energy} joules.`,"neutral");drawPlayer();}
-function lpReady(st){const C=P.call,crew=st.shocks>=2;st.chg=null;st.phase=crew?"shock":"clear";if(crew){clStop();st.warn=false;st.done=false;}
+function lpReady(st){st.chg=null;st.phase="clear";
   if(txSoundOn()&&txAC)try{[1180,1180,1180].forEach((f,k)=>txTone(f,.13,"square",.03,k*.2))}catch(e){}
-  clSay(crew?`${st.energy} joules, charged. Clear!`:`${st.energy} joules, charged.`,crew?"urgent":"warning");drawPlayer(crew?"[data-tx=clshock]":"[data-tx=clclear]");}
+  clSay(`${st.energy} joules, charged.`,"warning");drawPlayer("[data-tx=clclear]");}
 function lpLive(st,C,set){ // called by the call clock
   if(st.phase==="charge"&&st.chg!=null){if(C.t-st.chg>=LP_T) return lpReady(st);set("lpj",String(lpNow(st)));}
   if(st.phase==="shock"&&st.hd&&C.off!=null&&C.t-C.off>=LP_HD){st.hd=false;clSay("I'm clear too.","urgent");drawPlayer("[data-tx=clshock]");}

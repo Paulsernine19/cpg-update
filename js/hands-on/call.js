@@ -157,8 +157,7 @@ function clGive(st,c){const C=P.call,k=st.dk,D=clDose[k],w=clMg(k),e=document.ge
   clAdd(k,`${D.n} ${w} mg`,{pr:clPr(k)});st.phase="cpr";st.lo=C.t;st.hint=false;txLog(true,D.n);txSound("ok");clSay(`${D.n} ${w} mg given, ${txFmt(C.t)}.`,"happy");clTop();}
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cldose"){e.preventDefault();e.stopPropagation();const b=document.querySelector("[data-tx=clgive]");if(b)b.click();}},true);
 
-// shock sequence: in full for shocks 1 and 2; from shock 3 the crew calls "clear"; from shock 4 (clKeep) the energy stays at the maximum
-const clKeep=st=>st.shocks>=3;
+// shock sequence: the same for every shock (user, 2026-12-29): CHARGE on the LP15, "Stand clear", shock button on the LP15 (lp15.js). Never shorten it again in later cycles
 function clResume(st){const C=P.call,s=clGo("shock");
   Object.assign(st,{phase:"cpr",tg:null,cs:C.t,tm:false,given:[],two:false,hint:false});txSound("click");
   clSay(s>CL_PAUSE?`Back on the chest. That pause was ${Math.round(s)} seconds.`:clManual()?"Back on the chest. Pause under 5 seconds.":"LUCAS is running again. Pause under 5 seconds.",s>CL_PAUSE?"warning":"happy",1);
@@ -280,7 +279,7 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   if(st.phase==="size") return "Size 1.5: 5–12 kg. Size 2: 10–25 kg. Size 2.5: 25–35 kg.";
   if(st.phase==="vrate") return "The ventilation rate depends on the age: under 1, 1–8, 8–12 and over 12 years.";
   if(st.phase==="charge") return `The energy is already selected (LP15: ${CC_EN.LP15.join(", ")} J for shocks 1, 2 and 3 onwards). Press CHARGE.`;
-  if(lpOn(st)&&st.phase==="shock") return "Look at both crew members: no hands on the patient.";
+  if(lpOn(st)&&st.phase==="shock") return "Look at everyone around the patient: no hands on him.";
   if(ccEv(st)) return ccEv(st).h;
   if(st.phase==="coach") return "Compare the rate with 100–120/min, then look at how far the chest moves down and back up.";
   if(st.phase==="cause") return "What happened just before the collapse?";
@@ -301,7 +300,6 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   if(C.paused) main=`<div class="info">The clock is stopped. Resume it to continue the call.</div>`;
   else if(lpOn(st)) main=rxHead(...lpTitle(st))+lpHTML(st);
   else if(chk) main=rxHead(`Rhythm check ${st.cyc}: decide`)+clOpts(st,"clrh",["Shockable: resume compressions and charge","Non-shockable: resume CPR","Organised rhythm: check for a pulse"],"clrh"+st.cyc);
-  else if(ph==="charge"&&clKeep(st)) main=rxHead(`Shock ${st.shocks+1}: ${st.energy} J`,clKid()?"4 J/kg for every shock.":"The energy stays at the maximum from the last shock.");
   else if(ph==="vecpads"){const p=CC_VEC[Math.min(st.vk,1)];
    main=rxHead(`Vector change · ${p.label}`)+padStage(p,st,"clvz",st.vplaced[p.id],st.vk>0);}
   else if(ev) main=rxHead(ev.q)+clOpts(st,"clev",ev.o,ev.q)+`<div class="src">Source: ${ev.src}</div>`;
@@ -318,10 +316,8 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   if(P.call.paused) return b("clpz","Resume clock");
   if(st.phase==="ready") return b("clchk","Stop for rhythm check");
   if(st.phase==="cpr") return st.tm&&P.call.t-st.cs>=CL_CYC?b("clchk","Stop for rhythm check"):b("clchk","Rhythm check at 2:00","","disabled");
-  if(lpOn(st)&&st.phase!=="clear") return st.done?b("clshock","Resuming CPR","","disabled"):"";
-  if(st.phase==="charge") return b("clcharge","Charge");
+  if(lpOn(st)&&st.phase!=="clear") return st.done?b("clshock","Resuming CPR","","disabled"):""; // charge and shock are pressed on the device
   if(st.phase==="clear") return b("clclear","Stand clear");
-  if(st.phase==="shock") return st.done?b("clshock","Resuming CPR","","disabled"):b("clshock","⚡ Shock","shock");
   return "";}};
 
 /* ---------- handover ---------- */
@@ -430,12 +426,11 @@ function clClick(t,st){
     if(r==="ROSC"){if(i!==2) return bad("Rhythm check","There is an organised rhythm on the monitor. Check for a pulse."),true;
       clGo("rhythm check");C.rosc=C.t;clAdd("rosc","ROSC");txOk(`Pulse present: ROSC at ${txFmt(C.t)}.`,{next:"END"});return true;}
     if(i!==0) return bad("Rhythm check","This is VF: chaotic waves with no organised QRS. It is shockable."),true;
-    clGo("rhythm check");st.phase="charge";if(!clKid()||clKeep(st))st.energy=ccEnergy(c,st.shocks);st.done=false;st.lp=!clKeep(st);st.chg=null;st.hd=false;st.hint=false;txSound("ok");txLog(true,"VF recognised");clSay(clKeep(st)?`VF. ${st.swd==="y"?"We switched, a fresh compressor is on the chest":"Back on the chest"}. Staying at ${st.energy} joules.`:`VF. ${st.swd==="y"?"We switched, a fresh compressor is on the chest":"Back on the chest"}. ${clKid()&&!st.shocks?"The LP15 starts at 200 joules. What do you want?":`${st.energy} joules is ${clKid()?"still ":""}selected.`}`);clTop();return true;}
+    clGo("rhythm check");st.phase="charge";if(!clKid())st.energy=ccEnergy(c,st.shocks);st.done=false;st.chg=null;st.hd=false;st.hint=false;txSound("ok");txLog(true,"VF recognised");clSay(`VF. ${st.swd==="y"?"We switched, a fresh compressor is on the chest":clManual()?"Back on the chest":"The LUCAS is running again"}. ${clKid()&&!st.shocks?"The LP15 starts at 200 joules. What do you want?":`${st.energy} joules is ${clKid()?"still ":""}selected.`}`);clTop();return true;}
   case "lplead": if(st.lead===0) return true;st.menu=!st.menu;st.sel=st.lead;st.hint=false;txSound("click");drawPlayer(st.menu?".lp-dial.live":"[data-tx=lplead]");return true;
   case "lpwrong": if(st.lead===0) return true;return bad(t.dataset.v,"The LP15 is not reading from the pads yet. Set the lead to Paddles first, so the rhythm can be seen."),true;
   case "clcharge": {if(st.phase!=="charge"||st.chg!=null) return true;const want=st.energy;
-    if(clKid()&&want!==ccEnergy(c,st.shocks)) return bad(`${want} J`,`4 J/kg × ${clK().w} kg = ${ccEnergy(c,st.shocks)} J.`),true;if(st.lp){lpCharge(st);return true;}
-    const crew=st.shocks>=2;st.phase=crew?"shock":"clear";if(crew){clStop();st.warn=false;st.done=false;}if(txSoundOn()&&txAC)try{[400,560,760,1000].forEach((f,k)=>txTone(f,.16,"sine",.07,k*.14))}catch(e){}clSay(`${want} joules, charged.${crew?" Clear!":""}`,crew?"urgent":"warning");drawPlayer(crew?"[data-tx=clshock]":"[data-tx=clclear]");return true;}
+    if(clKid()&&want!==ccEnergy(c,st.shocks)) return bad(`${want} J`,`4 J/kg × ${clK().w} kg = ${ccEnergy(c,st.shocks)} J.`),true;lpCharge(st);return true;}
   case "clclear": clStop();st.hd=st.shocks===1&&clHas("sga")&&!clKid();st.warn=false;st.done=false;st.phase="shock";txSound("click");clSay("Clear!","urgent");drawPlayer("[data-tx=clshock]");return true;
   case "clshock": if(st.done)return true;
     if(st.phase==="charge"){txSound("click");clSay(st.chg!=null?"Still charging.":"It isn't charged yet.","warning");return true;}

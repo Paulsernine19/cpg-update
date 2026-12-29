@@ -11,13 +11,13 @@ const XT_Q={s:["Immediate threat to life?","Is there an immediate threat to life
  c:["Hard neurological signs?","Any hard neurological signs (loss of motor and sensory function)?"],
  d:["Gets out unaided?","Can they get out on their own, with guidance only?"]};
 // branch that leaves the flowchart at each question (shown on the map once answered)
-const XT_EXIT={s:{Yes:0},a:{No:1},b:{No:1},c:{Yes:1},d:{No:2,Yes:3}},XT_D=[];
+const XT_EXIT={s:{Yes:0},a:{No:1},b:{No:1},c:{Yes:1},d:{No:2,Yes:3}},XT_D=[]; // XT_D in the order of d.n: 1 and 2 are worked through, 3 and 4 (hide) only appear on the summary chart
 // d: {n, pic, after, afterCap, case, facts, path:[[node,"yes"|"no",ev,why]...], m: correct method index, mWhy:[why per method], end}
-const xtWalk=d=>{XT_D.push(d);const nodes={},ids=d.path.map(p=>p[0]);d.path.forEach(([id,yes,ev,why],i)=>{const to=i<ids.length-1?ids[i+1]:"m",
+const xtWalk=d=>{XT_D[d.n-1]=d;const nodes={},ids=d.path.map(p=>p[0]);d.path.forEach(([id,yes,ev,why],i)=>{const to=i<ids.length-1?ids[i+1]:"m",
   Y={t:"Yes",ic:"yes"},N={t:"No",ic:"no"},ok=yes?Y:N,bad=yes?N:Y;ok.to=to;bad.why=why;{const k=XT_EXIT[id][bad.t];bad.alt=`If ${bad.t.toLowerCase()}: ${k===undefined?"next question":XT_M[k].x}`;if(k!==undefined)bad.amk=XT_M[k].mk;}if(ev!==undefined)bad.ev=ev;nodes[id]={short:XT_Q[id][0],q:XT_Q[id][1],opts:[N,Y].map(o=>o)};});
   nodes.m={short:"Method",q:"Which extrication method?",opts:XT_M.map(({t,ic,mk},i)=>i===d.m?{t,ic,mk,to:"e"}:{t,ic,mk,why:d.mWhy[i],...(i===1&&d.m>=2?{old:"xt"}:{})})}; // rapid (board) extrication when the driver can get out = old habit
   nodes.e={end:d.end,tone:"p1",mk:XT_M[d.m].mk,ic:XT_M[d.m].ic};
-  return {type:"walk",group:"xt",mk:XT_M[d.m].mk,gl:XT_M[d.m].sh,pic:d.pic,after:d.after,afterCap:d.afterCap,label:`Interactive algorithm · Driver ${d.n} of 4`,title:"Work through the extrication decision",scope:"AP",case:d.case,facts:d.facts,ref:"trauma-3",start:ids[0],nodes,src:d.src};};
+  return {type:"walk",hide:d.hide,group:"xt",mk:XT_M[d.m].mk,gl:XT_M[d.m].sh,pic:d.pic,after:d.after,afterCap:d.afterCap,label:`Interactive algorithm · Driver ${d.n} of 2`,title:"Work through the extrication decision",scope:"AP",case:d.case,facts:d.facts,ref:"trauma-3",start:ids[0],nodes,src:d.src};};
 const XT_DRIVERS=[
  xtWalk({n:1,pic:"driver-window",after:"self-extrication",afterCap:"Self-extrication: guided by voice, supported only if needed.",
   case:"Side-impact collision. Alert driver with back pain and tingling in the left hand that doesn't follow a nerve pathway. Follows instructions, can stand on both legs and gets up without help.",
@@ -25,26 +25,26 @@ const XT_DRIVERS=[
   path:[["s",0,1,"Check the case: the driver is alert and talking."],["a",1,4,"Check the case: the driver follows instructions."],["b",1,5,"Check the case: the driver can stand on both legs."],["c",0,3,"Non-dermatomal tingling is a soft sign. Hard signs are loss of motor and sensory function."],["d",1,6,"Check the case: the driver gets up without help."]],
   m:3,mWhy:["There's no immediate threat to life and the driver is breathing normally.","There are no hard neurological signs and no contraindication. Tingling that doesn't follow a nerve pathway is a soft sign.","The driver gets up without help, so they can get out on their own with guidance only."],
   end:"Self-extrication, guided by U-STEP Out. Back pain and soft neurological signs don't rule it out. Stop if any clinical concern appears.",src:"CPG 10.13 pp.200–201"}),
- xtWalk({n:2,pic:"driver-window",
+ xtWalk({n:3,hide:true,pic:"driver-window",
   case:"Rear-end collision. Alert driver who follows instructions, with no neurological signs. The right ankle is painful and swollen. They can stand on the left leg but can't get up from the seat without help.",
   facts:["Rear-end collision","Alert driver","Follows instructions","Painful, swollen right ankle","Can stand on the left leg","No neurological signs","Can't get up from the seat without help"],
   path:[["s",0,1,"Check the case: the driver is alert."],["a",1,2,"Check the case: the driver follows instructions."],["b",1,4,"Check the case: the driver can stand on the left leg."],["c",0,5,"Check the case: there are no neurological signs."],["d",0,6,"Check the case: the driver can't get up from the seat without help."]],
   m:2,mWhy:["The driver is alert with no immediate threat to life.","There are no hard neurological signs, and the driver follows instructions and can stand on one leg. Rapid extrication isn't needed.",null,"The driver can't get up without help, so they can't self-extricate independently. Give gentle support and guidance."],
   end:"Assisted self-extrication: gentle support and guidance only, for example an arm to help them to their feet, or holding their belt for extra stability. It doesn't involve dragging or uncontrolled lifting.",src:"CPG 10.13 p.200"}),
- xtWalk({n:3,pic:"cant-feel-legs",
+ xtWalk({n:2,pic:"cant-feel-legs",
   case:"Head-on collision. Alert driver who follows instructions. They can't move or feel the right leg, but can stand on the left leg. Moderate neck pain.",
   facts:["Head-on collision","Alert driver","Follows instructions","Can't move or feel the right leg","Can stand on the left leg","Neck pain"],
   path:[["s",0,1,"Check the case: the driver is alert."],["a",1,2,"Check the case: the driver follows instructions."],["b",1,4,"Check the case: the driver can stand on the left leg."],["c",1,3,"Loss of movement and feeling in a limb is loss of motor and sensory function: a hard neurological sign."]],
   m:1,mWhy:["The driver is alert with no immediate threat to life.",null,"Hard neurological signs rule out self-extrication, with or without assistance.","Hard neurological signs rule out self-extrication."],
   end:"Rapid extrication with gentle handling (manual extrication). Hard neurological signs (loss of motor and sensory function) rule out self-extrication. Use the combi-carrier or trauma board and a rigid c-collar as extrication devices; consider removing both once the patient is on the stretcher.",src:"CPG 10.13 pp.200, 202"}),
- xtWalk({n:4,pic:"unconscious",
+ xtWalk({n:4,hide:true,pic:"unconscious",
   case:"High-speed collision. The driver is slumped against the seat belt with eyes closed. Breathing is slow and noisy, with poor chest movement.",
   facts:["High-speed collision","Slumped, eyes closed","Slow, noisy breathing","Poor chest movement"],
   path:[["s",1,3,"Unconscious with ineffective breathing is an immediate threat to life."]],
   m:0,mWhy:[null,"Unconscious with ineffective breathing is an immediate threat to life. It needs immediate extrication.","Assisted self-extrication needs a cooperative patient. This driver is unconscious.","U-STEP Out is only for suitable, cooperative casualties. This driver is unconscious."],
   end:"Immediate (snatch) extrication. Unconscious with ineffective breathing is an immediate threat to life.",src:"CPG 10.13 pp.200–201"})];
 // route chart for the summary: one column per driver, coloured line down to the question where they leave the flowchart
-const XT_CUE=["Soft signs","Needs help up","One leg","Unconscious"];
+const XT_CUE=["Soft signs","No feeling in one leg","Needs help up","Unconscious"];
 Object.defineProperty(V,"xtroutes",{get:()=>`<div class="xr" role="table" aria-label="Route of each driver through the extrication decision"><div class="xr-r xr-h" role="row"><span role="columnheader"></span>${XT_D.map((d,j)=>`<span class="xr-d mk-${XT_M[d.m].mk}" role="columnheader"><b>${d.n}</b>${XT_CUE[j]}</span>`).join("")}</div>
 ${Object.keys(XT_Q).map((q,r)=>`<div class="xr-r" role="row"><span class="xr-q" role="rowheader">${XT_Q[q][0]}</span>${XT_D.map(d=>{const k=d.path.findIndex(p=>p[0]===q),last=k===d.path.length-1,M=XT_M[d.m];
   return k<0?`<span class="xr-c" role="cell"></span>`:`<span class="xr-c on mk-${M.mk}${k===0?" first":""}${last?" exit":""}" role="cell"><i>${d.path[k][1]?"Yes":"No"}</i>${last?`<em>${WICX(M.ic)}${M.sh}</em>`:""}</span>`;}).join("")}</div>`).join("")}</div>`});
@@ -88,7 +88,7 @@ COURSES.push(
      ]},
      {id:"tr-1b", title:"Extrication Decision", steps:[
       ...XT_DRIVERS,
-      {type:"read", title:"Four drivers, four routes", scope:"AP", body:"The same CPG 10.13 decisions, in the same order, led each driver to a different extrication method. Patients who can't follow instructions or can't stand on at least one leg also need rapid extrication with gentle handling (manual extrication), using the combi-carrier or trauma board and a rigid c-collar. Consider removing both once the patient is on the stretcher.", visual:"xtroutes", src:"CPG 10.13 pp.200–202"}
+      {type:"read", title:"Four drivers, four routes", scope:"AP", body:"The same CPG 10.13 decisions, in the same order, lead each driver to a different method. You worked through drivers 1 and 2. <b>Driver 3</b> can stand on one leg but can't get up without help: assisted self-extrication. <b>Driver 4</b> is unconscious with ineffective breathing: immediate extrication. Patients who can't follow instructions or can't stand on at least one leg also need rapid extrication with gentle handling (manual extrication), using the combi-carrier or trauma board and a rigid c-collar. Consider removing both once the patient is on the stretcher.", visual:"xtroutes", src:"CPG 10.13 pp.200–202"}
      ]},
      {id:"tr-2", title:"U-STEP Out", steps:[
       {type:"read", title:"The U-STEP Out tool", scope:"AP", stepper:"ustep", body:"Trapped patients are at higher risk of serious illness and death than those who can self-extricate, so keep entrapment short. U-STEP Out guides self-extrication in suitable, cooperative casualties.", src:"CPG 10.13 pp.200–201"},
@@ -105,24 +105,24 @@ COURSES.push(
        src:"CPG 10.13 pp.201–202"},
      ]},
      {id:"tr-cd", title:"Working with Civil Defence", steps:[
-      {type:"choice", pic:"door-cut", story:"Mechanical entrapment: a car has hit a barrier. The driver is alert and talking, with both legs pinned under the dashboard. Civil Defence are stabilising the car and preparing to cut the door.", label:"First contact", scope:"AP", prompt:"You arrive as Civil Defence start work on the car. Who starts the coordination between the two teams?",
+      {type:"choice", hide:true, pic:"door-cut", story:"Mechanical entrapment: a car has hit a barrier. The driver is alert and talking, with both legs pinned under the dashboard. Civil Defence are stabilising the car and preparing to cut the door.", label:"First contact", scope:"AP", prompt:"You arrive as Civil Defence start work on the car. Who starts the coordination between the two teams?",
        options:["You do: introduce yourself to the Civil Defence lead","The Civil Defence lead, once they are ready to brief you","Your control centre, by radio, before you reach the car"], answer:0,
        fb:[null,"Don't wait to be briefed. HMCAS crews establish communication and coordination with Civil Defence: take the first step.","Coordination happens face to face at the vehicle. Go to the Civil Defence lead and introduce yourself."],
        explain:"Establish communication and coordination with Civil Defence: take the first step on every job. Introduce yourself to the lead, share the patient's condition and agree how you will work together.", src:"CPG 10.13 p.201"},
-      {type:"multi", pic:"door-cut", label:"Coordinate", scope:"AP", prompt:"You meet the Civil Defence lead at the vehicle. Which of these should you communicate and coordinate with them?",
+      {type:"multi", pic:"door-cut", story:"Mechanical entrapment: a car has hit a barrier. The driver is alert and talking, with both legs pinned under the dashboard. Civil Defence are stabilising the car and preparing to cut the door.", label:"Coordinate", scope:"AP", prompt:"You meet the Civil Defence lead at the vehicle. Which of these should you communicate and coordinate with them?",
        options:["The patient's clinical condition and your concerns","Any need for an immediate extrication","Any need to place a rescue buddy in the vehicle","A brief pause in cutting for a lifesaving intervention","Any safety concerns you see on scene","A pause in cutting for a full head-to-toe assessment"], answer:[0,1,2,3,4],
        explain:"Establish communication and coordination with Civil Defence to relay the patient's condition or concerns, any need for immediate extrication, any need for a rescue buddy, a brief pause for a lifesaving or time-critical intervention, and safety concerns. The full head-to-toe assessment waits until the patient is out.", src:"CPG 10.13 pp.201–202"},
       {type:"multi", pic:"door-cut", label:"While trapped", scope:"AP", prompt:"While Civil Defence cut the door, which interventions should you perform for the trapped driver? He has no neurological deficit.",
        options:["Haemorrhage control","TXA if indicated","Analgesia (Penthrox or ketamine) to help extrication","Manual in-line stabilisation until they are out","Full head-to-toe assessment","Repeated full sets of vital signs","Psychological support, with an extrication buddy if possible"], answer:[0,1,2,6],
-       explain:"Limit care to critical interventions: haemorrhage control, TXA if indicated and analgesia to facilitate extrication, plus psychological support. Keep monitoring minimal; do the full head-to-toe once they're out. Manual in-line stabilisation isn't required in the vehicle for a fully conscious patient with no neurological deficit.", src:"CPG 10.13 pp.200–202"},
-      {type:"choice", pic:"door-cut", label:"Extrication buddy", scope:"AP", prompt:"The driver is frightened by the noise of the cutting. Civil Defence offer to place a rescuer inside the car with them. What applies?",
+       explain:"Limit care to critical interventions: haemorrhage control, TXA if indicated and analgesia to facilitate extrication, plus psychological support. An extrication buddy is agreed with Civil Defence and wears PPE. Keep monitoring minimal; do the full head-to-toe once they're out. Manual in-line stabilisation isn't required in the vehicle for a fully conscious patient with no neurological deficit.", src:"CPG 10.13 pp.200–202"},
+      {type:"choice", hide:true, pic:"door-cut", label:"Extrication buddy", scope:"AP", prompt:"The driver is frightened by the noise of the cutting. Civil Defence offer to place a rescuer inside the car with them. What applies?",
        options:["Agree it with Civil Defence; the buddy wears PPE and explains each step","Decline: nobody should be inside the car while it is being cut","Agree, and ask the buddy to take over the patient's monitoring"], answer:0,
        fb:[null,"An extrication buddy should be considered and coordinated with Civil Defence. They wear appropriate PPE and stay with the patient.","The buddy's role is psychological support: explaining the extrication, what is happening, and reassuring the patient."],
        explain:"Consider an extrication buddy, coordinated with Civil Defence. The buddy must wear appropriate PPE. Their role is psychological support: explaining the extrication process and what is happening, and reassuring the patient.", src:"CPG 10.13 p.200"},
       {type:"multi", pic:"door-cut", label:"Plan ahead", scope:"AP", prompt:"Civil Defence expect the door to be off in about ten minutes. What should your crew prepare meanwhile?",
        options:["Stretcher and SMR equipment, ready and close by","IV fluids prepared and hanging in the ambulance","RSI set up, if it is likely to be needed","Equipment for lifesaving interventions once out","Full monitoring attached, with repeated vital signs","A full head-to-toe assessment inside the vehicle"], answer:[0,1,2,3],
        explain:"Forward planning reduces scene time: have the stretcher and SMR equipment ready, prepare IVs, set up for RSI if likely, and be ready to perform lifesaving interventions as soon as the patient is out. Keep monitoring to what informs immediate decisions, and do the head-to-toe after extrication.", src:"CPG 10.13 pp.202–203"},
-      {type:"choice", pic:"door-cut", label:"Case changes", scope:"AP", prompt:"During cutting, a wound on the driver's thigh starts bleeding heavily. You need to control it now. What do you do?",
+      {type:"choice", hide:true, pic:"door-cut", label:"Case changes", scope:"AP", prompt:"During cutting, a wound on the driver's thigh starts bleeding heavily. You need to control it now. What do you do?",
        options:["Ask Civil Defence for a brief pause, control the bleeding, then resume","Keep the cutting going and control the bleeding once the patient is out","Reach in and control it while cutting continues, without telling them"], answer:0,
        fb:[null,"Haemorrhage control is a critical intervention during entrapment. Ask Civil Defence for a brief pause to perform it.","Working in the vehicle while cutting continues is a safety risk. Coordinate a brief pause with Civil Defence first."],
        explain:"Ask Civil Defence for a brief pause in rescue efforts to perform a lifesaving or time-critical intervention. Haemorrhage control and TXA, if indicated, are critical interventions while trapped.", src:"CPG 10.13 pp.200–201"},

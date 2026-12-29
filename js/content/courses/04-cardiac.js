@@ -1,4 +1,4 @@
-/* Order (user, 2026-12-29): What Changed? → Rhythm Check → Call 1 + two questions → Call 2 + questions → short cases → Solo Run → check. A third call (PEA/asystole, no prompts) will replace the Solo Run once Calls 1 and 2 are final.
+/* Order (user, 2026-12-29): What Changed? → Rhythm Check → Call 1 + two questions → Call 2 + questions → short cases → Solo Run → other updates (ca-6, not arrest) → check. A third call (PEA/asystole, no prompts) will replace the Solo Run once Calls 1 and 2 are final.
    Practice comes before explanation: the reading pages (ca-1, ca-3, ca-5, ca-6), ca-4, cc-5 and the dose chain are hidden because the calls or What Changed? cover them; termination and narrow-complex energies are hidden because v2.6 did not change them. New steps go at the END of a lesson (saved answers use the position).
    Shortened 2026-12-29 (user): steps with hide:true are kept but not shown, because Call 1 or the step beside them covers the same decision. Remove hide:true to bring one back (for cc-7 also set repeatMissed:true again).
    Adult trauma arrest (ca-2, cc-4, Q23, FC2, habit card tarr, Solo Run trauma case), the paediatric trauma question and the e-CPR cards are hidden too (user, 2026-12-29): the practice is the same in v2.5 (CPG v2.5 pp.38–40, 45–47, 56).
@@ -13,27 +13,27 @@ COURSES.push(
    units:[
     {title:"Updates and rhythms", lessons:[
      {id:"ca-0", title:"What Changed?", steps:[
-      {type:"today", who:"Adult", sit:"VF", sub:"Shockable rhythm", short:"First adrenaline in adult VF", prompt:"Adult in VF: when do you give the first adrenaline?", options:["After the 2nd shock","After the 3rd shock","As soon as IV/IO access is in"], old:0, answer:1,
+      {type:"today", who:"Adult", sit:"VF", ask:"When do you give the first adrenaline?", art:{trace:["VF"]}, line:{from:2,to:3,n:5,drug:"Adrenaline"}, short:"First adrenaline in adult VF", prompt:"Adult in VF: when do you give the first adrenaline?", options:["After the 2nd shock","After the 3rd shock","As soon as IV/IO access is in"], old:0, answer:1,
        was:"After the 2nd shock", now:"After the 3rd shock, then every 4 minutes", src:"CPG 2.1 p.36 · Summary p.1"},
-      {type:"today", who:"Adult", sit:"PEA or asystole", sub:"Non-shockable rhythm", short:"First adrenaline in adult PEA or asystole", prompt:"Adult in PEA or asystole: when do you give the first adrenaline?", options:["As soon as IV/IO access is in","After the SGA cycle, once IV/IO access is in","After the third rhythm check"], old:1, answer:0,
+      {type:"today", who:"Adult", sit:"PEA or asystole", ask:"When do you give the first adrenaline?", art:{trace:["sin","asys"]}, short:"First adrenaline in adult PEA or asystole", prompt:"Adult in PEA or asystole: when do you give the first adrenaline?", options:["As soon as IV/IO access is in","After the SGA cycle, once IV/IO access is in","After the third rhythm check"], old:1, answer:0,
        was:"After the SGA cycle, once IV/IO access is in", now:"As soon as IV/IO access is in, then every 4 minutes", src:"CPG 2.1 p.36 · Summary p.1"},
-      {type:"today", who:"Adult", sit:"VF", sub:"Shockable rhythm", short:"Second amiodarone in adult VF", prompt:"Adult in VF: when do you give the second amiodarone dose, 150 mg?", options:["After the 4th shock","After the 5th shock","After the 6th shock"], old:0, answer:1,
+      {type:"today", who:"Adult", sit:"VF", ask:"When do you give the second amiodarone dose, 150 mg?", art:{trace:["VF"]}, line:{from:4,to:5,n:6,drug:"150 mg"}, short:"Second amiodarone in adult VF", prompt:"Adult in VF: when do you give the second amiodarone dose, 150 mg?", options:["After the 4th shock","After the 5th shock","After the 6th shock"], old:0, answer:1,
        was:"After the 4th shock", now:"After the 5th shock (first dose unchanged: 300 mg after the 3rd)", src:"CPG 2.1 p.36 · Summary p.1"},
-      {type:"today", circ:1, who:"Adult", sit:"VF after 3 shocks", sub:"Still shockable", short:"VF after 3 consecutive shocks", prompt:"Adult still in VF after 3 consecutive shocks: what comes next?", options:["No change to the pads before hospital","APs and CCPs change the vector","APs change the vector; CCPs may start DSED"], old:2, answer:1,
+      {type:"today", circ:1, who:"Adult", sit:"Still in VF after 3 consecutive shocks", ask:"What comes next?", art:{trace:["VF"]}, short:"VF after 3 consecutive shocks", prompt:"Adult still in VF after 3 consecutive shocks: what comes next?", options:["No change to the pads before hospital","APs and CCPs change the vector","APs change the vector; CCPs may start DSED"], old:2, answer:1,
        was:"APs: vector change. CCPs could go directly to DSED", now:"APs and CCPs: vector change to anterior-posterior. DSED is suspended from 6 December 2026: don't perform it, although the CPG text still describes it", src:"Staff Circular AS/SC 26-85 · CPG 2.1 p.34"},
-      {type:"today", who:"Adult", sit:"Cardiac arrest", sub:"SGA in place", short:"Gastric tube via the SGA", prompt:"Adult with an SGA in place: who may insert a gastric tube?", options:["APs and CCPs","CCPs only","Nobody during an arrest"], old:1, answer:0,
+      {type:"today", who:"Adult", sit:"Cardiac arrest, SGA in place", ask:"Who may insert a gastric tube?", art:{img:["rx/pov/igel-full.webp"]}, short:"Gastric tube via the SGA", prompt:"Adult with an SGA in place: who may insert a gastric tube?", options:["APs and CCPs","CCPs only","Nobody during an arrest"], old:1, answer:0,
        was:"CCPs", now:"APs and CCPs should consider it, to reduce the risk of aspiration (in children: CCPs)", src:"CPG 2.1 pp.34–35 · CPG 2.3 p.43"},
-      {type:"today", who:"Adult", sit:"ROSC, still comatose", sub:"After a medical arrest", short:"Cooling after ROSC", prompt:"Comatose adult with ROSC after a medical arrest: do you start cooling?", options:["No, monitor the temperature only","Yes, cold IV fluids","Yes, ice packs to the axillae and groin"], old:0, answer:2,
+      {type:"today", who:"Adult", sit:"ROSC after a medical arrest, still comatose", ask:"Do you start cooling?", art:{trace:["sin"]}, short:"Cooling after ROSC", prompt:"Comatose adult with ROSC after a medical arrest: do you start cooling?", options:["No, monitor the temperature only","Yes, cold IV fluids","Yes, ice packs to the axillae and groin"], old:0, answer:2,
        was:"Monitor the temperature, avoid hypothermia and hyperthermia", now:"Ice packs to the axillae and groin, not below 33 °C. Tell the hospital", src:"CPG 2.6 p.55 (v2.5 p.52)"},
-      {type:"today", who:"Child", sit:"Cardiac arrest", sub:"CPR not started yet", short:"Starting CPR in a child", prompt:"Child in cardiac arrest: how do you start CPR?", options:["30 compressions, then 2 ventilations","15 compressions, then 2 ventilations","5 ventilations, then 15:2"], old:[0,1], answer:2,
+      {type:"today", who:"Child", sit:"Cardiac arrest, CPR not started", ask:"How do you start CPR?", art:{img:["rx/child-chest.webp"]}, short:"Starting CPR in a child", prompt:"Child in cardiac arrest: how do you start CPR?", options:["30 compressions, then 2 ventilations","15 compressions, then 2 ventilations","5 ventilations, then 15:2"], old:[0,1], answer:2,
        was:"CPR at 15:2 or 30:2, ventilating once the BVM is ready", now:"5 ventilations, then CPR at 15:2", src:"CPG 2.3 p.44 · Summary p.2"},
-      {type:"today", who:"Child", sit:"Under 25 kg", sub:"Cardiac arrest, placing the pads", short:"Pads under 25 kg", prompt:"Child under 25 kg in arrest: where do the pads go first?", options:["Anterior-lateral","Anterior-posterior","Either position"], old:0, answer:1,
+      {type:"today", who:"Child", sit:"Cardiac arrest, under 25 kg", ask:"Where do the pads go first?", art:{img:["rx/child-chest.webp","rx/child-back.webp"]}, short:"Pads under 25 kg", prompt:"Child under 25 kg in arrest: where do the pads go first?", options:["Anterior-lateral","Anterior-posterior","Either position"], old:0, answer:1,
        was:"Anterior-lateral. Anterior-posterior for a vector change after 3 shocks", now:"Anterior-posterior is the first choice. Over 25 kg: either position", src:"CPG 2.3 p.42 (v2.5 p.41)"},
-      {type:"today", who:"Child", sit:"VF", sub:"Shockable rhythm", short:"First adrenaline in a child in VF", prompt:"Child in VF: when do you give the first adrenaline?", options:["After 4 minutes of CPR","As soon as IV/IO access is in","After the 2nd shock"], old:2, answer:0,
+      {type:"today", who:"Child", sit:"VF", ask:"When do you give the first adrenaline?", art:{trace:["VF"]}, short:"First adrenaline in a child in VF", prompt:"Child in VF: when do you give the first adrenaline?", options:["After 4 minutes of CPR","As soon as IV/IO access is in","After the 2nd shock"], old:2, answer:0,
        was:"After the 2nd shock", now:"After 4 minutes of CPR, then every 4 minutes", src:"CPG 2.3 p.43 · Summary p.2"},
-      {type:"today", who:"Child", sit:"Medical cardiac arrest", sub:"Fluid needed", short:"Fluid bolus in paediatric arrest", prompt:"Child in medical cardiac arrest: how much fluid do you give per bolus?", options:["20 ml/kg","10 ml/kg","10–20 ml/kg"], old:2, answer:1,
+      {type:"today", who:"Child", sit:"Medical cardiac arrest, fluid needed", ask:"How much fluid do you give per bolus?", art:{img:["tx/eq-nacl-500ml-bag.webp"]}, short:"Fluid bolus in paediatric arrest", prompt:"Child in medical cardiac arrest: how much fluid do you give per bolus?", options:["20 ml/kg","10 ml/kg","10–20 ml/kg"], old:2, answer:1,
        was:"10–20 ml/kg, up to 3 times", now:"10 ml/kg, up to 3 times", src:"CPG 2.3 p.43 · Summary p.2"},
-      {type:"today", who:"Child", sit:"Cardiac arrest or after ROSC", sub:"Hypoglycaemia", short:"Dextrose 10% in paediatric arrest", prompt:"Child with hypoglycaemia: how much dextrose 10% do you give?", options:["2.5 ml/kg","5 ml/kg","2 ml/kg"], old:0, answer:2,
+      {type:"today", who:"Child", sit:"Hypoglycaemia in arrest or after ROSC", ask:"How much dextrose 10% do you give?", art:{img:["tx/eq-glucose-10.webp"]}, short:"Dextrose 10% in paediatric arrest", prompt:"Child with hypoglycaemia: how much dextrose 10% do you give?", options:["2.5 ml/kg","5 ml/kg","2 ml/kg"], old:0, answer:2,
        was:"2.5 ml/kg", now:"2 ml/kg, maximum 50 ml", src:"CPG 2.3 p.43 · CPG 2.6 p.55 (v2.5 p.52)"},
       {type:"todaysum", title:"Your changes"}
      ]},
@@ -97,9 +97,9 @@ COURSES.push(
        fb:[null,"At least 500 ml is the adult volume. For a child, give a 10 ml/kg bolus: 200 ml.","That is the timing for a paediatric medical arrest. In trauma arrest, the fluid bolus comes before adrenaline."],
        explain:"Paediatric trauma arrest: no adrenaline until the reversible causes are managed and a 10 ml/kg normal saline bolus is in (20 kg: 200 ml). Then adrenaline 0.01 mg/kg every 4 minutes. Without ROSC, continue resuscitation and transport.", src:"CPG 2.4 pp.47–48"},
       {type:"choice", label:"Energy", scope:"CCP", prompt:"CCPs: a child in VF is still shockable after 5 shocks at 4 J/kg. What does v2.6 allow?",
-       options:["Escalate in steps for each further shock, to a maximum of 8 J/kg","Stay at 4 J/kg for every shock, whatever the number","Go straight to 8 J/kg from the 4th shock onwards"], answer:0,
+       options:["Escalate by 2 J for each further shock, to a maximum of 8 J/kg","Stay at 4 J/kg for every shock, whatever the number","Go straight to 8 J/kg from the 4th shock onwards"], answer:0,
        fb:[null,"CCPs may escalate if required after 5 shocks, up to a maximum of 8 J/kg (or adult dosing).","Escalation starts only after 5 shocks, and it is stepwise, not a jump to the maximum."],
-       explain:"Paediatric defibrillation is 4 J/kg. CCPs may escalate if required after 5 shocks, in steps for every further shock, to a maximum of 8 J/kg or adult dosing. APs stay at 4 J/kg.", src:"CPG 2.3 p.42"},
+       explain:"Paediatric defibrillation is 4 J/kg. CCPs may escalate if required after 5 shocks, in increments of 2 J for every further shock, to a maximum of 8 J/kg or adult dosing. APs stay at 4 J/kg.", src:"CPG 2.3 p.42"},
       {type:"choice", label:"Infant", scope:"AP", prompt:"An 8-month-old is in cardiac arrest. Which compression technique do you use?",
        options:["Two fingers on the lower half of the sternum","Two thumbs, with the hands encircling the chest","The heel of one hand on the lower sternum"], answer:1,
        fb:["Under 1 year, the two-thumb encircling technique must be used.",null,"The 1-handed technique is for children over 1 year, or when the two-thumb encircling technique isn't possible."],
@@ -137,7 +137,12 @@ COURSES.push(
        options:["Stop dialysis, return the blood with a fluid bolus, disconnect","Stop dialysis and shock with the lines still connected","Leave dialysis running, because potassium may be the cause"], answer:0,
        fb:[null,"Disconnect first. Only a defibrillation-proof machine can stay connected during a shock.","Stop dialysis and return the patient's blood volume with a fluid bolus."],
        explain:"Arrest during dialysis (new in v2.6): stop dialysis, return the blood volume with a fluid bolus, and disconnect before defibrillating unless the machine is defibrillation-proof. A trained dialysis technician should operate the machine if available. The dialysis access can be used for drugs.", src:"CPG 2.8 pp.58–59"}
-     ]},
+     ]}
+    ]},
+    {title:"Solo Run", lessons:[
+     {id:"cc-7", title:"Solo Run", scene:"code", rxRun:"code", steps:[{type:"stage",stage:"ccpads",hide:true},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc",hide:true},{type:"stage",stage:"ccice",hide:true}]}
+    ]},
+    {title:"Other updates (not arrest)", lessons:[
      {id:"ca-6", title:"Cardioversion & Antiemetics", steps:[
       {type:"read", hide:true, title:"Who cardioverts?", scope:"CCP", body:"Synchronised cardioversion is <b>CCP scope of practice only</b>. Your role as an AP is to recognise a life-threatening tachycardia, get a 12-lead ECG, apply the pads and request a CCP early. Know the energies so you can anticipate and support.", src:"HMCAS scope of practice · CPG 4.3–4.4"},
       {type:"choice", label:"Cardioversion", scope:"CCP", prompt:"A colleague says: \"It's 150 J for all synchronised cardioversion now.\" Is that right?",
@@ -158,9 +163,6 @@ COURSES.push(
        fb:["Stability alone isn't enough. There must also be no other CCP medications that aren't approved for sign-off.",null,"Antiemetic sign-off doesn't cover other CCP medications that aren't approved for sign-off."],
        explain:"A CCP can sign a patient off to APs after an antiemetic (new in v2.6) only if all three are true: the patient is stable, there are no adverse effects, and no other CCP medications were given that aren't approved for sign-off to APs. Otherwise the CCP continues care.", src:"CPG 6.4"}
      ]}
-    ]},
-    {title:"Solo Run", lessons:[
-     {id:"cc-7", title:"Solo Run", scene:"code", rxRun:"code", steps:[{type:"stage",stage:"ccpads",hide:true},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc",hide:true},{type:"stage",stage:"ccice",hide:true}]}
     ]},
     {title:"Module check", lessons:[{id:"ca-x", title:"Cardiac Check", mode:"exit", bank:"cardiac"}]}
    ]},

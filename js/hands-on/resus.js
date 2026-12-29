@@ -668,7 +668,7 @@ const RX_RUNS={
  code:{title:"Code clock: solo run",stages:[["ccpads","Pads on","cl-1"],["ccloop","Rhythm checks & drugs","cl-1"],["ccrosc","ROSC care","cl-1"],["ccice","Cooling","cl-1"]]}
 };
 function rxRunResult(kind){
-  const ev=P.txEvents||[],R=RX_RUNS[kind],rows=R.stages.filter(([k])=>!P.l.steps.some(s=>s.stage===k&&s.hide)).map(([k,t,l])=>{const e=ev.filter(x=>!x.ok&&x.stage===k);const h=(P.thHints&&P.thHints[k])||0;return {k,title:t,lesson:kind==="code"&&P.rxc&&(P.rxc.pop==="paed"&&/pads|loop/.test(k)?"cl-2":P.rxc.pop==="trauma"&&k==="ccloop"&&"cc-4")||l,earlier:!!P.only&&!P.only.includes(k),errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
+  const ev=P.txEvents||[],R=RX_RUNS[kind],rows=R.stages.filter(([k])=>P.l.steps.some(s=>s.stage===k&&!s.hide)).map(([k,t,l])=>{const e=ev.filter(x=>!x.ok&&x.stage===k);const h=(P.thHints&&P.thHints[k])||0;return {k,title:t,lesson:kind==="code"&&P.rxc&&(P.rxc.pop==="paed"&&/pads|loop/.test(k)?"cl-2":P.rxc.pop==="trauma"&&k==="ccloop"&&"cc-4")||l,earlier:!!P.only&&!P.only.includes(k),errors:e.length,hints:h,choices:[...new Set(e.map(x=>x.text))]};});
   return {kind,rows,first:rows.filter(r=>!r.errors&&!r.hints).length,errors:rows.reduce((n,r)=>n+r.errors,0),hints:rows.reduce((n,r)=>n+r.hints,0),time:Math.round((Date.now()-P.t0)/1000),label:P.rxc&&P.rxc.label};
 }
 function rxRunEnd(){
