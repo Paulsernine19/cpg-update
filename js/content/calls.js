@@ -12,13 +12,14 @@
      due           debrief rows [title, when, cycle, log key, which one, name in a sentence, verb]; row 8 = condition on the log
      post          crew mate's line for each stage after ROSC ("stage:phase")
      hand          handover: line, fields {k, t, o = [value, label], w = correct value from the log}
+     retry         1 = the debrief shows the timeline with "Retry these decisions" (retry.js)
      dbt           first wrong decision (Call 1, user, 2026-12-30): the crew mate questions it without giving the answer, the second one shows the full card. key: [question, source on the card]; question null = safety, full card at once.
                    The question must not contain the answer. The assessment and the reversible cause have no source because their CPG page is not confirmed. Which key belongs to which decision: clDbt in call.js
    Fields used only by a child (kid:1, Call 2): w = actual weight in kg · vent5 = the crew mate's line during the first 5 ventilations · weight, sga, rate, move = questions (rbs = glucose after ROSC, mmol/L) {q, sub, o, a, no, src, say, log}
      (weight before the pads, size when the SGA is ordered, ventilation rate once it is in, plan after ROSC) · ok = [title, text] when everything was on time · vent = line about ventilation in the debrief · src = sources of the debrief
    Clinical text must match the CPG and keep its source. Texts say "he": a female patient needs the crew's lines in call.js checked too. */
 const CALLS={
- medical:{n:1,title:"Collapse at home",pt:{name:"Yusuf",age:64,type:"medical arrest",place:"at home"},
+ medical:{n:1,retry:1,title:"Collapse at home",pt:{name:"Yusuf",age:64,type:"medical arrest",place:"at home"},
   disp:{no:"004117",loc:"Private home, Al Khor",cls:["EMS","Medical","Collapse, not breathing normally"],pri:"",code:"Zulu",note:"64-year-old man, collapsed at home, not breathing normally. His son is doing compressions with telephone guidance."},
   alt:"Your view on arrival: Yusuf lies on his back on the living room floor with his eyes closed, his son kneels beside him with a hand on his shoulder",
   chk:[{k:"air",t:"Open the airway",r:"Airway open, nothing in the mouth."},{k:"loc",t:"Check for a response",r:"No response to voice or touch."},{k:"br",t:"Check for breathing",r:"Occasional gasps. He is not breathing normally."}],chkO:["loc","air","br"],

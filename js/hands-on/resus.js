@@ -123,26 +123,29 @@ function padDrop(x,y,face){ // centre of the pad, viewBox units, and which pad; 
   const n=padNow();if(!n||!n.p)return;const {st,e}=n,L=n.p.pair?ccPads(n.c):null,p=L?L.find(q=>q.face===face):n.p,[W,H]=padView(p); // pair: the pad taken decides which position is tested
   if(x<0||y<0||x>W||y>H){st.pick=null;drawPlayer(`.pd-pad[data-face="${face}"]`);return;} // dropped beside the picture: back to the tray
   const o=L&&L.find(q=>q!==p),id=o?(o.zones.find(z=>z.ok).id===padFind(o,x,y)?"face":padFind(p,x,y)):face===p.face?padFind(p,x,y):"face",z=padZ(p,id),go=()=>{st.padL=false;st.pick=null;const b=document.createElement("button");b.dataset.tx=e.dataset.act;b.dataset.z=id;b.dataset.p=p.id;txClick(b);};
-  if(!z.ok){st.padW={x,y,face,r:p.r};if(z.low)st.padLow={x,y};go();return;}
+  if(!z.ok){st.padW={x,y,face,r:padTurn(p,x,y)};if(z.low)st.padLow={x,y};go();return;}
   const c={x,y},b=e.querySelector(`.pd-pad[data-face="${face}"]`),g=e.querySelector(".pd-ph svg");st.padL=true;st.padW=null;(st.at=st.at||{})[p.id]={x,y,W};
   if(b)b.style.visibility="hidden";if(g)g.insertAdjacentHTML("beforeend",`<g class="pd-in" transform="translate(${c.x} ${c.y}) rotate(${p.r||0})">${padArt(p)}</g>`);
   txSound("snap");setTimeout(()=>{if(P&&P.sx===st)go();},700); // the pad is seen in place before the next one
 }
+// adult picture: over the side view the patient lies flat, so either pad turns the way the lateral pad goes on; over the front view it turns back (user, 2026-12-30). Both pads turn, so it never shows which pad is right
+const padTurn=(p,x,y)=>{if(!p.pair)return p.r||0;const [W,H]=padView(p);return x<0||y<0||x>W||y>H||(W>H?x<W/2:y<H/2)?0:90;};
+const padSpin=(b,p,x,y)=>{if(p.pair)b.querySelector("svg").style.transform=`rotate(${padTurn(p,x,y)}deg)`;};
 const padXY=(n,cx,cy)=>{const r=n.e.querySelector(".rxbody").getBoundingClientRect(),[W,H]=padView(n.p);return [(cx-r.left)/r.width*W,(cy-r.top)/r.height*H];};
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".pd-pad");if(!b||e.button>0||PD)return;const n=padNow();if(!n)return;
   const r0=b.getBoundingClientRect();b.classList.remove("demo");const r=b.getBoundingClientRect(),sx=r0.left-r.left,sy=r0.top-r.top; /* taken during the demo movement: it stays under the finger */if(sx||sy)b.style.transform=`translate(${sx}px,${sy}px)`;PD={b,id:e.pointerId,x:e.clientX-sx,y:e.clientY-sy,sx,sy,cx:r.left+r.width/2,cy:r.top+r.height/2,lift:e.pointerType==="touch"?28:0,mv:false};try{b.setPointerCapture(e.pointerId)}catch(_){}});
-document.addEventListener("pointermove",e=>{if(!PD||e.pointerId!==PD.id)return;const dx=e.clientX-PD.x,dy=e.clientY-PD.y;if(!PD.mv&&Math.hypot(dx-PD.sx,dy-PD.sy)<6)return;PD.mv=true;PD.b.classList.add("drag");PD.b.style.transform=`translate(${dx}px,${dy-PD.lift}px)`;});
+document.addEventListener("pointermove",e=>{if(!PD||e.pointerId!==PD.id)return;const dx=e.clientX-PD.x,dy=e.clientY-PD.y;if(!PD.mv&&Math.hypot(dx-PD.sx,dy-PD.sy)<6)return;PD.mv=true;PD.b.classList.add("drag");PD.b.style.transform=`translate(${dx}px,${dy-PD.lift}px)`;const n=padNow();if(n&&n.p)padSpin(PD.b,n.p,...padXY(n,PD.cx+dx,PD.cy+dy-PD.lift));});
 document.addEventListener("pointerup",e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD;PD=null;const n=padNow();if(!n||!d.b.isConnected)return;
   if(!d.mv){d.b.style.transform="";n.st.pick=n.st.pick===d.b.dataset.face?null:d.b.dataset.face;txSound("click");n.e.querySelectorAll(".pd-pad").forEach(x=>{const y=x.dataset.face===n.st.pick;x.classList.toggle("on",y);x.setAttribute("aria-pressed",y);});return;}
   padDrop(...padXY(n,d.cx+e.clientX-d.x,d.cy+e.clientY-d.y-d.lift),d.b.dataset.face);});
-document.addEventListener("pointercancel",e=>{if(PD&&e.pointerId===PD.id){PD.b.style.transform="";PD.b.classList.remove("drag");PD=null;}});
+document.addEventListener("pointercancel",e=>{if(PD&&e.pointerId===PD.id){PD.b.style.transform="";PD.b.querySelector("svg").style.transform="";PD.b.classList.remove("drag");PD=null;}});
 document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest(".pd-ph"))return;const n=padNow();if(n&&n.st.pick)padDrop(...padXY(n,e.clientX,e.clientY),n.st.pick);});
 document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest(".pd-pad");if(!b)return;b.classList.remove("demo");const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],go=e.key==="Enter"||e.key===" ";if(!D&&!go)return;
   const n=padNow();e.preventDefault();e.stopPropagation();if(!n)return;const [W,H]=padView(n.p),r=n.e.querySelector(".rxbody").getBoundingClientRect(),q=b.getBoundingClientRect();
   if(!b.kp){if(go)return;b.kp=[W/2,H/2];b.k0=[q.left+q.width/2-r.left,q.top+q.height/2-r.top];}
   if(go){padDrop(...b.kp,b.dataset.face);return;}
   const s=e.shiftKey?2:8;b.kp=[Math.max(0,Math.min(W,b.kp[0]+D[0]*s)),Math.max(0,Math.min(H,b.kp[1]+D[1]*s))];b.classList.add("drag");
-  b.style.transform=`translate(${b.kp[0]/W*r.width-b.k0[0]}px,${b.kp[1]/H*r.height-b.k0[1]}px)`;const l=document.getElementById("pdlive");if(l){const q=n.p.pair?ccPads(n.c).find(q=>q.face===b.dataset.face):n.p;l.textContent=padZ(q,padFind(q,...b.kp)).label;}});
+  b.style.transform=`translate(${b.kp[0]/W*r.width-b.k0[0]}px,${b.kp[1]/H*r.height-b.k0[1]}px)`;padSpin(b,n.p,...b.kp);const l=document.getElementById("pdlive");if(l){const q=n.p.pair?ccPads(n.c).find(q=>q.face===b.dataset.face):n.p;l.textContent=padZ(q,padFind(q,...b.kp)).label;}});
 const rxHead=(t,sub)=>`<h3 class="q3">${t}</h3>${sub?`<p class="note" style="margin-top:-4px">${sub}</p>`:""}`;
 const rxOpts=(act,list)=>`<div class="opts">${list.map((t,i)=>`<button class="opt" data-tx="${act}" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${t}</button>`).join("")}</div>`;
 function rxKit(st,items){
@@ -388,6 +391,7 @@ const CC_PADZ={
 // adult: both pads together (pair), in either order; under 25 kg and for the vector change one at a time, because the patient has to be turned:
 // anterior (front) then posterior (back). Landmarks: CPG v2.6 p.34, worded as ERC Guidelines 2025 Adult ALS (Resuscitation 215:110769) p.19.
 // adult: both pads at once on one picture made from the user's two drawings of the patient (front 1079 × 1457, left side 2001 × 786; both about 18 px per cm, 3.75 px = 1 unit).
+// Landmarks checked with the user's question of 2026-12-30: the mid-axillary line starts at the centre of the armpit (s 1205,578) and runs along the trunk, parallel to the back; the sternal border is marked on the upper half only.
 // Wide screens: front and side next to each other; phones: one above the other. f and s = where each drawing sits in the picture (px). Zone centres are px of the drawing they belong to (v: "f" | "s").
 const PAD_LAY={wide:{src:"rx/pads-adult.webp",W:1990,H:660,f:[-60,-420],s:[510,-160]},phone:{src:"rx/pads-adult-m.webp",W:1000,H:1030,f:[-40,-430],s:[-480,278]}};
 const padAdult=K=>{const Y=PAD_LAY[K],AL={photo:{src:Y.src,w:Y.W/3.75,h:Y.H/3.75},view:"Front",view2:"Left side",pair:1,set:"al",w:52.5,h:60.5,tol:17},padPx=(id,label,v,x,y,ok)=>({id,label,z:[(x+Y[v][0])/Y.W*100-1,(y+Y[v][1])/Y.H*100-1,2,2],ok:ok||0});
@@ -395,15 +399,15 @@ const padAdult=K=>{const Y=PAD_LAY[K],AL={photo:{src:Y.src,w:Y.W/3.75,h:Y.H/3.75
  const why=fs=>{const [hx,hy]=u("f",608,706),[tx,ty]=u("f",wd?640:705,wd?900:905),B=`M${at("f",410,632)}L${at("f",822,760)}`,[sx,sy]=u("f",838,760),[px,py]=u("f",410,632),s0=ccPads({pop:"adult"})[0];
   return `<path class="bd" d="M${px} ${py-30}L${sx} ${sy-30}V${sy+30}L${px} ${py+30}Z"/><g transform="translate(${hx} ${hy}) rotate(38)"><ellipse class="ht" rx="28.8" ry="20.8"/></g><path class="fl" d="${B}"/><text class="hl" x="${hx+2}" y="${hy+fs*1.45}" text-anchor="middle">Heart</text><g transform="translate(${px} ${py}) rotate(${s0.r||0})">${padArt(s0)}</g><rect class="sd" x="${sx-3}" y="${sy-30}" width="6" height="60" rx="3"/><text x="${tx}" y="${ty}">Lateral pad${wd?", from the front":""}</text>`;};
  return [{id:"sternum",name:"anterior",label:"Anterior pad",img:"pad-sternum",...AL,face:"sternum",why,dir:["too far to the side","too close to the midline","too high","too low"],
-   lm:[{d:`M${at("f",295,468)}Q${at("f",405,492)} ${at("f",515,500)}`,...lb("Right clavicle","f",wd?340:350,wd?455:482)},{d:`M${at("f",510,520)}L${at("f",510,745)}`,...lb("Upper sternal border","f",525,572)}],
+   lm:[{d:`M${at("f",322,474)}Q${at("f",405,492)} ${at("f",515,500)}`,...lb("Right clavicle","f",wd?340:362,wd?455:463)},{d:`M${at("f",510,520)}L${at("f",510,665)}`,...lb("Upper sternal border","f",525,572)}],
    tip:"Anterior pad, the one without the heart: below the right clavicle, just to the right of the upper sternal border.",
    zones:[padPx("rsub","Below the right clavicle, beside the upper sternum","f",410,632,1),padPx("lup","Left upper chest, below the collarbone","f",670,632),padPx("mid","Over the sternum","f",540,700),padPx("rlow","Right chest, below the nipple","f",350,870)]},
   {id:"apex",name:"lateral",label:"Lateral pad",img:"pad-apex",...AL,face:"heart",r:90,low:1,dir:["too low","too high","too far forward","too far back"],
-   lm:[{d:`M${at("s",1230,583)}L${at("s",500,612)}`,...lb("Mid-axillary line","s",530,580)},{c:[...u("s",1205,572),11],...lb("Armpit","s",1172,508)}],
+   lm:[{d:`M${at("s",1163,578)}L${at("s",500,578)}`,...lb("Mid-axillary line","s",530,552)},{c:[...u("s",1205,578),11],...lb("Armpit","s",1172,508)}],
    tip:"Lateral pad, the one with the heart: left mid-axillary line, just under the armpit. Use the side view.",
-   zones:[padPx("axil","Left mid-axillary line, just under the armpit","s",1040,590,1),padPx("ant","Below the left nipple, too far forward","s",870,430),...[["low",850,590],["lowl",650,610]].map(([id,x,y])=>({...padPx(id,"Mid-axillary line, but too low","s",x,y),low:1,why:"The line is right, but the pad is too low. Place it higher, just under the armpit."})),padPx("fl","Front of the chest, not far enough round to the side","f",755,770)]}];};
+   zones:[padPx("axil","Left mid-axillary line, just under the armpit","s",1040,578,1),padPx("ant","Below the left nipple, too far forward","s",870,430),...[["low",850,578],["lowl",650,578]].map(([id,x,y])=>({...padPx(id,"Mid-axillary line, but too low","s",x,y),low:1,why:"The line is right, but the pad is too low. Place it higher, just under the armpit."})),padPx("fl","Front of the chest, not far enough round to the side","f",755,770)]}];};
 // module check picture (V.padpos, question Q30): three lateral pad positions on the side view; 1 = too low, 2 = correct, 3 = too far forward. px of the wide picture
-Object.defineProperty(V,"padpos",{get:()=>`<div class="padpos"><svg viewBox="990 0 1000 660" role="img" aria-label="Left side of the patient, head on the right, with three pad outlines. 1: mid-axillary line at the level of the lower ribs. 2: mid-axillary line, just under the armpit. 3: front of the chest, over the left nipple."><image href="rx/pads-adult.webp" width="1990" height="660"/>${[[1,1240,430],[2,1550,430],[3,1385,205]].map(([n,x,y])=>`<g transform="translate(${x} ${y})"><rect x="-113" y="-98" width="227" height="197" rx="24"/><circle r="38"/><text y="16">${n}</text></g>`).join("")}</svg></div>`});
+Object.defineProperty(V,"padpos",{get:()=>`<div class="padpos"><svg viewBox="990 0 1000 660" role="img" aria-label="Left side of the patient, head on the right, with three pad outlines. 1: mid-axillary line at the level of the lower ribs. 2: mid-axillary line, just under the armpit. 3: front of the chest, over the left nipple."><image href="rx/pads-adult.webp" width="1990" height="660"/>${[[1,1240,418],[2,1550,418],[3,1385,205]].map(([n,x,y])=>`<g transform="translate(${x} ${y})"><rect x="-113" y="-98" width="227" height="197" rx="24"/><circle r="38"/><text y="16">${n}</text></g>`).join("")}</svg></div>`});
 const PAD_ADULT={wide:padAdult("wide"),phone:padAdult("phone")};
 const CC_PADS={
  get adult(){return PAD_ADULT[PHONE()?"phone":"wide"];},
