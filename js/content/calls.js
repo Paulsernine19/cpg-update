@@ -12,6 +12,8 @@
      due           debrief rows [title, when, cycle, log key, which one, name in a sentence, verb]; row 8 = condition on the log
      post          crew mate's line for each stage after ROSC ("stage:phase")
      hand          handover: line, fields {k, t, o = [value, label], w = correct value from the log}
+     dbt           first wrong decision (Call 1, user, 2026-12-30): the crew mate questions it without giving the answer, the second one shows the full card. key: [question, source on the card]; question null = safety, full card at once.
+                   The question must not contain the answer. The assessment and the reversible cause have no source because their CPG page is not confirmed. Which key belongs to which decision: clDbt in call.js
    Fields used only by a child (kid:1, Call 2): w = actual weight in kg · vent5 = the crew mate's line during the first 5 ventilations · weight, sga, rate, move = questions (rbs = glucose after ROSC, mmol/L) {q, sub, o, a, no, src, say, log}
      (weight before the pads, size when the SGA is ordered, ventilation rate once it is in, plan after ROSC) · ok = [title, text] when everything was on time · vent = line about ventilation in the debrief · src = sources of the debrief
    Clinical text must match the CPG and keep its source. Texts say "he": a female patient needs the crew's lines in call.js checked too. */
@@ -28,6 +30,17 @@ const CALLS={
   trans:{o:["Continue on scene until he has ROSC","Transport early, without e-CPR activation","Transport early and activate e-CPR"],a:1,no:["VF that persists after repeated shocks calls for early transport, with CPR and shocks continuing on the way.",null,"The e-CPR criteria include an age under 60. He is 64."],
    hint:"Check his age against the e-CPR criteria.",log:"Early transport planned, e-CPR criteria not met",src:"Staff Circular AS/SC 26-85 · CPG 2.9 p.60"},
   ev:[{cyc:2,k:"consc",at:70},{cyc:5,k:"etco2",at:80,need:"sga"}],
+  dbt:{loc:["Wait. What do we check first?"],air:["Wait. Is there something to do before that?"],first:["He isn't responding and he only gasps. What does he need first?","CPG 2.1 pp.34, 36"],
+   pad:["Are you sure? Look at the landmarks. Where does this pad go?","CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19"],face:["Look at both pads. Is this the right one for that place?","CPG 2.1 p.34"],vpad:["Are you sure? Look at the landmarks. Where does this pad go now?","CPG 2.1 p.34"],
+   rh:["Look at the screen again. Is it organised or chaotic?","CPG 2.1 pp.34–36"],
+   adr:["Adrenaline now? How many shocks has he had?","CPG 2.1 pp.35–36"],adr2:["Adrenaline again? When was the last dose?","CPG 2.1 pp.35–36"],
+   amio:["Amiodarone now? How many shocks has he had?","CPG 2.1 pp.35–36"],amiod:["Which dose is this, the first or the second?","CPG 2.1 pp.35–36"],amion:["More amiodarone? How much has he had so far?","CPG 2.1 pp.35–36"],
+   vec:["Move the pads now? How many shocks has he had?","CPG 2.1 pp.34, 36"],fb:["Is that the problem? Watch the rate, the depth and the recoil again.","CPG 2.1–2.2 · Summary p.1"],cause:["Does that fit what his son told us?"],
+   trans0:["He's still in VF after three shocks. Do we wait here?","Staff Circular AS/SC 26-85 · CPG 2.9 p.60"],trans2:["e-CPR? Does he meet all the criteria?","Staff Circular AS/SC 26-85 · CPG 2.9 p.60"],
+   consc:["Wait. Do we know why he is moving?","CPG 2.8 p.59"],consc2:["We've just checked and there was no pulse. Why stop again?","CPG 2.8 p.59"],nmb:[null,"CPG 2.8 p.59"],evrosc:["Does he have a pulse?","CPG 2.8 p.59"],etco2:["Would that make the EtCO₂ rise like this?","CPG 2.1 p.35"],
+   spo:["Is that saturation in the target range?","CPG 2.6 p.54"],bp1:["All of that before we reassess him?","CPG 2.6 pp.54–56"],bp2:["Look at the target. Is his pressure high enough?","CPG 2.6 pp.54–56"],co2:["Do we need to correct that EtCO₂ after ROSC?","CPG 2.6 p.54"],
+   go0:["He has only just got a pulse back. Is that safe for him?","CPG 2.6 p.55"],go2:["What does he gain if we stop here?","CPG 2.6 p.55"],ice:["Which patients do we cool with ice packs? Does he fit?","CPG 2.6 p.55"],icez:["Is that one of the three positions?","CPG 2.6 p.55"],temp:["How low may his temperature go?","CPG 2.6 p.55"],
+   hand:["That doesn't match our record. Check again: ","CPG 2.6 p.55"]},
   due:[["Adrenaline 1 mg","after shock 3",3,"adr",0,"The first adrenaline","given"],["Amiodarone 300 mg","after shock 3",3,"amio300",0,"Amiodarone 300 mg","given"],["Vector change","CPR after shock 3",3,"vec",0,"The vector change","done"],["LUCAS","after 6 minutes of manual CPR",4,"lucas",0,"The LUCAS","applied"],["Transport plan","CPR after shock 3",3,"trans",0,"The transport plan","made"],
    ["Adrenaline 1 mg","4 minutes later",5,"adr",1,"The second adrenaline","given",g=>g("adr")&&g("adr").cyc===3], // a late first dose moves the second one past ROSC
    ["Amiodarone 150 mg","after shock 5",5,"amio150",0,"Amiodarone 150 mg","given"]],

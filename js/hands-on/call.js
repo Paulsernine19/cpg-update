@@ -18,7 +18,7 @@ const clK=()=>CALLS[P&&P.l&&P.l.call]||CALLS.medical; // the record of the runni
 const clKid=()=>!!(P&&P.call&&clK().kid),clDose={adr:{n:"Adrenaline",k:.01,x:1},amio:{n:"Amiodarone",k:5,x:300}},clMg=k=>+Math.min(clDose[k].k*clK().w,clDose[k].x).toFixed(3),clJ=(c,st)=>clKid()&&!st.shocks?200:ccEnergy(c,st.shocks); // clJ: energy shown on the device before it is set
 let clAgain=false,clLastCue=""; // clAgain: the next run is the one without prompts and hints ("Run again without prompts" in the debrief)
 const clCueOrder=()=>{let o;do o=txShuffle([0,1,2]);while(o.join()===clLastCue);clLastCue=o.join();return o;}; // which compression fault comes in which cycle: random, never the same order twice in a row
-const clNew=()=>({hard:clAgain,cues:clCueOrder(),err:[],t:0,on:false,as:0,clk:false,who:"f",off:null,pauses:[],log:[],seen:{},upd:{},paused:false,beat:0});
+const clNew=()=>({hard:clAgain,cues:clCueOrder(),err:[],asked:{},card:{},dq:0,t:0,on:false,as:0,clk:false,who:"f",off:null,pauses:[],log:[],seen:{},upd:{},paused:false,beat:0});
 const CL_BZ=6; // s (real time) the one beside the patient is busy after "IV or IO access" or a drug: C.bz = until when (C.rt), C.bk = "iv" | "drug". Without an order nobody holds IV equipment or a syringe (user, 2026-12-30)
 const clAdd=(k,l,o={})=>{const C=P.call;if(/^(iv$|adr|amio)/.test(k)){C.bz=(C.rt||0)+CL_BZ;C.bk=k==="iv"?"iv":"drug";}return C.log.push({k,l,t:C.t,cyc:P.sx&&P.sx.cyc||0,...o});};
 const clPr=k=>!!P.sx.pr&&P.sx.pr[k+"2"]===P.sx.cyc; // the crew mate (or the hint) named this order in this cycle
@@ -34,8 +34,43 @@ const CL_RQ=[[/^Adrenaline not due/,"Q9","Q29"],[/^Amiodarone/,"Q10"],[/^Vector 
 function clQueue(t,s){const kid=clKid()?2:1,r=CL_RQ.find(x=>x[0].test(t)),q=r?r[kid]:s.tag==="ccice"?kid===1&&"Q28":s.tag==="ccpads"&&!/^Weight/.test(t)?kid===1?"Q30":"Q11":null;
   if(!q||!QB.some(x=>x.id===q&&!x.hide)) return;S.conf[q]={c:null,ok:false,lesson:P.l.id,label:q+" · "+MODS.cardiac};if(S.fixed)delete S.fixed[q];P.call.rq=1;save();}
 // wrong decisions of the call, kept for the debrief ("Decisions to review")
-{const E=txErr;txErr=function(t,w,...a){const C=P&&P.call,s=P&&P.sx;if(C&&s&&w){const n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else C.err.push({n,w,x:1,at:C.clk?C.t:null});clQueue(t,s);}return E.call(this,t,w,...a);};}
-const clErrs=()=>{const L=P.call.err;return L.length?rxHead("Decisions to review")+`<div class="cl-due rev">${L.map(e=>`<div class="no">${I.x}<b>${e.n}${e.x>1?` (${e.x} times)`:""}</b><span>${e.w}</span><em>${e.at!=null?txFmt(e.at):""}</em></div>`).join("")}</div>${P.call.rq?`<p class="note">Related questions were added to your review queue.</p>`:""}`:"";};
+/* A wrong decision in Call 1 (user, 2026-12-30): the first time the crew mate questions it without giving the answer (texts: dbt in calls.js) and the learner decides again while the clock runs, in real time for CL_DQ s and
+   without other prompts; the second time on the same decision the full card opens with the reason and the source. Safety mistakes (nobody clear, neuromuscular blocker) show the full card at once.
+   clDbt = [decision, key in dbt]; C.asked = decisions questioned, C.card = decisions that needed the card (debrief). */
+const CL_DQ=6,clAsking=st=>!!st&&!!st.dbq&&st.dbq===st.mate,clDqOn=st=>clAsking(st)&&P.call.dq>(P.call.rt||0);
+function clDbt(t,st){const D=P.txT?P.txT.dataset:{},i=+D.i,c=()=>rxCase(P.steps[P.i]),face=t===PAD_OFF.face.label;
+  switch(D.tx){
+  case "clck": {const w=clK().chkO[(st.ck||[]).length];return ["ck"+w,w==="loc"?"loc":"air"];}
+  case "clarr": return ["first","first"];
+  case "ccz": return ["pad"+D.p,face?"face":"pad"];
+  case "clvz": return ["vpad"+st.vk,face?"face":"vpad"];
+  case "clrh": return ["rh"+(c().rh[st.cyc-1]==="ROSC"),"rh"];
+  case "clord": {const k=D.k;if(k==="adr") return st.lastAdr!=null?["adr2","adr2"]:["adr","adr"];if(k==="vec") return ["vec","vec"];
+    if(/^amio/.test(k)){const d=ccDue(c(),st);return d.includes("amio1")||d.includes("amio2")?["amiod"+!!st.amio1,"amiod"]:st.amio2?["amion","amion"]:["amio"+!!st.amio1,"amio"];}return null;}
+  case "clfb": return ["fb"+clCue(st).k,"fb"];
+  case "clcs": return ["cause","cause"];
+  case "cltr": return ["trans","trans"+i];
+  case "clev": return st.phase==="evrosc"?["evrosc","evrosc"]:st.evk==="etco2"?["etco2","etco2"]:/rocuronium/.test(clEv(st).o[i])?["nmb","nmb"]:st.phase==="event2"?["consc2","consc2"]:["consc","consc"];
+  case "ccspo": return ["spo","spo"];
+  case "ccbp": return ["bp","bp"+i];
+  case "ccco2": return ["co2","co2"];
+  case "clmove": return ["go","go"+i];
+  case "ccicey": return ["ice","ice"];
+  case "ccicez": return ["icez","icez"];
+  case "cctemp": return ["temp","temp"];
+  case "clhok": return ["hand","hand"];}
+  return null;}
+function clDoubt(st,line){const C=P.call,D=P.txT.dataset,q=`#player [data-tx="${D.tx}"]`+(D.i!==undefined?`[data-i="${D.i}"]`:D.k?`[data-k="${D.k}"]`:"");
+  st.err=true;st.dbq=line;st.hint=false;C.dq=(C.rt||0)+CL_DQ;txSound("err");
+  if(st.tag==="ccpads"){st.guide=[["thinking",line]];st.mate=line;st.mood="thinking";txSay(line);}else clSay(line,"thinking");
+  drawPlayer(q.slice(8));const b=document.querySelector(q);if(b&&b.matches(".opt,.cl-os button")) b.classList.add("tried"); // the rejected answer stays marked until the next redraw
+  const m=document.querySelector("#player .mate-q");if(m){const r=m.getBoundingClientRect(),B=m.closest(".p-body");if(B&&r.top<B.getBoundingClientRect().top) m.scrollIntoView({block:"start"});}}
+{const E=txErr;txErr=function(t,w,...a){const C=P&&P.call,s=P&&P.sx,R=C&&s&&w&&clK().dbt?clDbt(t,s):null,Q=R&&clK().dbt[R[1]];if(C&&s&&w){const n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else C.err.push({n,w,x:1,at:C.clk?C.t:null,d:R&&R[0]});clQueue(t,s);}
+  if(Q){const no=R[1]==="hand"?clK().hand.f.filter(f=>String(s.v[f.k])!==String(f.w())).map(f=>f.t.toLowerCase()).join("; ")+".":"";
+    if(Q[0]&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]+no);return;}
+    C.card[R[0]]=1;a[1]={...a[1],src:Q[1]};}
+  return E.call(this,t,w,...a);};}
+const clErrs=()=>{const L=P.call.err;return L.length?rxHead("Decisions to review")+`<div class="cl-due rev">${L.map(e=>`<div class="no">${I.x}<b>${e.n}${e.x>1?` (${e.x} times)`:""}</b><span>${e.w}${e.d&&!P.call.card[e.d]?" <i>Corrected after the crew mate's question.</i>":""}</span><em>${e.at!=null?txFmt(e.at):""}</em></div>`).join("")}</div>${P.call.rq?`<p class="note">Related questions were added to your review queue.</p>`:""}`:"";};
 // options in random order, the same while the question is open; data-i stays the index in the content
 const clOpts=(st,act,L,key=act)=>{const O=st.ord||(st.ord={}),o=O[key]||(O[key]=txShuffle(L.map((_,i)=>i)));return `<div class="opts">${o.map((i,n)=>`<button class="opt" data-tx="${act}" data-i="${i}"><span class="k">${String.fromCharCode(65+n)}</span>${L[i]}</button>`).join("")}</div>`;};
 const updOpen=()=>!!(P&&P.upd&&(P.updOn||!(P.sx&&P.sx.fb))); // with a feedback card open the update waits: Continue on the card brings it up ("cont" in resus.js; user, 2026-12-30)
@@ -48,7 +83,7 @@ const clStop=()=>{P.call.off=P.call.t;P.call.br=P.call.cn=0;};
 const clGo=why=>{const C=P.call;if(C.off==null)return 0;const s=C.t-C.off;C.pauses.push({t:C.off,s,why});C.off=null;return s;};
 // who speaks: the one compressing for lines about the compressions (w = 1), otherwise the partner, who keeps the time. His or her face is in the bubble and a mark appears beside the head in the scene (povSpeak)
 const clPart=()=>P.call.who==="m"&&clManual()&&P.call.rosc==null?"f":"m",clSpk=st=>st.spkT===st.mate?st.spk:clPart(),clFace=st=>clSpk(st)==="f"?"rx/pov/face-f.webp":txBust(st.mood);
-function clSay(text,mood,w){const st=P.sx;st.mate=text;st.mood=mood||"neutral";st.spkT=text;st.spk=w&&clManual()?P.call.who:clPart();txSay(text,st.spk==="f");const e=document.getElementById("clmate");if(e){e.querySelector("p").innerHTML=text;e.querySelector("img").src=clFace(st);}setTimeout(()=>{if(P&&P.sx===st&&st.mate===text)povSpeak(st)},90);}
+function clSay(text,mood,w){const st=P.sx;st.mate=text;st.mood=mood||"neutral";st.spkT=text;st.spk=w&&clManual()?P.call.who:clPart();txSay(text,st.spk==="f");const e=document.getElementById("clmate");if(e){e.classList.toggle("mate-q",clAsking(st));e.querySelector("p").innerHTML=text;e.querySelector("img").src=clFace(st);}setTimeout(()=>{if(P&&P.sx===st&&st.mate===text)povSpeak(st)},90);}
 
 /* ---------- orders ----------
    Two steps: first who or what (CL_TG: a crew member, an item in the scene or a button in the panel; st.tg), then the order. The row of targets also shows the state of each one.
@@ -132,7 +167,7 @@ function clEvGo(st){const C=P.call,p=st.phase;st.evw=null;st.hint=false; // the 
 function clRate(st,c){
   if(st&&st.tag==="cllive"&&clEvHold(st)) return 0;
   if(!st||st.tag!=="cllive"||st.phase!=="cpr") return 1;
-  if(!st.tm||clIns()!=null) return 1;
+  if(!st.tm||clIns()!=null||clDqOn(st)) return 1;
   const n=clOpen(st,c).length;return P.call.t-st.cs>=CL_CYC?1:n>4?2:n>2?3:n||st.cyc>=4&&!P.call.amb&&clHas("lucas")&&clHas("trans")?4:P.call.amb&&P.call.t-P.call.amb<12?3:14;
 }
 function clOrder(k,st,c){
@@ -160,7 +195,7 @@ function clOrder(k,st,c){
   if(k==="lucas") C.sw=null;
   if(k==="sga"&&clKid()&&!st.sz) return clAsk(st,"size");
   if(k==="sga") C.ins=clManual()&&C.who==="m"?null:0;
-  if(k==="iv") C.ivr=C.who==="m"&&clManual(); // access in the arm beside the crew member who prepares it
+  if(k==="iv") C.ivr=C.who==="m"&&clManual()&&!clKid(); // access in the arm beside the crew member who prepares it (Call 2: always the free side, both compress from the right)
   if(k==="amio150") clUpd("amio");if(k==="gt") clUpd("gt");
   clAdd(k,o.t+(k==="sga"&&st.sz?", "+st.sz.toLowerCase():""),{pr:clPr(/^amio/.test(k)?"amio":k)});st.lo=C.t;st.hint=false;txLog(true,o.t);txSound("ok");
   clSay(k==="sga"&&C.ins==null&&clManual()&&!clKid()?CL_302(st):/^(adr|amio)/.test(k)?`${o.say}, ${txFmt(C.t)}.`:o.say,"happy");
@@ -251,11 +286,12 @@ const clRing=v=>{const r=document.getElementById("clring");if(r)r.style.strokeDa
 function clLive(st,c,C,set){
   const co=clCo2(C,st);if(co!=null){set("mv-co2",String(co));set("mv-co2s",String(co));}
   const off=document.getElementById("cloff");
-  if(off){const s=C.off!=null?C.t-C.off:0;off.textContent=s.toFixed(1)+" s";off.closest(".pv-ring").classList.toggle("over",s>CL_PAUSE);clRing(s/CL_PAUSE);if(s>CL_PAUSE&&!st.warn){st.warn=true;txSound("alert");clSay("Compressions have been off for more than 5 seconds.","urgent");}}
+  if(off){const s=C.off!=null?C.t-C.off:0;off.textContent=s.toFixed(1)+" s";off.closest(".pv-ring").classList.toggle("over",s>CL_PAUSE);clRing(s/CL_PAUSE);if(s>CL_PAUSE&&!st.warn){st.warn=true;txSound("alert");const q=clAsking(st),m="Compressions have been off for more than 5 seconds."+(q?" "+st.dbq:"");if(q)st.dbq=m;clSay(m,"urgent");}}
   if(lpOn(st)) lpLive(st,C,set);
   if(st.phase==="shock"&&st.done&&C.t-st.sd>=1) return clResume(st); // compressions restart by themselves
   const e=C.t-st.cs;
   if(st.phase!=="cpr"){if(document.getElementById("clcyc")){clRing(e/CL_CYC);set("clcyc",txFmt(Math.min(e,CL_CYC)).slice(1));}return;}
+  if(clDqOn(st)){if(st.tm&&document.getElementById("clcyc")){clRing(e/CL_CYC);set("clcyc",txFmt(Math.min(e,CL_CYC)).slice(1));}return;} // the crew mate waits for the answer: no other prompt or event
   if(!st.tm){for(const [at,n] of C.hard?[[40,2]]:[[8,1],[20,2]]) if(e>=at&&st.pr["tm"+n]!==st.cyc&&!(n===1&&e>=20)){st.pr["tm"+n]=st.cyc;clSay(clOpen(st,c)[0][n],"thinking");}if(st.hint) st.pr.tm2=st.cyc;return;}
   if(document.getElementById("clcyc")){clRing(e/CL_CYC);set("clcyc",txFmt(Math.min(e,CL_CYC)).slice(1));}
   if(st.cyc>=4&&!C.amb&&clHas("trans")&&C.log.some(x=>x.k==="lucas"&&C.t-x.t>=15)){clMove(st);clSay("He's in the ambulance and we're moving. The LUCAS kept running.","pointing");drawPlayer();return;}
@@ -276,8 +312,8 @@ function clTablet(st){const d=clK().disp,n=new Date(),z=v=>String(v).padStart(2,
 TXS.clbrief={phases:["call","assess","arrive","vent5","radio","reach","packet","weight"],init:st=>{st.tag="clbrief";P.call=clNew();},guide:()=>null,
  hint:(c,st)=>st.phase==="assess"?["Is he conscious?","Unresponsive: open the airway.","Airway open: is he breathing normally?"][(st.ck||[]).length]:st.phase==="arrive"?"Absent or agonal breathing: if in doubt, assume cardiac arrest.":st.phase==="weight"?"Use the actual weight whenever a parent or caregiver knows it.":"",
  body:st=>st.phase==="weight"?povScene(st)+`<div class="pv-gap"></div>${clQ(st,clK().weight,"clwt")}`:["vent5","radio","reach","packet"].includes(st.phase)?povScene(st)+`<div class="pv-top"><div class="pv-l"><div class="mate cl-mate" id="clmate"><img src="${txBust(st.mood)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div></div></div><div class="pv-gap"></div>`
-  :st.phase==="assess"?povScene(st)+`<div class="pv-top"><div class="pv-l"><div class="mate cl-mate" id="clmate"><img src="${txBust(st.mood||"neutral")}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div><div class="cl-row">${clDial("clas",P.call.as/CL_ASS,"Assessment<small>limit 10 s</small>",P.call.as>CL_ASS?"over":"",Math.floor(P.call.as)+" s")}</div></div></div><div class="pv-gap"></div><div class="pv-main">${rxHead("Assess him: what do you check next?")}<div class="cl-ck">${clK().chk.map((x,i)=>{const d=st.ck.includes(x.k);return `<button class="opt${d?" done":""}" data-tx="clck" data-i="${i}" ${d?"disabled":""}>${d?I.check:""}<span>${x.t}${d?`<small>${x.r}</small>`:""}</span></button>`;}).join("")}</div></div>`
-  :st.phase==="arrive"?povScene(st)+`<div class="pv-gap"></div><div class="pv-main"><p class="pv-say">Unresponsive, airway open, not breathing normally. Assessed in ${Math.max(1,Math.round(P.call.as))} s.</p>${rxHead("What are your first orders?")}${clOpts(st,"clarr",clK().first.o)}<div class="src">Source: ${clK().first.src}</div></div>`:povRide()+`<div class="pv-gap"></div>${clTablet(st)}<div class="pv-gap"></div>`, foot:st=>st.phase==="call"?!st.cfs?`<p class="sub" style="margin:0 auto;text-align:center">You are the team leader. Accept the call to see the details.${P.call.hard?" This run has no prompts and no hints.":""}</p>`:`<button class="btn wide" data-tx="clarrive">Arrive on scene</button>`:["vent5","radio","reach","packet"].includes(st.phase)?`<button class="btn wide" data-tx="clpads">${clKid()?"Continue":"Continue to the pads"}</button>`:""};
+  :st.phase==="assess"?povScene(st)+`<div class="pv-top"><div class="pv-l"><div class="mate cl-mate${clAsking(st)?" mate-q":""}" id="clmate"><img src="${txBust(st.mood||"neutral")}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div><div class="cl-row">${clDial("clas",P.call.as/CL_ASS,"Assessment<small>limit 10 s</small>",P.call.as>CL_ASS?"over":"",Math.floor(P.call.as)+" s")}</div></div></div><div class="pv-gap"></div><div class="pv-main">${rxHead("Assess him: what do you check next?")}<div class="cl-ck">${clK().chk.map((x,i)=>{const d=st.ck.includes(x.k);return `<button class="opt${d?" done":""}" data-tx="clck" data-i="${i}" ${d?"disabled":""}>${d?I.check:""}<span>${x.t}${d?`<small>${x.r}</small>`:""}</span></button>`;}).join("")}</div></div>`
+  :st.phase==="arrive"?povScene(st)+(clAsking(st)?`<div class="pv-top"><div class="pv-l"><div class="mate cl-mate mate-q" id="clmate"><img src="${txBust(st.mood)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div></div></div>`:"")+`<div class="pv-gap"></div><div class="pv-main"><p class="pv-say">Unresponsive, airway open, not breathing normally. Assessed in ${Math.max(1,Math.round(P.call.as))} s.</p>${rxHead("What are your first orders?")}${clOpts(st,"clarr",clK().first.o)}<div class="src">Source: ${clK().first.src}</div></div>`:povRide()+`<div class="pv-gap"></div>${clTablet(st)}<div class="pv-gap"></div>`, foot:st=>st.phase==="call"?!st.cfs?`<p class="sub" style="margin:0 auto;text-align:center">You are the team leader. Accept the call to see the details.${P.call.hard?" This run has no prompts and no hints.":""}</p>`:`<button class="btn wide" data-tx="clarrive">Arrive on scene</button>`:["vent5","radio","reach","packet"].includes(st.phase)?`<button class="btn wide" data-tx="clpads">${clKid()?"Continue":"Continue to the pads"}</button>`:""};
 const clQ=(st,q,act)=>`<div class="pv-main">${rxHead(q.q,q.sub)}${clOpts(st,act,q.o)}<div class="src">Source: ${q.src}</div></div>`; // question from the case record
 
 // after the first orders the scene shows them carried out: compressions run, the partner reports to NCC at the head, then reaches for the LP15 and takes out the pads; the pads question follows by itself (button = skip)
@@ -314,7 +350,7 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   const bar=`<div class="cl-row">${["cpr","coach","cause","trans",...CL_ASK].includes(ph)&&st.tm?ring("clcyc",e0/CL_CYC,`CPR cycle ${st.cyc}<small>of 2:00</small>`,"",txFmt(e0).slice(1)):off?ring("cloff",(C.t-C.off)/CL_PAUSE,"Compressions off<small>limit 5 s</small>","off",(C.t-C.off).toFixed(1)+" s")
     :`<div class="cl-off idle"><span>Compressions running</span></div>`}
    <i class="cl-beat${off?" off":""}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 14.6 3 8.6A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.6C21 14.6 12 21 12 21z"/></svg></i><button class="cl-pz" data-tx="clpz" aria-label="${C.paused?"Resume":"Pause"} the clock">${C.paused?"Resume":"Pause"}</button></div>`;
-  const av=`<img src="${clFace(st)}" alt="Crew mate" width="48" height="48">`,mate=`<div class="mate cl-mate" id="clmate">${ph==="cpr"&&!C.paused&&clOps(st).some(o=>o.g==="plan")?`<button class="cl-av" data-tx="cltg" data-v="plan" tabindex="-1" aria-label="Plan with the crew">${av}</button>`:av}<div class="bubble" role="status"><p>${st.mate}</p></div></div>`;
+  const av=`<img src="${clFace(st)}" alt="Crew mate" width="48" height="48">`,mate=`<div class="mate cl-mate${clAsking(st)?" mate-q":""}" id="clmate">${ph==="cpr"&&!C.paused&&clOps(st).some(o=>o.g==="plan")?`<button class="cl-av" data-tx="cltg" data-v="plan" tabindex="-1" aria-label="Plan with the crew">${av}</button>`:av}<div class="bubble" role="status"><p>${st.mate}</p></div></div>`;
   const cnt=`<div class="ccstrip"><span>Shocks <b>${st.shocks}</b></span><span>Adrenaline <b>${clKid()?+(n("adr")*clMg("adr")).toFixed(3):n("adr")} mg</b></span><span>Amiodarone <b>${clKid()?n("amio")*clMg("amio"):n("amio300")*300+n("amio150")*150} mg</b></span></div>`;
   let main="";
   if(C.paused) main=`<div class="info">The clock is stopped. Resume it to continue the call.</div>`;
@@ -410,7 +446,7 @@ TXS.cldeb={phases:["deb"],init:st=>{st.tag="cldeb";},guide:()=>null,
 function clPost(st,m,main){
   if(m){P.call.mon=m;if(clKid()) m.j=ccEnergy(rxCase(P.steps[P.i]),3);}
   const key=st.tag+":"+st.phase;if(st.mk!==key){st.mk=key;st.mood=st.tag==="ccrosc"&&st.phase==="o2"?"happy":"pointing";st.mate=(clK().post[key]||(()=>""))();if(!st.fb)setTimeout(()=>{if(P&&P.sx===st&&st.mk===key)txSay(st.mate)},250);}
-  return `${povScene(st)}<div class="pv-top">${m?`<div class="cl-mon post">${rxMonitor(m)}</div>`:""}<div class="pv-l"><div class="mate cl-mate" id="clmate"><img src="${txBust(st.mood)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div></div></div><div class="pv-gap"></div><div class="pv-main${st.phase==="place"?" slim":""}">${main}</div>`;
+  return `${povScene(st)}<div class="pv-top">${m?`<div class="cl-mon post">${rxMonitor(m)}</div>`:""}<div class="pv-l"><div class="mate cl-mate${clAsking(st)?" mate-q":""}" id="clmate"><img src="${txBust(st.mood)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div></div></div><div class="pv-gap"></div><div class="pv-main${st.phase==="place"?" slim":""}">${main}</div>`;
 }
 
 /* ---------- clicks ---------- */
@@ -423,7 +459,7 @@ function clClick(t,st){
   case "clarrive": txSound("click");Object.assign(st,{phase:"assess",ck:[],mate:"I'm opening the bags. Tell me what you find.",mood:"neutral"});clTick(C);drawPlayer();return true;
   case "clck": {const x=clK().chk[i],want=clK().chkO[st.ck.length];if(st.ck.includes(x.k)) return true;
     if(x.k!==want) return bad(x.t,want==="loc"?"Check for a response first, then airway and breathing.":"Open the airway before you check for breathing."),true;
-    st.ck.push(x.k);st.hint=false;txSound("ok");txLog(true,x.t);txSay(x.r);
+    st.ck.push(x.k);st.hint=false;if(st.dbq){st.dbq=null;st.mate="Go on. Tell me what you find.";st.mood="neutral";}txSound("ok");txLog(true,x.t);txSay(x.r);
     if(st.ck.length===3){st.phase="arrive";clTop();}else drawPlayer("[data-tx=clck]:not([disabled])");return true;}
 
   case "clfb": {const q=clCue(st);if(i!==q.a) return bad("Compression feedback",q.see+" "+["The rate is above 100–120 per minute.","The depth is the problem.","The chest needs to recoil fully after every compression."][q.a]),true;

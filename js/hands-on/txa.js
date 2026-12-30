@@ -128,7 +128,7 @@ function txOk(msg,o={}){
 function txErr(title,why,outcome,o={}){
   txLog(false,title); P.sx.err=true; txSound("err");
   const guided=P.txMode==="guided";
-  P.sx.fb={ok:false,title,msg:guided||o.always?(why||title):"Incorrect — review and try again.",outcome,old:o.old};
+  P.sx.fb={ok:false,title,msg:guided||o.always?(why||title):"Incorrect — review and try again.",outcome,old:o.old,src:o.src};
   P.sx.mood=TX_CRIT.test(title)?"warning":"sad";
   if(guided||o.always) txSay(P.sx.fb.msg);
   drawPlayer();
@@ -147,7 +147,7 @@ const txBust=m=>TXM(`avatar${m&&m!=="neutral"?"-"+(m==="encourage"?"happy":m):""
 /* ---------- shared UI ---------- */
 function txGuideHTML(st){
   if(!st.guide) return "";
-  return `<div class="mate"><img src="${txBust(st.mood)}" alt="Crew mate" width="64" height="64"><div class="bubble">${st.guide.map(x=>`<p>${x[1]}</p>`).join("")}</div></div>`;
+  return `<div class="mate${st.dbq?" mate-q":""}"><img src="${txBust(st.mood)}" alt="Crew mate" width="64" height="64"><div class="bubble">${st.guide.map(x=>`<p>${x[1]}</p>`).join("")}</div></div>`;
 }
 function txOptsHTML(act,items,st){
   return `<div class="opts">${items.map((it,i)=>`<button class="opt" data-tx="${act}" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${it.text}</button>`).join("")}</div>`;

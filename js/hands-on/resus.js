@@ -614,6 +614,7 @@ function rxClick(t,st){
   case "ccz": {const L=ccPads(c),p=L[0].pair?L.find(q=>q.id===t.dataset.p):L[st.k],z=padZ(p,t.dataset.z);if(!z)return true;
     if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,(c.pop==="paed"&&c.w<25&&z.id!=="face"?"Under 25 kg, anterior-posterior is first choice. ":"")+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.placed[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.k++;
+    if(st.dbq){st.dbq=null;st.guide=TXS.ccpads.guide(s);}
     if(st.k>=L.length&&P.call) st.guide=null;
     if(st.k>=L.length){txLog(true,"Both pads in position");txSound("ok");st.phase="padrev";txSay("Both pads are on.");}
     drawPlayer();return true;}
@@ -724,8 +725,12 @@ function txBindHold(btn,done){
 }
 
 /* ---------- actions ---------- */
+// a tap never waits for the voice (user, 2026-12-30): "Continue" / "Try again" everywhere, and every decision in a call, stop the line being read, so that it can't run on over the next screen. Simple taps (menus, settings, the update card) leave it
+const TX_KEEP=["updok","hint","sound","chart","chart-close","case","noop","cltg","lpen","ccfi","clho","clrej"];
 function txClick(t){
   const s=P.steps[P.i],st=P.sx,c=txCaseFor(s),a=t.dataset.tx,i=t.dataset.i!==undefined?+t.dataset.i:null;
+  P.txT=t; // what was tapped (clDbt in call.js)
+  if(a==="cont"||a==="dismiss"||P.call&&!(st.fb&&!st.fb.ok)&&!TX_KEEP.includes(a)) txHush();
   if(a==="updok"){updClose();return;}
   if(a==="cont"){if(P.upd&&!P.updOn){P.updOn=true;txSound("click");drawPlayer();return;}const f=st.fb;st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";txGo(f.next);return;}
   if(a==="dismiss"){st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";drawPlayer();return;}
@@ -848,7 +853,7 @@ function txFoot(s){
   const st=P.sx;
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
   if(s.stage==="tray"&&st.brief) return "";
-  if(st.fb) return `<div class="fb"><h3>${Object.values(PAD_OFF).some(z=>z.label===st.fb.title)?st.fb.title:"Not quite"}</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
+  if(st.fb) return `<div class="fb"><h3>${Object.values(PAD_OFF).some(z=>z.label===st.fb.title)?st.fb.title:"Not quite"}</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}${st.fb.src?`<div class="src">Source: ${st.fb.src}</div>`:""}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
   const hint=!(P.call&&P.call.hard)&&(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!["process","vent5","radio","reach","packet","padrev","padwhy","evsee","evchk","evres"].includes(st.phase)&&!(st.phase==="vecpads"&&st.vk>=CC_VEC.length)&&!(st.tag==="clbrief"&&st.phase==="call")&&!(st.ry&&(st.q===5||st.phase==="intro"));
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";
   if(!main&&!hint&&st.tag==="cllive"&&CL_EVW.includes(st.phase)) return `<p class="note" style="text-align:center;margin:0">${st.phase==="evchk"?"Pulse check in progress.":"Watch the patient."}</p>`;
