@@ -158,7 +158,7 @@ function homeView(){
   const tiles=`<div class="stiles one">${tile(rv,rv?'data-act="review"':'aria-disabled="true"',I.warn,"Review",rv?rv+" to review":"Nothing to review")}</div>`; // Ask CPG is the floating button (askFab in js/ask.js)
   const path=`<div class="section"><div class="section-head"><h2>${c.title}</h2><button class="link" data-course-open="${c.id}">Module overview</button></div>${pathHTML(c,true)}</div>`;
   return topbar()+`<div class="hello compact"><h1>${greet}</h1></div>
-  <div class="homegrid"><div class="hg-main">${hero}<div class="hg-mob">${tiles}</div>${path}<div class="hg-mob">${newsHTML()}</div></div><aside class="hg-side">${tiles}${newsHTML()}</aside></div>`;
+  <div class="homegrid"><div class="hg-main">${hero}<div class="hg-mob">${tiles}<div class="ask-slot"></div></div>${path}<div class="hg-mob">${newsHTML()}</div></div><aside class="hg-side">${tiles}<div class="ask-slot"></div>${newsHTML()}</aside></div>`;
 }
 function courseCard(c){
   const d=doneCount(c),t=allLessons(c).length,locked=!reqMet(c);

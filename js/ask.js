@@ -212,10 +212,10 @@ function askMissAct(b){if(b.dataset.amclear){if(b.dataset.sure){try{localStorage
 function askClose(noFocus){const el=document.getElementById("ask");if(!el)return;const b=AK&&AK.back;el.remove();AK=null;document.body.style.overflow="";if(!noFocus&&b&&b.focus)b.focus({preventScroll:true});}
 addEventListener("keydown",e=>{if(AK&&e.key==="Escape"&&!(typeof RS!=="undefined"&&RS.peek)){e.preventDefault();e.stopImmediatePropagation();askClose()}},true);
 /* ---------- floating button on the Learn page, with one short message per visit ----------
-   Never during lessons, checks, the tour or the first-launch screen. The message shows after AF_WAIT and folds away after AF_SHOW.
+   Never during lessons, checks, the tour or the first-launch screen. The message is a card in the page (.ask-slot under Review, homeView), so it never covers the lesson path (2026-12-30); it stays until it is used or closed.
    S.nudge = {x: times closed (2 = no more messages), k: {message key: 1} already shown}. */
-const AF_WAIT=2500,AF_SHOW=14000,AF_MOD={trauma:"TXA dose for a 6-year-old",newborn:"Oxygen at 30 weeks",cardiac:"Adrenaline dose",stroke:"RACE 6 at 10 hours"};
-let afSeen=false,afT=0;
+const AF_MOD={trauma:"TXA dose for a 6-year-old",newborn:"Oxygen at 30 weeks",cardiac:"Adrenaline dose",stroke:"RACE 6 at 10 hours"};
+let afSeen=false,afCur=null; // afCur = the message of this visit
 // subject of a question answered incorrectly: the card linked to that question, or the lesson when its cards share one subject
 function afMissed(){const ks=missedKeys().filter(k=>reviewStep(k)).reverse();for(const k of ks){const id=k.split("#")[0];
   const own=ASK_TOPIC.find(t=>t.cards.some(c=>c.q===id)),L=ASK_TOPIC.filter(t=>t.cards.some(c=>c.l===id)),t=own||L.length===1&&L[0];if(t&&!(S.nudge.k||{})["m-"+t.k])return t;}return null;}
@@ -226,18 +226,15 @@ function afPick(){const n=S.nudge||(S.nudge={}),k=n.k||{},mods=COURSES.filter(c=
   if(fin) return {k:"d-"+fin.id,t:`Any questions on ${fin.title}? Example: <b>${AF_MOD[fin.id]}</b>`,q:AF_MOD[fin.id]};
   return k.new?null:{k:"new",t:"Questions about the v2.6 update? Ask here."};}
 function askFab(){let el=document.getElementById("askFab");const on=view==="home"&&!P&&!document.getElementById("gate")||typeof TR!=="undefined"&&TR&&view==="home";
-  if(!el){el=document.createElement("div");el.id="askFab";el.className="af";el.innerHTML=`<div class="af-say" role="status"></div><button class="af-btn" aria-label="Ask CPG" aria-haspopup="dialog"><i class="af-pic" aria-hidden="true"><u></u><b>${askFace()}</b><em>${I.ask}</em></i><span>Ask CPG<small>v2.6 update</small></span></button>`;
-    el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
-      if(b.dataset.afx){S.nudge.x=(S.nudge.x||0)+1;save();afHide();el.querySelector(".af-btn").focus({preventScroll:true});return}
-      const q=b.dataset.afq;afHide();const c=activeCourse();el.querySelector(".af-btn").focus({preventScroll:true});askOpen(c&&c.id);if(q)askAsk(q)});
-    // stays open while it is being read
-    ["pointerenter","focusin"].forEach(v=>el.addEventListener(v,()=>{if(el.classList.contains("say"))clearTimeout(afT)}));["pointerleave","focusout"].forEach(v=>el.addEventListener(v,()=>{if(el.classList.contains("say")){clearTimeout(afT);afT=setTimeout(afHide,6000)}}));
+  if(!el){el=document.createElement("div");el.id="askFab";el.className="af";el.innerHTML=`<button class="af-btn" aria-label="Ask CPG" aria-haspopup="dialog"><i class="af-pic" aria-hidden="true"><u></u><b>${askFace()}</b><em>${I.ask}</em></i><span>Ask CPG<small>v2.6 update</small></span></button>`;
+    el.addEventListener("click",e=>{if(!e.target.closest("button"))return;e.stopPropagation();afGo();});
     document.body.appendChild(el);}
-  el.hidden=!on;if(!on){afHide();return}
-  if(!afSeen&&!el.classList.contains("say")){clearTimeout(afT);afT=setTimeout(afSay,AF_WAIT)}}
-function afHide(){clearTimeout(afT);const el=document.getElementById("askFab");if(!el||!el.classList.contains("say"))return;el.classList.remove("say");el.querySelector(".af-say").innerHTML="";}
-function afSay(){const el=document.getElementById("askFab");if(!el||el.hidden||P||AK||afSeen||typeof TR!=="undefined"&&TR||(S.nudge&&S.nudge.x>=2))return;const m=afPick();if(!m)return;
-  afSeen=true;S.nudge.k={...S.nudge.k,[m.k]:1};save();
-  el.querySelector(".af-say").innerHTML=`<button class="af-msg"${m.q?` data-afq="${askEsc(m.q)}"`:""}><small>Ask CPG</small>${m.t}</button><button class="af-x" data-afx="1" aria-label="Close the message">${I.x||"×"}</button>`;el.classList.add("say");afT=setTimeout(afHide,AF_SHOW);}
+  el.hidden=!on;if(on)afSay();}
+function afGo(q){afHide();const c=activeCourse();document.querySelector("#askFab .af-btn").focus({preventScroll:true});askOpen(c&&c.id);if(q)askAsk(q);}
+function afHide(){afCur=null;document.querySelectorAll(".ask-slot").forEach(s=>s.innerHTML="");}
+function afSay(){if(P||typeof TR!=="undefined"&&TR||S.nudge&&S.nudge.x>=2)return;
+  if(!afSeen){const m=afPick();if(!m)return;afSeen=true;afCur=m;S.nudge.k={...S.nudge.k,[m.k]:1};save();}
+  if(afCur)document.querySelectorAll(".ask-slot").forEach(s=>{s.innerHTML=`<div class="af-say"><button class="af-msg"><small>Ask CPG</small>${afCur.t}</button><button class="af-x" data-afx="1" aria-label="Close the message">${I.x||"×"}</button></div>`;
+    s.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();if(b.dataset.afx){S.nudge.x=(S.nudge.x||0)+1;save();afHide();document.querySelector("#askFab .af-btn").focus({preventScroll:true});}else afGo(afCur&&afCur.q);};});}
 // accuracy test: index.html?asktest=1
 if((()=>{try{return new URLSearchParams(location.search).get("asktest")==="1"}catch(e){return false}})()) addEventListener("load",()=>{const s=document.createElement("script");s.src="js/ask-test.js";document.body.appendChild(s)});
