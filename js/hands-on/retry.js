@@ -1,4 +1,4 @@
-/* ============================ RETRY IN THE DEBRIEF (Call 1; user, 2026-12-30) ============================
+/* ============================ RETRY IN THE DEBRIEF (Call 1, and Call 2 since its questions on weight, energy, doses, SGA size, rate and dextrose were added; user, 2026-12-30) ============================
    The debrief of a call with retry:1 (calls.js) shows the learner's own timeline with numbered marks, and "Retry" brings back that moment: same scene, monitor and rules as in the call.
    How: clSnap keeps a copy of the stage state and the call record (P.clS) at each wrong decision ("e:" + decision), at the start of the CPR of each cycle ("c" + cycle), at each rhythm check ("k") and before each shock ("s").
    rePlay puts a copy back as P.sx / P.call while P.re is set; the real click handlers run on it. reCheck sees when the decision is right and shows the reason; reEnd puts the finished call back, so nothing in a retry changes
@@ -7,14 +7,16 @@
 const reOn=()=>!!(clK().retry&&P.clS);
 function clSnap(k){if(!P||P.re||!P.call||!clK().retry)return;const M=P.clS||(P.clS={});if(M[k])return;M[k]={i:P.i,t:P.call.t,sx:JSON.stringify(P.sx),call:JSON.stringify(P.call)};}
 const RE_T={ccz:"Pad position",clvz:"Pad position, vector change",clrh:"Rhythm check",clfb:"Compression feedback",clcs:"Reversible cause",cltr:"Transport plan",clck:"First assessment",clarr:"First orders",clshock:"Safety before the shock",
- ccspo:"Oxygen after ROSC",ccbp:"Blood pressure after ROSC",ccco2:"Ventilation after ROSC",clmove:"Transport after ROSC",ccicey:"Cooling after ROSC",ccicez:"Ice pack position",cctemp:"Temperature after cooling",clhok:"Handover"};
+ ccspo:"Oxygen after ROSC",ccbp:"Blood pressure after ROSC",ccco2:"Ventilation after ROSC",clmove:"Transport after ROSC",ccicey:"Cooling after ROSC",ccicez:"Ice pack position",cctemp:"Temperature after cooling",clhok:"Handover",clwt:"Weight",clsz:"SGA size",clvr:"Ventilation with the SGA in",cldex:"Dextrose 10% volume"};
+const reOrd=k=>clKid()&&clDose[k]?clDose[k].n:(CL_ORD.find(o=>o.k===(k==="amio"?"amio300":k))||{t:k}).t; // an order as this patient gets it (child: the dose is entered)
+const reT=e=>e.tx==="clord"?`Order: ${reLow(reOrd(e.k))}`:e.tx==="clev"?e.n:e.tx==="clgive"?`${clDose[e.dk].n} dose`:e.tx==="clcharge"?`Energy for shock ${e.sh+1}`:(RE_T[e.tx]||e.n)+(e.tx==="clrh"&&e.cyc?" "+e.cyc:"");
 const reLow=s=>s==="Vector change"||s==="Transport plan"?s.toLowerCase():s.replace(/^(Adrenaline|Amiodarone)/,x=>x.toLowerCase());
-function clItems(){const C=P.call,M=P.clS||{},D=C.redo||(C.redo={}),L=[],wh=e=>e.tx==="clord"||["clfb","clcs","cltr"].includes(e.tx)?e.sh?`CPR after shock ${e.sh}`:"":"",by={};
+function clItems(){const C=P.call,M=P.clS||{},D=C.redo||(C.redo={}),L=[],wh=e=>e.tx==="clord"||["clfb","clcs","cltr","clsz","clvr","clgive"].includes(e.tx)?e.sh?`CPR after shock ${e.sh}`:"":"",by={};
   for(const e of C.err){if(!e.key)continue;const o=by[e.key];if(o){o.x+=e.x;if(!o.w.includes(e.w))o.w.push(e.w);continue;}
-    const it=by[e.key]={id:e.key,kind:e.tx==="clord"?"ord":"q",tx:e.tx,t:e.t,cyc:e.cyc,x:e.x,w:[e.w],src:e.src,title:e.tx==="clord"?`Order: ${reLow(CL_ORD.find(o=>o.k===e.k).t)}`:e.tx==="clev"?e.n:(RE_T[e.tx]||e.n)+(e.tx==="clrh"&&e.cyc?" "+e.cyc:""),sub:wh(e),at:e.at};L.push(it);}
+    const it=by[e.key]={id:e.key,kind:e.tx==="clord"?"ord":"q",tx:e.tx,t:e.t,cyc:e.cyc,x:e.x,w:[e.w],src:e.src,title:reT(e),sub:wh(e),at:e.at};L.push(it);}
   const R=clRows().filter(r=>!r.e||r.late>0);
   for(const cy of [...new Set(R.map(r=>r.cy))]){const G=R.filter(r=>r.cy===cy),m=G.filter(r=>!r.e).length,n=G.length,s=M["c"+cy];if(!s)continue;
-    L.push({id:"c"+cy,kind:"cyc",t:s.t,at:s.t,cyc:cy,x:1,n,keys:G.map(r=>[r.k,r.i]),title:n===1?`One order after shock ${cy}`:`${n} orders after shock ${cy}`,sub:m===n?"Not given on your order":m?"Late or not given on your order":"Late",w:[G.map(r=>`${r.t}: ${r.d}`).join(". ")+"."],src:[...new Set(G.map(r=>r.k==="trans"?clK().trans.src:r.k==="lucas"?"":clK().dbt[r.k==="vec"?"vec":r.k==="adr"?"adr":"amio"][1]).filter(Boolean))].join(" · ")});}
+    L.push({id:"c"+cy,kind:"cyc",t:s.t,at:s.t,cyc:cy,x:1,n,keys:G.map(r=>[r.k,r.i]),title:n===1?`One order after shock ${cy}`:`${n} orders after shock ${cy}`,sub:m===n?"Not given on your order":m?"Late or not given on your order":"Late",w:[G.map(r=>`${r.t}: ${r.d}`).join(". ")+"."],src:[...new Set(G.map(r=>r.k==="trans"?clK().trans.src:r.k==="lucas"?"":clSrc(/^amio/.test(r.k)?"amio":r.k)).filter(Boolean))].join(" · ")});}
   for(const p of C.pauses){if(p.s<=CL_PAUSE)continue;const rh=p.why==="rhythm check",k=(rh?"k":"s")+p.cyc;if(!M[k]||p.why.startsWith("assess")||L.some(i=>i.kind==="q"&&i.cyc===p.cyc&&i.tx===(rh?"clrh":"clshock")))continue;
     L.push({id:k,kind:"pause",tx:rh?"clrh":"clshock",t:p.t,at:p.t,cyc:p.cyc,x:1,title:rh?`Rhythm check ${p.cyc}`:`Shock ${p.cyc}`,sub:`Compressions were off for ${p.s.toFixed(1)} s`,w:[rh?"Decide shockable or not within 5 seconds, so that compressions resume.":"Order everyone clear, look, and press shock at once. Compressions resume right after it."],src:"CPG 2.1 pp.34–36"});}
   return L.filter(i=>M[i.id]).sort((a,b)=>a.t-b.t).map((i,n)=>({...i,n:n+1,done:!!D[i.id]}));}
@@ -27,7 +29,7 @@ function clLine(I0){const C=P.call,T=Math.max(60,C.rosc||C.t),np=I0.filter(i=>i.
   const lane=(t,h)=>h?`<div class="ln">${h}</div>`:"",dot=(ks,c)=>C.log.filter(l=>ks.includes(l.k)).map(l=>`<i class="${c}" style="left:${x(l.t)}%" title="${l.l}, ${txFmt(l.t)}"></i>`).join("");
   return `<div class="cl-tl"><div class="ln sh" role="img" aria-label="Timeline of the arrest: ${clN("shock")} shocks, ${C.pauses.length} pauses in compressions, ROSC at ${txFmt(T)}">${C.log.filter(l=>l.k==="shock").map((l,i)=>`<b style="left:${x(l.t)}%">⚡${i+1}</b>`).join("")}</div>
    <div class="ln bd"><i class="c" style="left:0;width:${W}%"></i>${C.pauses.map(p=>`<i class="${p.s>CL_PAUSE?"p over":"p"}" style="left:${x(p.t)}%;width:${Math.max(.5,x(p.t+p.s)-x(p.t))}%"></i>`).join("")}${post?`<span style="left:${W}%">After ROSC</span>`:""}</div>
-   ${lane("",dot(["adr"],"a")+dot(["amio300","amio150"],"m")+dot(["switch","crewsw"],"w")+dot(["lucas"],"u"))}
+   ${lane("",dot(["adr"],"a")+dot(["amio","amio300","amio150"],"m")+dot(["switch","crewsw"],"w")+dot(["lucas"],"u"))}
    ${n?`<div class="ln mk">${I0.map(i=>`<button class="${i.done?"ok":""}" style="left:${i.px}%" data-tx="clre" data-v="${i.id}" aria-label="${i.done?"Corrected":"Retry"} ${i.n}: ${i.title}">${i.done?I.check:i.n}</button>`).join("")}</div>`:""}
    <div class="ax"><span>00:00</span><span${post?` style="margin-right:${100-W}%"`:""}>ROSC ${txFmt(T)}</span></div></div>
    <div class="cl-key"><span class="c">Compressions</span><span class="p">Pause</span>${C.pauses.some(p=>p.s>CL_PAUSE)?'<span class="over">Pause over 5 s</span>':""}<span class="a">Adrenaline</span><span class="m">Amiodarone</span><span class="w">Compressor change</span>${clHas("lucas")?'<span class="u">LUCAS on</span>':""}</div>`;}
@@ -45,22 +47,25 @@ function rePlay(intro){const it=reIt(),s=P.clS[it.id],st=JSON.parse(s.sx),C=JSON
   if(C.off!=null)C.off=C.t;if(st.v)st.v={};
   P.i=s.i;P.sx=st;P.call=C;P.upd=null;P.updOn=false;P.txT=null;
   if(cyc)reFix(st,C,it);if((ord||cyc)&&st.evd)st.evd[st.cyc]=1;if(ord&&st.tm)st.cs=C.t-Math.min(60,C.t-st.cs);
-  st.mate=cyc?`That was shock ${st.shocks}. Compressions are running. What do you order?`:ord?"Compressions are running. What is due now?":it.tx==="clshock"?"It's charged. Compressions are still running.":it.tx==="clrh"?"Compressions stopped.":["clfb","clcs","cltr","clev","clck","clarr"].includes(it.tx)?"What do you decide this time?":st.mate||"";
+  if(clKid()&&clHas("sga")&&it.tx!=="clvr")C.vr=1; // the question on the rate is its own decision
+  if(it.tx==="clcharge"){st.energy=200;st.chg=null;}if(it.tx==="cldex")st.dexv="";
+  st.mate=cyc?`That was shock ${st.shocks}. Compressions are running. What do you order?`:ord?"Compressions are running. What is due now?":it.tx==="clshock"?"It's charged. Compressions are still running.":it.tx==="clcharge"?"The LP15 is at 200 joules. What do you want?":it.tx==="clrh"?"Compressions stopped.":["clfb","clcs","cltr","clev","clck","clarr"].includes(it.tx)?"What do you decide this time?":st.mate||"";
   if(it.tx==="clshock"){st.phase="clear";st.done=false;st.hd=false;C.off=null;}
   if(st.guide&&st.tag==="ccpads")st.guide=TXS.ccpads.guide(P.steps[P.i]);
   P.re.n0=C.log.length;P.re.intro=!!intro;clTick(C);clTop();if(!intro&&st.mate)txSay(st.mate);}
 function reFix(st,C,it){const cy=it.cyc,has=k=>C.log.some(e=>e.k===k),add=(k,y)=>{if(!has(k))C.log.push({k,l:k,t:Math.max(0,C.t-120*(cy-y)),cyc:y});};
-  add("sga",1);add("iv",2);for(const r of clK().due)if(r[2]<cy&&!r[4])add(r[3],r[2]);
+  for(const [k,y] of [["sga",1],["iv",2]])if(!it.keys.some(x=>x[0]===k)&&y<=cy)add(k,y);for(const r of clK().due)if(r[2]<cy&&!r[4])add(r[3],r[2]);
   Object.assign(st,{given:[],lastAdr:cy>3?3:null,amio1:cy>3,vec:cy>3,tm:true,cs:C.t,fbd:cy,phase:"cpr"});if(has("lucas"))C.sw=null;C.clk=true;}
 const reDone=()=>reIt().keys.every(([k])=>P.call.log.slice(P.re.n0).some(e=>e.k===k));
 function reGood(msg){const st=P.sx,it=reIt();P.re.home.call.redo[it.id]=1;if(st.tag==="clbrief")st.phase=it.tx==="clarr"?"arrive":st.phase; // the scene doesn't run on
   st.hint=false;st.fb={ok:true,next:"RE",msg:msg+(it.src?` <span class="src">Source: ${it.src}</span>`:"")};st.mood="happy";txSound("ok");drawPlayer();}
 function reCheck(t,b4){const it=reIt(),st=P.sx,C=P.call,a=t.dataset.tx;if(!st||P.re.bad||st.fb&&!st.fb.ok)return;const h=st.fb&&st.fb.ok?st.fb.msg:"",why=it.w[it.w.length-1];
   if(it.kind==="cyc"){if(reDone())reGood(why);return;}
-  if(it.kind==="ord"){const k=t.dataset.v==="time"?"tm":t.dataset.k;if((a==="clord"||k==="tm")&&b4.open.includes(k==="amio300"||k==="amio150"?"amio":k)&&(C.log.length>b4.n||st.phase!=="cpr"||C.sw&&!b4.sw)&&(!it.id.startsWith("e:amiod")||k.startsWith("amio")))reGood(`${CL_ORD.find(o=>o.k===k).t} was still open in this cycle. ${why}`);return;}
+  if(it.kind==="ord"){const k=t.dataset.v==="time"?"tm":t.dataset.k;if((a==="clord"||k==="tm")&&b4.open.includes(k==="amio300"||k==="amio150"?"amio":k)&&(C.log.length>b4.n||st.phase!=="cpr"||C.sw&&!b4.sw)&&(!it.id.startsWith("e:amiod")||k.startsWith("amio")))reGood(`${reOrd(k)} was still open in this cycle. ${why}`);return;}
   if(a!==it.tx)return;
-  if(a==="ccz"&&st.k===b4.k||a==="clvz"&&st.vk===b4.vk||a==="clck"&&st.ck.length===b4.ck||a==="clshock"&&(!st.done||b4.done))return;
+  if(a==="ccz"&&st.k===b4.k||a==="clvz"&&st.vk===b4.vk||a==="clck"&&st.ck.length===b4.ck||a==="clshock"&&(!st.done||b4.done)||a==="clcharge"&&st.chg==null)return;
   if(it.kind==="pause"){const s=b4.off+(a==="clshock"?1:0),tx=`Compressions were off for ${s.toFixed(1)} s.`;if(s>CL_PAUSE){P.re.again=1;st.fb={ok:false,title:"Pause",msg:`The decision is right, but ${tx.toLowerCase()} The limit is 5 s.`};txSound("err");drawPlayer();}else reGood(tx+" "+why);return;}
+  if(a==="clcharge"||a==="clgive"){reGood(why);return;} // the calculation is the reason
   reGood(h||"Your earlier decision: "+why);}
 function reNext(){const R=P.re;if(++R.k<R.L.length){txSound("click");rePlay(1);}else reEnd();}
 function reEnd(){const H=P.re.home,C=P.call;txHush();P.re=null;C.paused=true;Object.assign(P,{i:H.i,sx:H.sx,call:H.call,upd:null,updOn:false});if(P.txEvents)P.txEvents.length=H.ev;txRumble(false);drawPlayer();const b=document.querySelector("#player .p-body"),l=document.querySelector("#player .cl-rh");if(b)b.scrollTop=H.top;
@@ -74,7 +79,7 @@ const reOpenNow=()=>clOpen(P.sx,rxCase(P.steps[P.i])).map(o=>o[0]);
   if(a==="cont"&&st.fb&&st.fb.next==="RE"){reNext();return;}
   if(st.fb&&st.fb.ok)return;
   if(a==="dismiss"&&R.again){R.again=0;rePlay(0);return;}
-  if(a==="renone"){const o=reOpenNow();if(o.length)txErr("Nothing is due now",`Still open in this cycle: ${o.map(k=>reLow((CL_ORD.find(x=>x.k===(k==="amio"?"amio300":k))||{}).t||k)).join(", ")}.`,undefined,{always:true});else reGood(reIt().w[reIt().w.length-1]);return;}
+  if(a==="renone"){const o=reOpenNow();if(o.length)txErr("Nothing is due now",`Still open in this cycle: ${o.map(k=>reLow(reOrd(k))).join(", ")}.`,undefined,{always:true});else reGood(reIt().w[reIt().w.length-1]);return;}
   const live=st.tag==="cllive",b4={n:C.log.length,open:live&&st.phase==="cpr"?reOpenNow():[],sw:C.sw,k:st.k,vk:st.vk,ck:(st.ck||[]).length,done:st.done,off:C.off!=null?C.t-C.off:0};R.bad=0;
   C0(t);if(P&&P.re===R&&P.sx===st)reCheck(t,b4);};
  closeLesson=function(){if(P&&P.re){reEnd();return;}return X0();}; // the close button and Escape lead back to the debrief

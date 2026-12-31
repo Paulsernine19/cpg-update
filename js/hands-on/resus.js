@@ -89,19 +89,24 @@ const PAD_OFF={near:{id:"near",label:"Close, but not on the landmark"},off:{id:"
 // which pad goes where (user, 2026-12-26): shown when the learner takes the wrong one
 const PAD_WHY={al:"The pad with the heart goes on the left side, just under the armpit. The other pad goes below the right clavicle.",ap:"In anterior-posterior placement, the pad with the heart goes on the chest. The other pad goes on the back."};
 const padWhy=(p,z)=>z.id==="face"?PAD_WHY[p.set]:z.why||p.tip;
+// beside a landmark: how far and in which direction, for the feedback card (pads placed one at a time; user, 2026-12-30)
+const padFar=(p,z,st)=>{const w=st.padW;if(!w||!p.dir||p.pair||z.id==="face")return "";const c=padAt(p,p.zones.find(q=>q.ok)),u=(P.call&&clKid()?8:11)/p.w,dx=(w.x-c.x)*u,dy=(w.y-c.y)*u,h=Math.abs(dx)>=Math.abs(dy);return `About ${Math.max(1,Math.round(Math.abs(h?dx:dy)))} cm ${p.dir[h?(dx<0?0:1):(dy<0?2:3)]}. `;};
 const padZ=(p,id)=>p&&(p.zones.find(z=>z.id===id)||PAD_OFF[id]);
 function padFind(p,x,y){ // landmark under the centre of the pad
   const tl=p.tol;
   const L=p.zones.map(z=>{const c=padAt(p,z);return {z,d:Math.hypot(c.x-x,c.y-y)};}).sort((a,b)=>a.d-b.d),n=L[0];
   if(p.low&&n.z.ok&&n.d>tl){const c=padAt(p,n.z);if(c.x-x>tl*.8&&Math.abs(c.y-y)<tl*1.2)return "low";} // on the mid-axillary line but towards the feet (left in the side view)
-  return n.z.ok?(n.d<=tl?n.z.id:n.d<=tl*2?"near":"off"):n.d<=tl*1.8?n.z.id:"off";
+  return n.z.ok?(n.d<=tl?n.z.id:n.d<=tl*1.6?"near":"off"):n.d<=tl*1.8?n.z.id:"off";
 }
 function padStage(p,st,act,on,one,L){ // L = both positions when they are placed together (p.pair); p = position now, on = id of the zone once placed, one = only one pad left. Both pads lie in the tray and the learner chooses
   const [W,H]=padView(p),ok=p.zones.find(z=>z.ok),c=padAt(p,ok),w=st.padW&&st.fb&&!st.fb.ok?st.padW:null,m=Math.max(p.w,p.h)*1.36,LP=L&&p.pair?L.filter(q=>st.placed[q.id]).map(q=>{const a=padPos(q,st);return padOn(q,a.x,a.y);}):null,dm=!st.dm&&!on&&!st.fb,F=one?[p.face]:(st.padO=st.padO||txShuffle(["sternum","heart"])),lat=st.padLow&&p.pair&&L?L.find(q=>q.low&&!st.placed[q.id]):null;
   if(dm)st.dm=1;
-  return `<div class="pd${p.pair?" pair":""}" data-act="${act}" style="--pw:${p.pair?580:W>H?420:300}px"><div class="pd-ph">${rxBody(p.view||"front",[],[...(LP||(on?[padOn(p,padPos(p,st).x,padPos(p,st).y)]:[])),...(w?[padOn({...p,r:w.r??p.r,face:w.face},w.x,w.y)]:[])],st,act,p.lab||(p.photo?p.view:null),p.photo)}${p.view2?`<span class="rxview r">${p.view2}</span>`:""}${lat?padFix(lat,st.padLow,!!(st.fb&&!st.fb.ok&&(padZ(lat,st.wrongId)||{}).low)):""}${st.hint&&!on?`<i class="pd-tgt" style="left:${c.x/W*100}%;top:${c.y/H*100}%;width:${p.w/W*100}%;height:${p.h/H*100}%;transform:translate(-50%,-50%) rotate(${p.r||0}deg)"></i>`:""}</div>
+  return `<div class="pd${p.pair?" pair":""}" data-act="${act}" style="--pw:${p.pair?580:W>H?420:300}px"><div class="pd-ph">${rxBody(p.view||"front",[],[...(LP||(on?[padOn(p,padPos(p,st).x,padPos(p,st).y)]:[])),...(w?[padOn({...p,r:w.r??p.r,face:w.face},w.x,w.y)]:[])],st,act,p.lab||(p.photo?p.view:null),p.photo)}${p.view2?`<span class="rxview r">${p.view2}</span>`:""}${lat?padFix(lat,st.padLow,!!(st.fb&&!st.fb.ok&&(padZ(lat,st.wrongId)||{}).low)):w&&!p.pair&&w.face===p.face?padTo(p,w):""}${st.hint&&!on?`<i class="pd-tgt" style="left:${c.x/W*100}%;top:${c.y/H*100}%;width:${p.w/W*100}%;height:${p.h/H*100}%;transform:translate(-50%,-50%) rotate(${p.r||0}deg)"></i>`:""}</div>
    ${on||w?"":`<div class="pd-tray"><div class="pd-pads">${F.map((k,i)=>`<button class="pd-pad${dm&&!i?" demo":""}${st.pick===k?" on":""}${st.hint&&k===p.face?" hint":""}" data-face="${k}" aria-pressed="${st.pick===k}" aria-label="Pad ${k==="heart"?"with":"without"} the heart. Use the arrow keys to move it, then Enter to place it." style="--m:${m/W}"><svg viewBox="${-m/2} ${-m/2} ${m} ${m}" aria-hidden="true"><g transform="rotate(${p.pair?0:p.r||0})">${padArt({...p,face:k})}</g></svg></button>`).join("")}</div><p class="note">Drag, or tap ${one?"the":"a"} pad and then the position.</p><span class="sr" id="pdlive" aria-live="polite"></span></div>`}</div>`;
 }
+// one pad at a time: the outline of the correct position and an arrow to it, only with the feedback card
+function padTo(p,a){const [W,H]=padView(p),c=padAt(p,p.zones.find(z=>z.ok)),g=Math.atan2(c.y-a.y,c.x-a.x),k=q=>`${(c.x-9*Math.cos(g+q)).toFixed(1)} ${(c.y-9*Math.sin(g+q)).toFixed(1)}`;
+  return `<svg class="pd-fix to" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="hi" x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}" rx="7" transform="translate(${c.x} ${c.y}) rotate(${p.r||0})"/><path class="ar" d="M${a.x} ${a.y}L${c.x} ${c.y}M${k(.6)}L${c.x} ${c.y}L${k(-.6)}"/></svg>`;}
 // lateral pad placed too low (the usual mistake): its outline stays on the picture; with the feedback also an arrow to the correct place, just under the armpit
 function padFix(p,a,full){const [W,H]=padView(p),c=padAt(p,p.zones.find(z=>z.ok)),box=(q,k)=>`<rect class="${k}" x="${q.x-p.h/2}" y="${q.y-p.w/2}" width="${p.h}" height="${p.w}" rx="7"/>`,d=c.x-a.x;
   return `<svg class="pd-fix" viewBox="0 0 ${W} ${H}" aria-hidden="true">${box(a,"lo")}${full?`${box(c,"hi")}<path class="ar" d="M${a.x} ${a.y}L${c.x-4} ${c.y}M${c.x-4-Math.min(12,d*.4)} ${c.y-9}L${c.x-4} ${c.y}L${c.x-4-Math.min(12,d*.4)} ${c.y+9}"/>`:""}</svg>`;}
@@ -451,7 +456,7 @@ const CC_TX=[
 const ccTxDone=st=>CC_TX.every(x=>!x.ok||st.hott.includes(x.k));
 // events during a CPR cycle (case field ev); a = index of the correct option
 const CC_EV={
- consc:{then:"consc2",st:"<b>CPR in progress</b> · the patient opens his eyes and moves his arms",q:"The patient opens his eyes and moves his arms during compressions. What do you do first?",
+ consc:{then:"consc2",st:"<b>CPR in progress</b> · eyes open, arms moving",q:"The patient opens his eyes and moves his arms during compressions. What do you do first?",
   o:["Continue compressions and give ketamine","Stop compressions and assess for ROSC","Continue compressions and give rocuronium"],a:1,
   ok:"Stop compressions and assess for ROSC. He loses consciousness and there is no pulse: this is CPR-induced consciousness. Resume compressions.",no:["Assess for ROSC first. Ketamine is considered only if there is no ROSC and the consciousness continues.",null,"Neuromuscular blocking drugs must not be given for CPR-induced consciousness. Assess for ROSC first."],h:"Eye opening and movement can be ROSC or CPR-induced consciousness. Find out which.",src:"CPG 2.8 p.59"},
  consc2:{st:"<b>CPR resumed</b> · no ROSC, the movements have returned",q:"There was no ROSC and the movements return each time CPR resumes. What is the next step?",
@@ -616,7 +621,7 @@ function rxClick(t,st){
     txOk(`Dextrose 10% ${want} ml (2 ml/kg) IV/IO. Prenotify the obstetric unit: she's been resuscitated.`,{next:"END"});return true;}
   /* code clock */
   case "ccz": {const L=ccPads(c),p=L[0].pair?L.find(q=>q.id===t.dataset.p):L[st.k],z=padZ(p,t.dataset.z);if(!z)return true;
-    if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,(c.pop==="paed"&&c.w<25&&z.id!=="face"?"Under 25 kg, anterior-posterior is first choice. ":"")+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
+    if(!z.ok){st.wrongId=z.id;return txErr(`${z.label}`,padFar(p,z,st)+(c.pop==="paed"&&c.w<25&&z.id!=="face"?"Under 25 kg, anterior-posterior is first choice. ":"")+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation.",{always:true}),true;}
     st.placed[p.id]=z.id;st.wrongId=null;st.hint=false;txSound("snap");st.k++;
     if(st.dbq){st.dbq=null;st.guide=TXS.ccpads.guide(s);}
     if(st.k>=L.length&&P.call) st.guide=null;

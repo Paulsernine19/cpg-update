@@ -15,6 +15,7 @@
      retry         1 = the debrief shows the timeline with "Retry these decisions" (retry.js)
      dbt           first wrong decision (Call 1, user, 2026-12-30): the crew mate questions it without giving the answer, the second one shows the full card. key: [question, source on the card]; question null = safety, full card at once.
                    The question must not contain the answer. The assessment and the reversible cause have no source because their CPG page is not confirmed. Which key belongs to which decision: clDbt in call.js
+     rs            sources of the decisions for the debrief of a call without dbt (Call 2: the full card comes at the first wrong decision); same keys as dbt, without a source where the CPG page is not confirmed
    Fields used only by a child (kid:1, Call 2): w = actual weight in kg · vent5 = the crew mate's line during the first 5 ventilations · weight, sga, rate, move = questions (rbs = glucose after ROSC, mmol/L) {q, sub, o, a, no, src, say, log}
      (weight before the pads, size when the SGA is ordered, ventilation rate once it is in, plan after ROSC) · ok = [title, text] when everything was on time · vent = line about ventilation in the debrief · src = sources of the debrief
    Clinical text must match the CPG and keep its source. Texts say "he": a female patient needs the crew's lines in call.js checked too. */
@@ -28,7 +29,7 @@ const CALLS={
   ord:["tm","fb","switch","cause","trans","sga","gt","iv","adr","amio300","amio150","vec","prep","lucas"],
   cause:{say:"His son: “He had chest pain for an hour, then he collapsed. He had a stent two years ago. No bleeding, no fall.”",o:["Coronary thrombosis","Hypovolaemia","Airway obstruction"],a:0,no:[null,"There is no bleeding and no fluid loss in this history.","He collapsed after an hour of chest pain, and the airway was clear."],
    ask:["His son is here. Do we know why he arrested?","Shall we look for a reversible cause now?"],go:"Ask his son what happened.",done:"Chest pain, then collapse. It points to his heart.",log:"Reversible causes reviewed: coronary thrombosis likely"},
-  trans:{o:["Continue on scene until he has ROSC","Transport early, without e-CPR activation","Transport early and activate e-CPR"],a:1,no:["VF that persists after repeated shocks calls for early transport, with CPR and shocks continuing on the way.",null,"The e-CPR criteria include an age under 60. He is 64."],
+  trans:{own:"He is 64. The e-CPR criteria include an age under 60, so e-CPR is not activated.",o:["Continue on scene until he has ROSC","Transport early, without e-CPR activation","Transport early and activate e-CPR"],a:1,no:["VF that persists after repeated shocks calls for early transport, with CPR and shocks continuing on the way.",null,"The e-CPR criteria include an age under 60. He is 64."],
    hint:"Check his age against the e-CPR criteria.",log:"Early transport planned, e-CPR criteria not met",src:"Staff Circular AS/SC 26-85 · CPG 2.9 p.60"},
   ev:[{cyc:2,k:"consc",at:70},{cyc:5,k:"etco2",at:80,need:"sga"}],
   dbt:{loc:["Wait. What do we check first?"],air:["Wait. Is there something to do before that?"],first:["He isn't responding and he only gasps. What does he need first?","CPG 2.1 pp.34, 36"],
@@ -53,7 +54,7 @@ const CALLS={
    {k:"adr",t:"Adrenaline, total",o:[0,1,2,3].map(n=>[n,n+" mg"]),w:()=>clN("adr")},
    {k:"amio",t:"Amiodarone, total",o:[0,150,300,450].map(n=>[n,n+" mg"]),w:()=>clN("amio300")*300+clN("amio150")*150},
    {k:"ice",t:"Cooling measures",o:[["yes","Report them"],["no","Leave them out"]],w:()=>"yes"}]}},
- paed:{n:2,kid:1,w:17.5,title:"Child collapse at home",pt:{name:"Adam",age:5,type:"paediatric arrest",place:"at home"},
+ paed:{n:2,kid:1,retry:1,w:17.5,title:"Child collapse at home",pt:{name:"Adam",age:5,type:"paediatric arrest",place:"at home"},
   disp:{no:"004286",loc:"Private home, Al Khor",cls:["EMS","Medical","Collapse, not breathing normally"],pri:"",code:"Zulu",note:"5-year-old boy, collapsed at home, not breathing normally. His father is with him and has telephone guidance."},
   alt:"Your view on arrival: Adam lies on his back on the living room floor with his eyes closed, his father kneels beside him",
   chk:[{k:"air",t:"Open the airway",r:"Airway open, nothing in the mouth."},{k:"loc",t:"Check for a response",r:"No response to voice or touch."},{k:"br",t:"Check for breathing",r:"Occasional gasps. He is not breathing normally."}],chkO:["loc","air","br"],
@@ -68,6 +69,8 @@ const CALLS={
    ask:["His father is here. Do we know why he arrested?","Shall we look for a reversible cause now?"],go:"Ask his father what happened.",done:"He may have swallowed heart tablets. I'll bring the packet with us.",log:"Reversible causes reviewed: toxins likely (heart tablets)"},
   rbs:3.1,
   move:{q:"He has a pulse. What is the plan?",o:["Carry him to the ambulance now and drive as fast as possible","Avoid rapid movement for up to 10 minutes and prenotify the hospital","Stay on scene until he regains consciousness"],a:1,no:["Rapid movement soon after ROSC may cause re-arrest. Avoid it for up to 10 minutes, and prenotify the hospital.",null,"Waiting for consciousness delays hospital care. Avoid rapid movement at first, prenotify, then transport."],src:"CPG 2.6 p.55"},
+  rs:{first:"CPG 2.3 p.44",wt:"CPG 2.3 p.43",pad:"CPG 2.3 p.42 · CPG 2.1 p.34",face:"CPG 2.1 p.34",rh:"CPG 2.1 pp.34–36",joule:"CPG 2.3 p.42",sz:"CPG 2.3 p.43",vr:"CPG 2.3 p.45",adr:"CPG 2.3 p.43",amio:"CPG 2.3 pp.43–44",fb:"CPG 2.3 pp.42–43",
+   spo:"CPG 2.6 p.54",bp:"CPG 2.6 pp.54–56",co2:"CPG 2.6 p.54",dex:"CPG 2.6 p.55",go:"CPG 2.6 p.55",ice:"CPG 2.6 p.55",hand:"CPG 2.6 p.55"},
   ev:[],
   due:[["SGA, size 2","CPR after shock 1",1,"sga",0,"The SGA","inserted"],["IV/IO access","CPR after shock 2",2,"iv",0,"IV/IO access","secured"],["Adrenaline 0.01 mg/kg","after 4 minutes of CPR",3,"adr",0,"The first adrenaline","given"],["Amiodarone 5 mg/kg","after shock 3",3,"amio",0,"Amiodarone","given"]],
   ok:["Airway, access and drugs were all on time, without a prompt.","All pauses in compressions were under 5 seconds."],

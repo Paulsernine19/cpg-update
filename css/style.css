@@ -3058,3 +3058,6 @@ body.home-on .node.done{--hue:var(--good)!important}
 /* Compression feedback on wide windows: the question stands under the monitor on the right, so the hands and the depth scale stay visible at every window height */
 @media (min-width:601px){.pov-on .scene-step:has(.pv-act.coach)>.pv-gap{display:none}.pov-on .scene-step:has(.pv-act.coach)>.pv-main{align-self:start;justify-self:end;margin-left:auto;margin-right:0;width:min(372px,42vw)}.pov-on .scene-step:has(.pv-act.coach)>.pv-main .opts{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1100px){.pov-on .scene-step:has(.pv-act.coach)>.pv-main{margin-right:calc(50% - min(750px,50vw - 24px))}}
+.pd-fix.to .ar{stroke-width:3.4}
+/* a missed drag must not select the text of the page: the browser would then drag the text instead of the pad */
+#player:has(.pd){-webkit-user-select:none;user-select:none}

@@ -27,7 +27,7 @@ const clN=k=>P.call?P.call.log.filter(e=>e.k===k).length:0;
 // "Updated in v2.6" card: shown once per call, after the decision was made correctly, so it never gives the answer away. The clock is held while it is open (clTick). Texts: CL_UPD in calls.js
 // the update pops up as a card after the correct decision and holds the call until Continue (user, 2026-12-30; the small tag of 2026-12-29 was removed); in a repeated run without prompts it is only in the debrief (clUpds repeats all cards)
 function clUpd(k){const C=P.call;if(!C||C.upd[k]||!CL_UPD[k]) return;C.upd[k]=1;if(!C.hard)P.upd=k;}
-const updCard=u=>`<dl>${u.was?`<dt>Before</dt><dd class="was">${u.was}</dd>`:""}<dt>Now</dt><dd>${u.now}</dd></dl><div class="src">Source: ${u.src}</div>`;
+const updCard=(u,own)=>`<dl>${u.was?`<dt>Before</dt><dd class="was">${u.was}</dd>`:""}<dt>Now</dt><dd>${u.now}</dd>${own?`<dt>${clK().pt.name}</dt><dd>${own}</dd>`:""}</dl><div class="src">Source: ${u.src}</div>`;
 const clUpds=()=>{const L=Object.keys(P.call.upd).filter(k=>CL_UPD[k]);return L.length?rxHead("Updates used in this call")+`<div class="cl-ups">${L.map(k=>`<div class="cl-up"><span class="upd-tag">${I.book}${CL_UPD[k].tag||"Updated in v2.6"}</span><h4>${CL_UPD[k].t}</h4>${updCard(CL_UPD[k])}</div>`).join("")}</div>`:"";};
 // a wrong decision also puts the matching module check question in the review queue (S.conf, js/app.js). Decisions without such a question, or with a final-only one (FQ), are listed in the debrief only
 const CL_RQ=[[/^Adrenaline not due/,"Q9","Q29"],[/^Amiodarone/,"Q10"],[/^Vector change/,"Q26"],[/^SpO₂/,"Q12","Q12"],[/^Rhythm check/,"Q25","Q25"]];
@@ -54,19 +54,26 @@ function clDbt(t,st){const D=P.txT?P.txT.dataset:{},i=+D.i,c=()=>rxCase(P.steps[
   case "ccspo": return ["spo","spo"];
   case "ccbp": return ["bp","bp"+i];
   case "ccco2": return ["co2","co2"];
+  case "clwt": return ["wt","wt"];
+  case "clcharge": return ["joule","joule"];
+  case "clsz": return ["sz","sz"];
+  case "clvr": return ["vr","vr"];
+  case "clgive": return ["dose"+st.dk,st.dk];
+  case "cldex": return ["dex","dex"];
   case "clmove": return ["go","go"+i];
   case "ccicey": return ["ice","ice"];
   case "ccicez": return ["icez","icez"];
   case "cctemp": return ["temp","temp"];
   case "clhok": return ["hand","hand"];}
   return null;}
+const clSrc=k=>{const c=clK();return c.dbt?(c.dbt[k]||[])[1]:c.rs?c.rs[k]||c.rs[k.replace(/\d$/,"")]:undefined;}; // source of a decision: dbt, or rs in a call where the crew mate does not question it
 function clDoubt(st,line){const C=P.call,D=P.txT.dataset,q=`#player [data-tx="${D.tx}"]`+(D.i!==undefined?`[data-i="${D.i}"]`:D.k?`[data-k="${D.k}"]`:"");
   st.err=true;st.dbq=line;st.hint=false;C.dq=(C.rt||0)+CL_DQ;txSound("err");
   if(st.tag==="ccpads"){st.guide=[["thinking",line]];st.mate=line;st.mood="thinking";txSay(line);}else clSay(line,"thinking");
   drawPlayer(q.slice(8));const b=document.querySelector(q);if(b&&b.matches(".opt,.cl-os button")) b.classList.add("tried"); // the rejected answer stays marked until the next redraw
   const m=document.querySelector("#player .mate-q");if(m){const r=m.getBoundingClientRect(),B=m.closest(".p-body");if(B&&r.top<B.getBoundingClientRect().top) m.scrollIntoView({block:"start"});}}
-{const E=txErr;txErr=function(t,w,...a){const C=P&&P.call,s=P&&P.sx,R=C&&s&&w&&clK().dbt?clDbt(t,s):null,Q=R&&clK().dbt[R[1]];if(C&&s&&w&&P.re){P.re.bad=1;a[1]={...a[1],src:Q?Q[1]:undefined};return E.call(this,t,w,...a);} // a retry in the debrief (retry.js): the reason at once, nothing is recorded
-  if(C&&s&&w){const D=P.txT?P.txT.dataset:{},n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else{const key="e:"+(R?R[0]:n);clSnap(key);C.err.push({n,w,x:1,at:C.clk?C.t:null,d:R&&R[0],key,tx:D.tx,k:D.k,t:C.t,cyc:s.cyc||0,sh:s.shocks||0,src:Q&&Q[1]});}clQueue(t,s);}
+{const E=txErr;txErr=function(t,w,...a){const C=P&&P.call,s=P&&P.sx,R=C&&s&&w&&(clK().dbt||clK().rs)?clDbt(t,s):null,Q=R&&clK().dbt&&clK().dbt[R[1]];if(C&&s&&w&&P.re){P.re.bad=1;a[1]={...a[1],src:R?clSrc(R[1]):undefined};return E.call(this,t,w,...a);} // a retry in the debrief (retry.js): the reason at once, nothing is recorded
+  if(C&&s&&w){const D=P.txT?P.txT.dataset:{},n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else{const key="e:"+(R?R[0]:n);clSnap(key);C.err.push({n,w,x:1,at:C.clk?C.t:null,d:R&&R[0],key,tx:D.tx,k:D.k,t:C.t,cyc:s.cyc||0,sh:s.shocks||0,dk:s.dk,src:R?clSrc(R[1]):undefined});}clQueue(t,s);}
   if(Q){const no=R[1]==="hand"?clK().hand.f.filter(f=>String(s.v[f.k])!==String(f.w())).map(f=>f.t.toLowerCase()).join("; ")+".":"";
     if(Q[0]&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]+no);return;}
     C.card[R[0]]=1;a[1]={...a[1],src:Q[1]};}
@@ -75,7 +82,7 @@ const clErrs=()=>{const L=P.call.err;return L.length?rxHead("Decisions to review
 // options in random order, the same while the question is open; data-i stays the index in the content
 const clOpts=(st,act,L,key=act)=>{const O=st.ord||(st.ord={}),o=O[key]||(O[key]=txShuffle(L.map((_,i)=>i)));return `<div class="opts">${o.map((i,n)=>`<button class="opt" data-tx="${act}" data-i="${i}"><span class="k">${String.fromCharCode(65+n)}</span>${L[i]}</button>`).join("")}</div>`;};
 const updOpen=()=>!!(P&&P.upd&&(P.updOn||!(P.sx&&P.sx.fb))); // with a feedback card open the update waits: Continue on the card brings it up ("cont" in resus.js; user, 2026-12-30)
-function updHTML(){const u=updOpen()&&CL_UPD[P.upd];return u?`<div class="upd-w"><div class="upd" role="dialog" aria-modal="true" aria-labelledby="updt"><span class="upd-tag">${I.book}${u.tag||"Updated in v2.6"}</span><h3 id="updt">${u.t}</h3>${updCard(u)}<button class="btn wide" data-tx="updok">Continue</button></div></div>`:"";}
+function updHTML(){const u=updOpen()&&CL_UPD[P.upd];return u?`<div class="upd-w"><div class="upd" role="dialog" aria-modal="true" aria-labelledby="updt"><span class="upd-tag">${I.book}${u.tag||"Updated in v2.6"}</span><h3 id="updt">${u.t}</h3>${updCard(u,(clK()[P.upd]||{}).own)}<button class="btn wide" data-tx="updok">Continue</button></div></div>`:"";}
 function updMount(el){if(!updOpen()) return;for(const q of [".p-body",".p-foot"]){const e=el.querySelector(q);if(e)e.inert=true;}const b=el.querySelector("[data-tx=updok]");if(b)setTimeout(()=>b.isConnected&&b.focus({preventScroll:true}),30);}
 function updClose(){const st=P.sx;P.upd=null;P.updOn=false;txSound("click");if(st.fb&&st.fb.ok){const f=st.fb;st.fb=null;txGo(f.next);return;}drawPlayer();} // opened from a feedback card: go on to the card's next step
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&updOpen()&&!document.getElementById("player").hidden){e.preventDefault();e.stopImmediatePropagation();updClose();}},true);
@@ -232,7 +239,7 @@ const CL_INS=[2.6,5.2,8.4],clIns=()=>{const t=P.call.ins;if(t==null)return null;
 function clInsert(C,st,dt,el){if(C.ins==null)return;const a=clIns();C.ins+=dt;if(C.off!=null)C.ins=99;const b=clIns();if(a===b)return;
   if(b==null)C.ins=null;const s=el.querySelector(".pv-bg");if(s&&st.tag==="cllive"){s.outerHTML=povScene(st);const m=el.querySelector(".cl-mon");if(m&&!["check","vecpads"].includes(st.phase))m.outerHTML=clMonHTML(st,rxCase(P.steps[P.i]));}
   if(C.off!=null||st.phase!=="cpr")return;if(b===1)clSay("Inserting it now. Compressions continue.","neutral");else if(b===2)clSay("It's in. Two breaths: checking chest rise and the EtCO₂ waveform.","thinking");else if(b==null&&clManual()&&!clKid())clSay(CL_302(st),"pointing");}
-const CL_302=st=>"Good chest rise and an EtCO₂ waveform. Switch to 30:2: the one on the chest also ventilates."+(st.cyc===1?" We switch at the next check.":"");
+const CL_302=st=>"Good chest rise and an EtCO₂ waveform. There are only two of us, so switch to 30:2: the one on the chest also ventilates."+(st.cyc===1?" We switch at the next check.":"");
 // ventilations: each one squeezes the bag and leaves a wave on the capnography (C.vt), .9 s later. During the check of the SGA two breaths, with 30:2 two after 30 compressions, otherwise (LUCAS on, after ROSC) one every 6 s
 function clVent(C,st,dt,el){
   const w=C.vw||(C.vw=[]),val=()=>C.rosc!=null?C.mon&&C.mon.co2||42:clCo2(C,st)||23,q=s=>w.push(C.rt+s);
@@ -349,8 +356,8 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   const mon=clMonHTML(st,c),scene=povScene(st);st.flash=st.move=false;
   const ring=clDial,e0=Math.min(C.t-st.cs,CL_CYC);
   const bar=`<div class="cl-row">${["cpr","coach","cause","trans",...CL_ASK].includes(ph)&&st.tm?ring("clcyc",e0/CL_CYC,`CPR cycle ${st.cyc}<small>of 2:00</small>`,"",txFmt(e0).slice(1)):off?ring("cloff",(C.t-C.off)/CL_PAUSE,"Compressions off<small>limit 5 s</small>","off",(C.t-C.off).toFixed(1)+" s")
-    :`<div class="cl-off idle"><span>Compressions running</span></div>`}
-   <i class="cl-beat${off?" off":""}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 14.6 3 8.6A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.6C21 14.6 12 21 12 21z"/></svg></i><button class="cl-pz" data-tx="clpz" aria-label="${C.paused?"Resume":"Pause"} the clock">${C.paused?"Resume":"Pause"}</button></div>`;
+    :`<div class="cl-off idle"><span>${C.rosc!=null?"ROSC: compressions stopped":"Compressions running"}</span></div>`}
+   <i class="cl-beat${off||C.rosc!=null?" off":""}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 14.6 3 8.6A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.6C21 14.6 12 21 12 21z"/></svg></i><button class="cl-pz" data-tx="clpz" aria-label="${C.paused?"Resume":"Pause"} the clock">${C.paused?"Resume":"Pause call"}</button></div>`;
   const av=`<img src="${clFace(st)}" alt="Crew mate" width="48" height="48">`,mate=`<div class="mate cl-mate${clAsking(st)?" mate-q":""}" id="clmate">${ph==="cpr"&&!C.paused&&clOps(st).some(o=>o.g==="plan")?`<button class="cl-av" data-tx="cltg" data-v="plan" tabindex="-1" aria-label="Plan with the crew">${av}</button>`:av}<div class="bubble" role="status"><p>${st.mate}</p></div></div>`;
   const cnt=`<div class="ccstrip"><span>Shocks <b>${st.shocks}</b></span><span>Adrenaline <b>${clKid()?+(n("adr")*clMg("adr")).toFixed(3):n("adr")} mg</b></span><span>Amiodarone <b>${clKid()?n("amio")*clMg("amio"):n("amio300")*300+n("amio150")*150} mg</b></span></div>`;
   let main="";
@@ -393,17 +400,17 @@ function clRows(){ // what was due in which cycle, against what was done
    .map(([t,d,cy,e,n,v,k,i])=>({t,d,e,n,v,cy,k,i,late:e?e.cyc-cy:0,pr:!!e&&e.cyc===cy&&!!e.pr,ok:!!e&&e.cyc===cy&&!e.pr}));
 }
 function clTeam(){ // timer, switches, feedback, causes: done against due
-  const L=P.call.log,sh=clN("shock"),lu=L.find(e=>e.k==="lucas"),tm=L.filter(e=>e.k==="tm"),sw=clN("switch"),sd=sw+L.filter(e=>e.k==="crewsw"&&!e.first).length,fd=lu?lu.cyc-1:sh,fb=new Set(L.filter(e=>e.k==="fb"&&e.cyc<=fd).map(e=>e.cyc)).size,ca=clN("cause");
-  return [["2-minute timer","start of every cycle",tm.filter(e=>e.s<=15&&!e.pr).length,sh,"Start the 2-minute timer as soon as compressions resume."],["Compressor switch ordered",clKid()?"every 2 minutes after the first":"every 2 minutes after the first, until the LUCAS is on",sw,sd,"Order the switch during CPR, before the next rhythm check."],["Compression feedback","every cycle of manual CPR",fb,fd,"Whoever is not on the chest watches rate, depth and recoil."],["Reversible causes","cycle 2 onwards",ca,1,"Ask the family for the history while CPR continues."],...(clK().ord.includes("gt")?[["Gastric tube via the SGA","to be considered once the SGA is in",clN("gt"),1,"APs and CCPs should consider it, to reduce the risk of aspiration."]]:[])].map(([t,d,n,of,w])=>({t,d,n,of,w,ok:n>=of}));
+  const L=P.call.log,sh=clN("shock"),lu=L.find(e=>e.k==="lucas"),tm=L.filter(e=>e.k==="tm"),sw=clN("switch"),sd=sw+L.filter(e=>e.k==="crewsw"&&!e.first).length,fd=lu?lu.cyc-1:sh,fb=new Set(L.filter(e=>e.k==="fb"&&e.cyc<=fd).map(e=>e.cyc)).size,ca=clN("cause"),pk=[null,"switch","fb","cause","gt"]; // pk: orders given only after a prompt are marked
+  return [["2-minute timer","start of every cycle",tm.filter(e=>e.s<=15&&!e.pr).length,sh,"Start the 2-minute timer as soon as compressions resume."],["Compressor switch ordered",clKid()?"every 2 minutes after the first":"every 2 minutes after the first, until the LUCAS is on",sw,sd,"Order the switch during CPR, before the next rhythm check."],["Compression feedback","every cycle of manual CPR",fb,fd,"Whoever is not on the chest watches rate, depth and recoil."],["Reversible causes","cycle 2 onwards",ca,1,"Ask the family for the history while CPR continues."],...(clK().ord.includes("gt")?[["Gastric tube via the SGA","to be considered once the SGA is in",clN("gt"),1,"APs and CCPs should consider it, to reduce the risk of aspiration."]]:[])].map(([t,d,n,of,w],i)=>({t,d,n,of,w,ok:n>=of,pr:pk[i]?L.filter(e=>e.k===pk[i]&&e.pr).length:0}));
 }
 function clMain(R){ // the one point to take away: missed, then late, then pauses, then team, then prompted
-  const due=r=>r.d==="4 minutes later"?"It is due 4 minutes after the first dose.":r.d==="CPR after shock 3"?"It is due during the CPR after shock 3.":`It is due ${r.d}.`;
+  const due=r=>r.d==="4 minutes later"?"It is due 4 minutes after the first dose.":r.d.startsWith("CPR")?`It is due during the ${r.d}.`:`It is due ${r.d}.`;
   const m=R.find(r=>!r.e),l=R.find(r=>r.late>0),p=R.filter(r=>r.pr),ov=P.call.pauses.filter(x=>x.s>CL_PAUSE);
   if(m) return ["no",`${m.n} was not ${m.v}${m.v==="applied"||m.v==="made"?" on your order":""}.`,due(m)];
   if(l) return ["no",`${l.n} was ${l.late===1?"one cycle":l.late+" cycles"} late.`,due(l)];
   if(ov.length) return ["no",`${ov.length===1?"One pause":ov.length+" pauses"} in compressions lasted more than 5 seconds.`,"Decide the next step before compressions stop."];
   const tm=clTeam().find(r=>!r.ok);if(tm) return ["no",`${tm.t}: ${tm.n} of ${tm.of}.`,tm.w];
-  const E=P.call.err.length;if(E) return ["pr",`${E===1?"One decision":E+" decisions"} needed another try.`,reOn()?"You can retry them below.":"See Decisions to review below."];
+  const E=reOn()?clItems().filter(i=>["q","ord"].includes(i.kind)).length:P.call.err.length;if(E) return ["pr",`${E===1?"One decision":E+" decisions"} needed another try.`,reOn()?"You can retry them below.":"See Decisions to review below."];
   if(p.length) return ["pr",p.length===1?`${p[0].n} was on time, but after a prompt.`:`${p.length} orders were on time, but after a prompt.`,p.length===1?due(p[0]):"Give each one as soon as it is due, before the crew mate asks."];
   if(clK().ok) return ["ok",...clK().ok];
   return ["ok","Drugs, vector change, LUCAS and transport plan were all on time, without a prompt.","All pauses in compressions were under 5 seconds."];
@@ -422,7 +429,7 @@ TXS.cldeb={phases:["deb"],init:st=>{st.tag="cldeb";const B=S.clb||(S.clb={}),id=
   return `<div class="cl-main ${M[0]}">${M[0]==="ok"?I.check:I.warn}<div><h3>${M[1]}</h3><p>${M[2]}</p></div></div>`+rxHead("Your timeline",`${clK().pt.name}, ${clK().pt.age} · ROSC after ${clN("shock")} shocks${C.hard?" · run without prompts":""}`)+(re?clLine(IT):clBand())+
   `<div class="tiles"><div class="tile"><b>${f?txFmt(f.t):"—"}</b><span>First shock</span></div><div class="tile"><b style="color:${ov?"var(--bad)":"var(--good)"}">${mx.toFixed(1)} s</b><span>Longest pause · target under 5 s${st.best!=null?` · your best so far ${st.best.toFixed(1)} s`:""}</span></div><div class="tile"><b style="color:${ok===R.length?"var(--good)":"var(--bad)"}">${ok} / ${R.length}</b><span>On time, without a prompt</span></div></div>
   ${re?clReList(IT):clErrs()}${rxHead("Orders and teamwork")}<div class="cl-two"><div class="cl-due">${R.map(r=>`<div class="${r.ok?"ok":r.pr?"pr":"no"}">${r.ok?I.check:r.pr?I.warn:I.x}<b>${r.t}</b><span>${r.d}${r.pr?" · after a prompt":""}</span><em>${r.e?(r.late>0?`late, ${txFmt(r.e.t)}`:txFmt(r.e.t)):"not "+r.v}</em></div>`).join("")}</div>
-  <div class="cl-due">${clTeam().map(r=>`<div class="${r.ok?"ok":"no"}">${r.ok?I.check:I.x}<b>${r.t}</b><span>${r.d}</span><em>${r.n} / ${r.of}</em></div>`).join("")}</div></div><div class="info">${clK().vent||`<b>Ventilation with the SGA in:</b> with two rescuers, 30:2, so the second one is free for interventions. With enough crew, compressions are continuous with one ventilation every 6 seconds. Source: CPG 2.1 p.37`}</div>
+  <div class="cl-due">${clTeam().map(r=>`<div class="${r.ok?r.pr?"pr":"ok":"no"}">${r.ok?r.pr?I.warn:I.check:I.x}<b>${r.t}</b><span>${r.d}${r.pr?` · ${r.of>1?r.pr+" ":""}after a prompt`:""}</span><em>${r.n} / ${r.of}</em></div>`).join("")}</div></div><div class="info">${clK().vent||`<b>Ventilation with the SGA in:</b> with two rescuers, 30:2, so the second one is free for interventions. With enough crew, compressions are continuous with one ventilation every 6 seconds. Source: CPG 2.1 p.37`}</div>
   ${clUpds()}
   <p class="note">First assessment: ${Math.round(C.as)} s (limit ${CL_ASS} s).</p>
   ${ov?`<p class="note">${ov} of ${C.pauses.length} pauses were over 5 seconds: ${[...new Set(C.pauses.filter(p=>p.s>CL_PAUSE).map(p=>p.why))].join(", ")}. Decide the next step before compressions stop.</p>`:""}
@@ -498,8 +505,8 @@ function clClick(t,st){
   case "cltg": if(st.phase!=="cpr"||C.paused) return true;if(t.dataset.v==="time"){clOrder("tm",st,c);return true;}st.tg=st.tg===t.dataset.v?null:t.dataset.v;st.tgn=true;txSound("click");drawPlayer(clTg(st)?".cl-os button":`.cl-tg[data-v="${t.dataset.v}"]`);return true;
   case "clord": clOrder(t.dataset.k,st,c);return true;
   case "clvz": {const p=CC_VEC[st.vk],z=padZ(p,t.dataset.z);if(!z)return true;
-    if(!z.ok){st.wrongId=z.id;return bad(z.label,padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation."),true;}
-    st.vplaced[p.id]=z.id;st.wrongId=null;st.hint=false;st.vk++;txSound("snap");
+    if(!z.ok){st.wrongId=z.id;return bad(z.label,padFar(p,z,st)+padWhy(p,z),z.id==="face"?undefined:"Poor pad placement leads to ineffective defibrillation."),true;}
+    st.vplaced[p.id]=z.id;st.wrongId=null;st.hint=false;st.vk++;txSound("snap");if(st.dbq){st.dbq=null;st.mate="Good. Now the other pad.";st.mood="happy";}
     if(st.vk>=CC_VEC.length){st.vec=true;clAdd("vec","Vector change: anterior-posterior pads",{pr:clPr("vec")});txLog(true,"Vector change");if(C.hard){clUpd("vec");st.phase="cpr";}clSay("Pads are anterior-posterior now.","happy");clTop();return true;}
     drawPlayer();return true;}
   case "clvok": st.phase="cpr";st.lo=C.t;clUpd("vec");txSound("click");clTop();return true;
