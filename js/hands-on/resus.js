@@ -735,7 +735,7 @@ function txBindHold(btn,done){
 
 /* ---------- actions ---------- */
 // a tap never waits for the voice (user, 2026-12-30): "Continue" / "Try again" everywhere, and every decision in a call, stop the line being read, so that it can't run on over the next screen. Simple taps (menus, settings, the update card) leave it
-const TX_KEEP=["updok","hint","sound","chart","chart-close","case","noop","cltg","lpen","ccfi","clho","clrej"];
+const TX_KEEP=["updok","hint","sound","chart","chart-close","case","noop","cltg","clpace","clview","clpanel","lpen","ccfi","clho","clrej"];
 function txClick(t){
   const s=P.steps[P.i],st=P.sx,c=txCaseFor(s),a=t.dataset.tx,i=t.dataset.i!==undefined?+t.dataset.i:null;
   P.txT=t; // what was tapped (clDbt in call.js)
@@ -743,7 +743,7 @@ function txClick(t){
   if(a==="updok"){updClose();return;}
   if(a==="cont"){if(P.upd&&!P.updOn){P.updOn=true;txSound("click");drawPlayer();return;}const f=st.fb;st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";txGo(f.next);return;}
   if(a==="dismiss"){st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";drawPlayer();return;}
-  if(a==="hint"){st.hint=!st.hint;if(st.hint&&st.tag){const k=st.tag+":"+st.phase;P.thHintKeys=P.thHintKeys||{};if(!P.thHintKeys[k]){P.thHintKeys[k]=1;P.thHints=P.thHints||{};P.thHints[st.tag]=(P.thHints[st.tag]||0)+1;}}drawPlayer('[data-tx="hint"]');return;}
+  if(a==="hint"){if(P.call)P.call.consoleOpen=false;st.hint=!st.hint;if(st.hint&&st.tag){const k=st.tag+":"+st.phase;P.thHintKeys=P.thHintKeys||{};if(!P.thHintKeys[k]){P.thHintKeys[k]=1;P.thHints=P.thHints||{};P.thHints[st.tag]=(P.thHints[st.tag]||0)+1;}}drawPlayer('[data-tx="hint"]');return;}
   if(a==="sound"){S.txSound=!txSoundOn();save();if(!txSoundOn())txHush();drawPlayer('[data-tx="sound"]');return;}
   if(a==="chart"){P.chartOpen=!P.chartOpen;drawPlayer(P.chartOpen?'[data-tx="chart-close"]':'[data-tx="chart"]');if(P.chartOpen)setTimeout(()=>{const e=document.querySelector(".sheet .nbb.cur");if(e)e.scrollIntoView({block:"center"});},60);return;}
   if(a==="chart-close"){P.chartOpen=false;drawPlayer('[data-tx="chart"]');return;}

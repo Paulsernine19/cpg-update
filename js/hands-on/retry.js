@@ -6,12 +6,12 @@
    For late orders, what was due in earlier cycles counts as done (reFix), so one late drug doesn't change the next task. */
 const reOn=()=>!!(clK().retry&&P.clS);
 function clSnap(k){if(!P||P.re||!P.call||!clK().retry)return;const M=P.clS||(P.clS={});if(M[k])return;M[k]={i:P.i,t:P.call.t,sx:JSON.stringify(P.sx),call:JSON.stringify(P.call)};}
-const RE_T={ccz:"Pad position",clvz:"Pad position, vector change",clrh:"Rhythm check",clfb:"Compression feedback",clcs:"Reversible cause",cltr:"Transport plan",clck:"First assessment",clarr:"First orders",clshock:"Safety before the shock",
+const RE_T={ccz:"Pad position",clvz:"Pad position, vector change",clrh:"Rhythm check",clfb:"Compression feedback",clcs:"Reversible cause",clcr:"CPR with the extra help",cltr:"Transport plan",clck:"First assessment",clarr:"First orders",clshock:"Safety before the shock",
  ccspo:"Oxygen after ROSC",ccbp:"Blood pressure after ROSC",ccco2:"Ventilation after ROSC",clmove:"Transport after ROSC",ccicey:"Cooling after ROSC",ccicez:"Ice pack position",cctemp:"Temperature after cooling",clhok:"Handover",clwt:"Weight",clsz:"SGA size",clvr:"Ventilation with the SGA in",cldex:"Dextrose 10% volume"};
 const reOrd=k=>clKid()&&clDose[k]?clDose[k].n:(CL_ORD.find(o=>o.k===(k==="amio"?"amio300":k))||{t:k}).t; // an order as this patient gets it (child: the dose is entered)
 const reT=e=>e.tx==="clord"?`Order: ${reLow(reOrd(e.k))}`:e.tx==="clev"?e.n:e.tx==="clgive"?`${clDose[e.dk].n} dose`:e.tx==="clcharge"?`Energy for shock ${e.sh+1}`:(RE_T[e.tx]||e.n)+(e.tx==="clrh"&&e.cyc?" "+e.cyc:"");
 const reLow=s=>s==="Vector change"||s==="Transport plan"?s.toLowerCase():s.replace(/^(Adrenaline|Amiodarone)/,x=>x.toLowerCase());
-function clItems(){const C=P.call,M=P.clS||{},D=C.redo||(C.redo={}),L=[],wh=e=>e.tx==="clord"||["clfb","clcs","cltr","clsz","clvr","clgive"].includes(e.tx)?e.sh?`CPR after shock ${e.sh}`:"":"",by={};
+function clItems(){const C=P.call,M=P.clS||{},D=C.redo||(C.redo={}),L=[],wh=e=>e.tx==="clord"||["clfb","clcs","clcr","cltr","clsz","clvr","clgive"].includes(e.tx)?e.sh?`CPR after shock ${e.sh}`:"":"",by={};
   for(const e of C.err){if(!e.key)continue;const o=by[e.key];if(o){o.x+=e.x;if(!o.w.includes(e.w))o.w.push(e.w);continue;}
     const it=by[e.key]={id:e.key,kind:e.tx==="clord"?"ord":"q",tx:e.tx,t:e.t,cyc:e.cyc,x:e.x,w:[e.w],src:e.src,title:reT(e),sub:wh(e),at:e.at};L.push(it);}
   const R=clRows().filter(r=>!r.e||r.late>0);
@@ -49,12 +49,12 @@ function rePlay(intro){const it=reIt(),s=P.clS[it.id],st=JSON.parse(s.sx),C=JSON
   if(cyc)reFix(st,C,it);if((ord||cyc)&&st.evd)st.evd[st.cyc]=1;if(ord&&st.tm)st.cs=C.t-Math.min(60,C.t-st.cs);
   if(clKid()&&clHas("sga")&&it.tx!=="clvr")C.vr=1; // the question on the rate is its own decision
   if(it.tx==="clcharge"){st.energy=200;st.chg=null;}if(it.tx==="cldex")st.dexv="";
-  st.mate=cyc?`That was shock ${st.shocks}. Compressions are running. What do you order?`:ord?"Compressions are running. What is due now?":it.tx==="clshock"?"It's charged. Compressions are still running.":it.tx==="clcharge"?"The LP15 is at 200 joules. What do you want?":it.tx==="clrh"?"Compressions stopped.":["clfb","clcs","cltr","clev","clck","clarr"].includes(it.tx)?"What do you decide this time?":st.mate||"";
+  st.mate=cyc?`That was shock ${st.shocks}. Compressions are running. What do you order?`:ord?"Compressions are running. What is due now?":it.tx==="clshock"?"It's charged. Compressions are still running.":it.tx==="clcharge"?"The LP15 is at 200 joules. What do you want?":it.tx==="clrh"?"Compressions stopped.":["clfb","clcs","clcr","cltr","clev","clck","clarr"].includes(it.tx)?"What do you decide this time?":st.mate||"";
   if(it.tx==="clshock"){st.phase="clear";st.done=false;st.hd=false;C.off=null;}
   if(st.guide&&st.tag==="ccpads")st.guide=TXS.ccpads.guide(P.steps[P.i]);
   P.re.n0=C.log.length;P.re.intro=!!intro;clTick(C);clTop();if(!intro&&st.mate)txSay(st.mate);}
 function reFix(st,C,it){const cy=it.cyc,has=k=>C.log.some(e=>e.k===k),add=(k,y)=>{if(!has(k))C.log.push({k,l:k,t:Math.max(0,C.t-120*(cy-y)),cyc:y});};
-  for(const [k,y] of [["sga",1],["iv",2]])if(!it.keys.some(x=>x[0]===k)&&y<=cy)add(k,y);for(const r of clK().due)if(r[2]<cy&&!r[4])add(r[3],r[2]);
+  for(const [k,y] of [["sga",1],["iv",2]])if(!it.keys.some(x=>x[0]===k)&&y<=cy)add(k,y);for(const r of clK().due)if(r[2]<cy&&!r[4])add(r[3],r[2]);if(cy>3&&!clKid()){add("ccp",4);C.full=1;}
   Object.assign(st,{given:[],lastAdr:cy>3?3:null,amio1:cy>3,vec:cy>3,tm:true,cs:C.t,fbd:cy,phase:"cpr"});if(has("lucas"))C.sw=null;C.clk=true;}
 const reDone=()=>reIt().keys.every(([k])=>P.call.log.slice(P.re.n0).some(e=>e.k===k));
 function reGood(msg){const st=P.sx,it=reIt();P.re.home.call.redo[it.id]=1;if(st.tag==="clbrief")st.phase=it.tx==="clarr"?"arrive":st.phase; // the scene doesn't run on

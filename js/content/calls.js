@@ -8,6 +8,7 @@
      first         first orders {o, a = correct, no = reason per wrong option, radio = partner's report to NCC, reach = line as the partner goes for the LP15, src}
      ord           orders offered during CPR (keys of CL_ORD)
      cause, trans  question asked on "Reversible causes" / "Plan transport": o, a, no, plus the crew's lines (ask = [open question, direct prompt], go, done) and log = text on the timeline
+     crew          question when the extra help arrives (cycle 4, SGA in, no LUCAS yet): 30:2 or continuous {q, o, a, no, say, log, src}
      ev            events during CPR {cyc, k = key of CC_EV, at = s in the cycle, need = order that must be done}
      due           debrief rows [title, when, cycle, log key, which one, name in a sentence, verb]; row 8 = condition on the log
      post          crew mate's line for each stage after ROSC ("stage:phase")
@@ -29,15 +30,17 @@ const CALLS={
   ord:["tm","fb","switch","cause","trans","sga","gt","iv","adr","amio300","amio150","vec","prep","lucas"],
   cause:{say:"His son: “He had chest pain for an hour, then he collapsed. He had a stent two years ago. No bleeding, no fall.”",o:["Coronary thrombosis","Hypovolaemia","Airway obstruction"],a:0,no:[null,"There is no bleeding and no fluid loss in this history.","He collapsed after an hour of chest pain, and the airway was clear."],
    ask:["His son is here. Do we know why he arrested?","Shall we look for a reversible cause now?"],go:"Ask his son what happened.",done:"Chest pain, then collapse. It points to his heart.",log:"Reversible causes reviewed: coronary thrombosis likely"},
+  crew:{q:"More crew is on scene now. How does CPR continue?",o:["30:2 until the LUCAS is on","Continuous compressions, one ventilation every 6 seconds","Continuous compressions, one ventilation every 3 seconds"],a:1,no:["30:2 is for two rescuers. With enough crew, nobody has to stop compressions to ventilate.",null,"With enough crew, he gets one ventilation every 6 seconds."],
+   say:"The CCP is on the bag: one breath every 6 seconds. Compressions don't stop.",log:"Extra help: continuous compressions, one ventilation every 6 seconds",src:"CPG 2.1 p.37"},
   trans:{own:"He is 64. The e-CPR criteria include an age under 60, so e-CPR is not activated.",o:["Continue on scene until he has ROSC","Transport early, without e-CPR activation","Transport early and activate e-CPR"],a:1,no:["VF that persists after repeated shocks calls for early transport, with CPR and shocks continuing on the way.",null,"The e-CPR criteria include an age under 60. He is 64."],
    hint:"Check his age against the e-CPR criteria.",log:"Early transport planned, e-CPR criteria not met",src:"Staff Circular AS/SC 26-85 · CPG 2.9 p.60"},
-  ev:[{cyc:2,k:"consc",at:70},{cyc:5,k:"etco2",at:80,need:"sga"}],
+  ev:[{cyc:4,k:"consc",at:0,need:"lucas",after:16,late:1},{cyc:5,k:"etco2",at:80,need:"sga"}],
   dbt:{loc:["Wait. What do we check first?"],air:["Wait. Is there something to do before that?"],first:["He isn't responding and he only gasps. What does he need first?","CPG 2.1 pp.34, 36"],
    pad:["Are you sure? Look at the landmarks. Where does this pad go?","CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19"],face:["Look at both pads. Is this the right one for that place?","CPG 2.1 p.34"],vpad:["Are you sure? Look at the landmarks. Where does this pad go now?","CPG 2.1 p.34"],
    rh:["Look at the screen again. Is it organised or chaotic?","CPG 2.1 pp.34–36"],
    adr:["Adrenaline now? How many shocks has he had?","CPG 2.1 pp.35–36"],adr2:["Adrenaline again? When was the last dose?","CPG 2.1 pp.35–36"],
    amio:["Amiodarone now? How many shocks has he had?","CPG 2.1 pp.35–36"],amiod:["Which dose is this, the first or the second?","CPG 2.1 pp.35–36"],amion:["More amiodarone? How much has he had so far?","CPG 2.1 pp.35–36"],
-   vec:["Move the pads now? How many shocks has he had?","CPG 2.1 pp.34, 36"],fb:["Is that the problem? Watch the rate, the depth and the recoil again.","CPG 2.1–2.2 · Summary p.1"],cause:["Does that fit what his son told us?"],
+   vec:["Move the pads now? How many shocks has he had?","CPG 2.1 pp.34, 36"],fb:["Is that the problem? Watch the rate, the depth and the recoil again.","CPG 2.1–2.2 · Summary p.1"],cause:["Does that fit what his son told us?"],crew:["Look around you. How many of us are here now?","CPG 2.1 p.37"],
    trans0:["He's still in VF after three shocks. Do we wait here?","Staff Circular AS/SC 26-85 · CPG 2.9 p.60"],trans2:["e-CPR? Does he meet all the criteria?","Staff Circular AS/SC 26-85 · CPG 2.9 p.60"],
    consc:["Wait. Do we know why he is moving?","CPG 2.8 p.59"],consc2:["We've just checked and there was no pulse. Why stop again?","CPG 2.8 p.59"],nmb:[null,"CPG 2.8 p.59"],evrosc:["Does he have a pulse?","CPG 2.8 p.59"],etco2:["Would that make the EtCO₂ rise like this?","CPG 2.1 p.35"],
    spo:["Is that saturation in the target range?","CPG 2.6 p.54"],bp1:["All of that before we reassess him?","CPG 2.6 pp.54–56"],bp2:["Look at the target. Is his pressure high enough?","CPG 2.6 pp.54–56"],co2:["Do we need to correct that EtCO₂ after ROSC?","CPG 2.6 p.54"],

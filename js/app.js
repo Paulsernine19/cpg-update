@@ -392,7 +392,7 @@ const deckCards=m=>(CHANGES[m]||[]).filter(c=>c.kind==="habit"&&!c.hide);
 const deckDue=m=>deckCards(m).filter(c=>S.cards[deckKey(m,c)]===false).length;
 function openDeck(mod){const rank=c=>{const v=S.cards[deckKey(mod,c)];return v===false?0:v===undefined?1:2};
   P={mode:"deck",mod,cards:deckCards(mod).map(c=>({...c,key:deckKey(mod,c)})).map((c,i)=>({c,i})).sort((a,b)=>rank(a.c)-rank(b.c)||a.i-b.i).map(x=>x.c),ci:0,flipped:false,known:0,again:[]};document.getElementById("player").hidden=false;document.body.style.overflow="hidden";drawPlayer();}
-function closeLesson(){nbMediaCleanup();if(P){clearInterval(P.tick);clearInterval(P.infT);}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench","pov-on");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
+function closeLesson(){nbMediaCleanup();povFit(null);if(P){clearInterval(P.tick);clearInterval(P.infT);if(P.call){cancelAnimationFrame(P.call.pvFrame);P.call.pvFrame=null;}}txHush();const pl=document.getElementById("player");pl.classList.remove("scene","prepbench","pov-on","call-one");document.getElementById("player").hidden=true;document.body.style.overflow="";P=null;render();}
 const assessMode=()=>P.mode==="diag"||P.mode==="final"||(P.mode==="exit"&&!hasFinalQs(P.l.bank)); // no per-question feedback; a module check gets feedback only once the final no longer reuses its questions
 
 function badges(s){
@@ -816,12 +816,13 @@ function drawPlayer(keepFocus){
   const pk=P&&P.l?P.l.id+"#"+P.i+"#"+P.status:null,ob=el.querySelector(".p-body"),keepY=ob&&pk&&el.dataset.pk===pk?ob.scrollTop:0;el.dataset.pk=pk||"";
   if(P.mode==="deck"){el.innerHTML=deckHTML();const f=el.querySelector(keepFocus||".p-foot .btn");if(f)f.focus();return;}
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="tour"){finishLesson();closeLesson();go("home");tourStart();return;}
-  el.classList.toggle("scene",!!(P.l&&P.l.scene));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench","pov-on");
+  el.classList.toggle("scene",!!(P.l&&P.l.scene));el.classList.toggle("call-one",!!(P.l&&P.l.id==="cl-1"));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench","pov-on");
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
     const bench=benchOn();el.classList.toggle("prepbench",bench);el.classList.toggle("pov-on",povOn());
     el.innerHTML=`<div class="scene-head">${txTopHTML(s)}</div><div class="p-body">${bench?benchHTML(s):""}<div class="step scene-step${bench?" bench-tool":""}" ${keepFocus?'style="animation:none"':""}>${body}</div></div><div class="p-foot ${fc}" ${s.stage==="tray"&&st.brief?"hidden":""}><div class="foot-in">${txFoot(s)}</div></div>${txOverlays(s)}${updHTML()}`;updMount(el);
     {const nb=el.querySelector(".p-body");if(nb&&keepY)nb.scrollTop=keepY;}
+    povFit(el);
     txAfter(s);
     const ft=keepFocus&&el.querySelector(keepFocus);if(ft)ft.focus({preventScroll:true});else if(st.fb){const b=el.querySelector(".p-foot .btn");if(b)b.focus({preventScroll:true});}
     return;
