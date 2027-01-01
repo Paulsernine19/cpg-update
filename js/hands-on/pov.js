@@ -152,17 +152,19 @@ const povWake=()=>{const a=`<g class="pv-wake" style="transform-origin:750px 480
 const POV_SON=povSh(910,605,190,44)+povIm("son",684,259,435,471);
 // LUCAS 3 seen from the feet (user's picture, 2026-12-31), two layers of 720 x 720: lucas-cup = piston and suction cup, moves behind the hood (class pv-pis); lucas-on = hood, legs and straps. The cup stands on the compression point
 const PV_LU=[601,404,.4,.29],povLucas=`${povSh(601,408,70,20,.8)}<g transform="translate(${PV_LU[0]} ${PV_LU[1]}) scale(${PV_LU[2]} ${PV_LU[3]}) translate(-360 -400)"><g transform="translate(0 -74)"><g class="pv-pis">${povIm("lucas-cup",0,0,720,720)}</g></g>${povIm("lucas-on",0,0,720,720)}</g>`;
-/* the CCP (from cycle 4; user, 2026-12-31): stand-in made from the pictures of the man (other hair and skin tone) until the user supplies one. ccp-rest = waiting, ccp-drug = giving ketamine, ccp-pulse = pulse check.
+/* the CCP (from cycle 4; user, 2026-12-31): white shirt, dark hair. ccp-ket = the user's picture (2027-01-01), shown only while he gives the ketamine; ccp-ket-r = mirrored, badge and patches turned back, for the other arm. ccp-rest = waiting, ccp-drug = another drug before the LUCAS, ccp-pulse = pulse check: stand-ins made from the pictures of the man until the user supplies them.
    Before the LUCAS is on he kneels at the head (behind the man when he compresses: beside him, on the left); then beside the arm with the access, the woman on the other side; whoever is on the right of the picture checks the pulse, because the bag lies on the left. Not drawn in the ambulance */
-PV_RS.ccp=["ccp-rest",.58];
+PV_RS.ccp=["ccp-rest",.6406];
+// 1194 x 1317 units; the end of his line lies on the access in the arm (466,466)
+const PV_KT=.285,povCcpKet=ivr=>{const w=1194*PV_KT,x=466-1175*PV_KT,y=466-1140*PV_KT,X=ivr?1202-x-w:x;return povSh(X+w*(ivr?.62:.38),y+1270*PV_KT,150,24)+povIm(ivr?"ccp-ket-r":"ccp-ket",X.toFixed(1),y.toFixed(1),w.toFixed(1),(1317*PV_KT).toFixed(1));};
 const povCcpDrug=()=>`<g transform="translate(350 500) scale(-.4 .4) translate(-901 -670)">${povIm("ccp-drug",840,0,650,900)}</g>`;
 // continuous compressions with the extra help (C.full): an AP ventilates every 6 s, never the CCP (user, 2027-01-01): whoever is not on the chest moves to his head (w), and the CCP takes the arm with the access. crew-f-bag, crew-f-bag-f = crew-m-bag with her head and skin tone
 const povApBag=w=>`<g transform="translate(0 -18)">${povBagG(povG1(`crew-${w}-bag`),1)}</g>`,povApBagF=w=>`<g class="pv-vent">${povBagF(1).replace("crew-m-bag-f",`crew-${w}-bag-f`)}</g>`,povCcpArm=drug=>povSh(250,560,170,30)+(drug?povCcpDrug():povRest("ccp",...PV_RL));
 const povCcpHead=()=>povRest("ccp",498,404,384),povCcpSide=()=>povRest("ccp",222,672,430);
 function povTeam(o,front){const {ivr,pls,ket}=o,F=x=>ivr?povFlip(x):x; // drawn as if the access were in the arm on the left of the picture
-  const ccp=ket?front?povSh(250,560,170,30)+povCcpDrug():"":pls&&ivr?povPulse("ccp",front):front?povRest("ccp",...PV_RL):"";
+  const ccp=ket?"":pls&&ivr?povPulse("ccp",front):front?povRest("ccp",...PV_RL):"";
   const f=pls&&!ivr?povPulse("f",front):front?"":povRest("f",...PV_RF);
-  return pls?(ivr?povFlip(ccp)+povFlip(f):ccp+f):F(ccp)+F(f);}
+  return (ket&&front?povCcpKet(ivr):"")+(pls?(ivr?povFlip(ccp)+povFlip(f):ccp+f):F(ccp)+F(f));}
 // LIFEPAK 15 with its bags (user's picture) and a live screen: w = off | cpr | vf | sin; the shock button is at (1236,377)
 // v = {hr, spo, co2, bp} shown on its screen; wall = in the ambulance, on its bracket on the left wall, as in the user's ambulance (PV_LW)
 const PV_LW="translate(-692 -222.8) scale(.82)";
@@ -198,7 +200,7 @@ function povDraw(st){
   const syr=live&&st.phase==="cpr"&&!povWait()&&P.call.bk==="drug",wt=povWait(st),plc=live&&!post&&!kid&&["evchk","evrosc"].includes(st.phase),pls=man2&&plc,team=lu&&!post&&!amb&&!kid?{ivr,pls:plc,ket:!povWait()&&P.call.bk==="ket"}:null,ccp=man2&&clHas("ccp")&&!clr; // pls: pulse check
   const cb=ccp&&!!P.call.full&&!!sg&&!pls&&ins==null; // an AP has the bag, the CCP is at the arm
   const mIv=man2&&!mL&&!!sg&&ins==null,ivH=mIv&&!off&&!wt; // he is at the arm, hands on the line
-  const pt=povPatient({kid,shirt:arr,ivr,pads:st.tag==="ccpads"||brief?"":live&&clHas("vec")?"ap":"al",awake:k==="awake",sga:!!sg,iv:live&&clHas("iv"),gasp:arr,syr:syr&&!mIv,ivm:ivH}),cue=live&&st.phase!=="shock"&&!off&&!lu?clCueOn(st):"";
+  const pt=povPatient({kid,shirt:arr,ivr,pads:st.tag==="ccpads"||brief?"":live&&clHas("vec")?"ap":"al",awake:k==="awake",sga:!!sg,iv:live&&clHas("iv"),gasp:arr,syr:syr&&!mIv,ivm:ivH||!!team&&team.ket}),cue=live&&st.phase!=="shock"&&!off&&!lu?clCueOn(st):"";
   const coach=st.tag==="cllive"&&st.phase==="coach",vb=zoom?PHONE()?"300 170 600 490":"-100 85 1400 620":coach?PHONE()?povPhoneCall()?"350 270 500 330":"350 200 500 330":"60 40 1140 690":povCanView(st)&&P.call.view==="patient"?"290 140 720 600":povPhoneCall()?"-100 -35 1400 1050":PHONE()?["reach","packet"].includes(k)?"280 -1 1300 1000":"-20 -1 1240 1000":"-400 -131 2000 1200",sv=(c,x,a="")=>`<svg class="${c}" viewBox="${vb}" preserveAspectRatio="xMidYMin slice" ${a}>${x}</svg>`;
   const lp=povLp(brief||st.tag==="ccpads"?"off":post?"sin":off?"vf":"cpr",clr&&!st.done&&!lpc,povVal(st,post),amb),A=x=>`<g transform="translate(0 18)">${x}</g>`; // A: the crew member at the head
   const F=x=>mL?povFlip(x):x,mOff=mL&&off;
