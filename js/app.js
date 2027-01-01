@@ -125,16 +125,16 @@ function nodeSub(l,done,open){
   return l.mode==="exit"?"Module check":l.mode==="final"?FINAL_BANK.length+" questions":l.mode==="diag"?"Ungraded":stepCount(l)+" steps";
 }
 function pathHTML(c,compact){
-  const offs=[0,48,72,48,0,-48,-72,-48];let n=0;const nxt=reqMet(c)?nextLesson(c):null;
+  const U=c.units.filter(u=>shownLessons(u).length),offs=[0,48,72,48,0,-48,-72,-48];let n=0;const nxt=reqMet(c)?nextLesson(c):null;
   const nodes=u=>shownLessons(u).map(l=>{
     const done=S.done[l.id],open=isUnlocked(c,l),isNext=nxt&&nxt.id===l.id;const off=offs[n++%offs.length];
     const cls=done?"done":open?(isNext?"next":""):"locked";
     return `<button class="node ${cls}" style="--hue:var(${c.hue});transform:translateX(${off}px)" data-lesson="${l.id}" ${open?"":'aria-disabled="true"'}>
       <span class="disc">${nodeIcon(l,done,open,isNext)}</span><span class="t">${l.title}</span><span class="s">${nodeSub(l,done,open)}</span></button>`}).join("");
-  const name=(u,ui)=>(c.units.length>1?"Part "+(ui+1)+" · ":"")+u.title;
+  const name=(u,ui)=>(U.length>1?"Part "+(ui+1)+" · ":"")+u.title;
   // current part: the one holding the next lesson (or the first unfinished one)
-  const cur=c.units.findIndex(u=>shownLessons(u).some(l=>nxt&&l.id===nxt.id));
-  return `<div class="path">`+c.units.map((u,ui)=>{
+  const cur=U.findIndex(u=>shownLessons(u).some(l=>nxt&&l.id===nxt.id));
+  return `<div class="path">`+U.map((u,ui)=>{
     if(!compact||ui===cur||cur<0) return `<div class="unit"><span class="label">${name(u,ui)}</span></div>`+nodes(u);
     const d=shownLessons(u).filter(l=>S.done[l.id]).length,t=shownLessons(u).length,fin=d===t,k="path-"+c.id+"-"+ui,op=FOLD.has(k)?FOLD.get(k):false;
     const body=nodes(u);
@@ -231,12 +231,13 @@ const fold=(k,title,body,o)=>`<div class="section">${foldD(k,title,body,o)}</div
 const pRow=(icon,title,note,right,act)=>act?`<button class="row go" ${act}>${icon}<div style="min-width:0"><b>${title}</b><div class="note">${note}</div></div><small>${right}</small></button>`
   :`<div class="row">${icon}<div style="min-width:0"><b>${title}</b><div class="note">${note}</div></div><small>${right}</small></div>`;
 const hueIcon=(hue,ic)=>`<div class="icon" style="background:var(${hue})">${I[ic]||""}</div>`;
+const lShown=id=>{const L=lessonById(id);return !!L&&!L.l.hide;};
 function profileView(){
   const f=S.results["fa-1"],open=id=>{const L=lessonById(id);return L&&isUnlocked(L.c,L.l)};
   const chk=["tr-x","nb-x","ca-x","st-x"].map(id=>({id,r:S.results[id],L:lessonById(id)}));
   const review=chk.filter(x=>x.r&&x.r.r<x.r.n).length;
   const rx=k=>S.rx&&S.rx[k];
-  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),raceSeen(),...["tx-10","th-6","nr-6","cc-7"].map(id=>!!S.done[id])];
+  const done=[...chk.map(x=>!!x.r),!!(f&&f.met),raceSeen(),...["tx-10","th-6","nr-6","cc-7"].filter(lShown).map(id=>!!S.done[id])];
   const nDone=done.filter(Boolean).length;
   const nRev=reviewCount();
   const rows=(nRev?pRow(hueIcon("--bad","warn"),"Review queue","Questions answered incorrectly on the first try, asked again until correct",nRev,`data-act="review"`):"")+chk.map(({id,r,L})=>pRow(iconBox(L.c),L.l.title,r?(r.r===r.n?"All correct":(r.n-r.r)+" to review before the final"):open(id)?"Not taken yet":"Unlocks after the module lessons",r?r.r+"/"+r.n:"–",open(id)?`data-lesson="${id}"`:"")).join("")
@@ -244,7 +245,7 @@ function profileView(){
    +pRow(iconBox(courseById("stroke")),"RACE video",raceSeen()?"Watched":"Not yet watched",raceSeen()?"Done":"–",`data-course-open="stroke"`)
    +pRow(hueIcon("--c-trauma","syringe"),"TXA hands-on: solo run",S.sim&&S.sim.done?(S.sim.mode==="pressure"?"Pressure run":"Independent run")+" · "+(S.sim.comp?"Competent":"Needs review")+(S.done["tx-10"]?"":" · clean run needed"):"Not completed yet",S.sim&&S.sim.done?(S.sim.score!=null?S.sim.score+"%":"Done"):"–",`data-course-open="trauma"`)
    +pRow(hueIcon("--c-newborn","newborn"),"Thermal care: solo round",S.thermo&&S.thermo.done?S.thermo.errors+" incorrect · "+S.thermo.hints+" hints"+(S.done["th-6"]?"":" · clean run needed"):"Not completed yet",S.thermo&&S.thermo.done?S.thermo.first+"/"+S.thermo.of:"–",`data-course-open="newborn"`)
-   +[["nbr","Newborn resuscitation: solo run","--c-newborn","newborn","newborn","nr-6"],["code","Code clock: solo run","--c-cardiac","cardiac","cardiac","cc-7"]].map(([k,t,hue,ic,c,lid])=>{const r=rx(k);
+   +[["nbr","Newborn resuscitation: solo run","--c-newborn","newborn","newborn","nr-6"],["code","Code clock: solo run","--c-cardiac","cardiac","cardiac","cc-7"]].filter(r=>lShown(r[5])).map(([k,t,hue,ic,c,lid])=>{const r=rx(k);
      return pRow(hueIcon(hue,ic),t,r?r.errors+" errors · "+r.hints+" hints"+(r.label?" · "+r.label:"")+(S.done[lid]?"":" · clean run needed"):"Not completed yet",r?r.first+"/"+r.of:"–",`data-course-open="${c}"`)}).join("");
   const mods=COURSES.map(c=>{const d=doneCount(c),t=allLessons(c).length;
     return `<button class="row go" data-course-open="${c.id}">${iconBox(c)}<div style="min-width:0"><b>${c.title}</b><div class="bar"><i style="width:${d/t*100}%"></i></div></div><small>${d}/${t}</small></button>`}).join("");

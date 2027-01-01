@@ -105,7 +105,7 @@ const QB=[
  {id:"Q29",mod:"cardiac",lesson:"cl-2",scope:"AP",prompt:"Paediatric medical arrest, shockable rhythm. When is the first adrenaline given?",
   options:["After the 2nd shock","After 4 minutes of CPR","As soon as IV/IO access is in"],answer:1,
   explain:"Shockable: after 4 minutes of CPR, then every 4 minutes. As soon as IV/IO access is in applies to non-shockable rhythms.",src:"CPG 2.3 p.43"},
- {id:"Q32",mod:"cardiac",lesson:"cc-7",scope:"AP",prompt:"Adult medical arrest in asystole. IV access is secured during the first cycle of CPR. When is the first adrenaline given?",
+ {id:"Q32",mod:"cardiac",lesson:"ca-0",scope:"AP",prompt:"Adult medical arrest in asystole. IV access is secured during the first cycle of CPR. When is the first adrenaline given?",
   options:["Now, then every 4 minutes","After the SGA cycle, then every 4 minutes","After the 3rd rhythm check, then every 4 minutes"],answer:0,
   explain:"PEA and asystole: adrenaline as soon as IV/IO access is in, then every 4 minutes. In v2.5 it followed the SGA cycle. After the 3rd shock applies to shockable rhythms.",src:"CPG 2.1 pp.35–36 · Summary p.1"},
  {id:"Q30",mod:"cardiac",lesson:"cl-1",scope:"AP",visual:"padpos",prompt:"Adult in cardiac arrest, anterior-lateral pads. Which position is correct for the lateral pad?",

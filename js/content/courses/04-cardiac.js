@@ -1,4 +1,4 @@
-/* Order (user, 2026-12-29): What Changed? → Rhythm Check → Call 1 → Call 2 → Quick Cases (qc-1) → Solo Run → other updates (ca-6, not arrest) → check. A third call (PEA/asystole, no prompts) will replace the Solo Run once Calls 1 and 2 are final.
+/* Order (user, 2026-12-29): What Changed? → Rhythm Check → Call 1 → Call 2 → Quick Cases (qc-1) → other updates (ca-6, not arrest) → check. The Solo Run (cc-7) is hidden for now (user, 2027-01-01: Call 1 covers it; shorter and straight to the point).
    Practice comes before explanation: the reading pages (ca-1, ca-3, ca-5, ca-6), ca-4, cc-5 and the dose chain are hidden because the calls or What Changed? cover them; termination and narrow-complex energies are hidden because v2.6 did not change them. New steps go at the END of a lesson (saved answers use the position).
    Shortened 2026-12-29 (user): steps with hide:true are kept but not shown, because Call 1 or the step beside them covers the same decision. Remove hide:true to bring one back (for cc-7 also set repeatMissed:true again).
    Adult trauma arrest (ca-2, cc-4, Q23, FC2, habit card tarr, Solo Run trauma case), the paediatric trauma question and the e-CPR cards are hidden too (user, 2026-12-29): the practice is the same in v2.5 (CPG v2.5 pp.38–40, 45–47, 56).
@@ -7,7 +7,7 @@
    ca-4 Post-ROSC care (the lesson came before Call 1): "SpO₂ <b>94–98%</b>; don't hyperventilate; don't try to normalise a raised EtCO₂" · "Avoid rapid movement for up to 10 minutes after ROSC" · "<b>Cooling (new):</b> comatose <b>adult</b> after a <b>medical</b> arrest: ice packs to the axillae and groin. Don't let temperature drop <b>below 33 °C</b>, and tell the hospital"
    ca-5 e-CPR card: {t:"64 years, witnessed collapse, immediate CPR, VF, EtCO₂ 20 mmHg",b:1,why:"Age must be under 60."} */
 COURSES.push(
- { id:"cardiac", title:"Cardiac Arrest", category:"Module 1", hue:"--c-cardiac", icon:"cardiac", minutes:55, requires:["intro"],
+ { id:"cardiac", title:"Cardiac Arrest", category:"Module 1", hue:"--c-cardiac", icon:"cardiac", minutes:50, requires:["intro"],
    desc:"What changed in v2.6, rhythm checks, an adult and a paediatric call, special circumstances, cardioversion and antiemetic sign-off.",
    coverage:"CPG 2.1, 2.3, 2.4, 2.6, 2.8, 4.3, 4.4, 6.4 · newborn resuscitation is in Module 3",
    units:[
@@ -143,7 +143,7 @@ COURSES.push(
      ]}
     ]},
     {title:"Solo Run", lessons:[
-     {id:"cc-7", title:"Solo Run", scene:"code", rxRun:"code", steps:[{type:"stage",stage:"ccpads",hide:true},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc",hide:true},{type:"stage",stage:"ccice",hide:true}]}
+     {id:"cc-7", hide:true, title:"Solo Run", scene:"code", rxRun:"code", steps:[{type:"stage",stage:"ccpads",hide:true},{type:"stage",stage:"ccloop"},{type:"stage",stage:"ccrosc",hide:true},{type:"stage",stage:"ccice",hide:true}]}
     ]},
     {title:"Other updates (not arrest)", lessons:[
      {id:"ca-6", title:"Cardioversion & Antiemetics", steps:[

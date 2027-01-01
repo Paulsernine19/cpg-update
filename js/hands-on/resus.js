@@ -735,11 +735,12 @@ function txBindHold(btn,done){
 
 /* ---------- actions ---------- */
 // a tap never waits for the voice (user, 2026-12-30): "Continue" / "Try again" everywhere, and every decision in a call, stop the line being read, so that it can't run on over the next screen. Simple taps (menus, settings, the update card) leave it
-const TX_KEEP=["updok","hint","sound","chart","chart-close","case","noop","cltg","clpace","clview","clpanel","lpen","ccfi","clho","clrej"];
+const TX_KEEP=["updok","hint","sound","chart","chart-close","case","noop","cltg","clpace","clview","clpanel","lpen","ccfi","clrej"];
 function txClick(t){
   const s=P.steps[P.i],st=P.sx,c=txCaseFor(s),a=t.dataset.tx,i=t.dataset.i!==undefined?+t.dataset.i:null;
   P.txT=t; // what was tapped (clDbt in call.js)
-  if(a==="cont"||a==="dismiss"||P.call&&!(st.fb&&!st.fb.ok)&&!TX_KEEP.includes(a)) txHush();
+  if(a==="cont"||a==="dismiss"||(P.call||st.ry)&&!(st.fb&&!st.fb.ok)&&!TX_KEEP.includes(a)) txHush();
+  else if(!P.call){const ph=st.phase,n=txSaid;setTimeout(()=>{if(txSaid===n&&(!P||P.sx!==st||st.phase!==ph))txHush();},0);} // the tap opened another screen: the line of the one before stops (user, 2027-01-01)
   if(a==="updok"){updClose();return;}
   if(a==="cont"){if(P.upd&&!P.updOn){P.updOn=true;txSound("click");drawPlayer();return;}const f=st.fb;st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";txGo(f.next);return;}
   if(a==="dismiss"){st.fb=null;st.mood=st.guide?st.guide[st.guide.length-1][0]:"neutral";drawPlayer();return;}

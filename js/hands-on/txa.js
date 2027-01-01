@@ -97,13 +97,13 @@ function txRumble(on){try{if(on&&txSoundOn()){if(txRum)return;txAC=txAC||new (wi
     const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;ch[i]=l*3.5;}
     const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;f.type="lowpass";f.frequency.value=150;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.05,c.currentTime+.6);s.connect(f).connect(g).connect(c.destination);s.start();txRum={s,g};}
   else if(txRum){const {s,g}=txRum,c=txAC;txRum=null;g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.35);s.stop(c.currentTime+.4);}}catch(e){}}
-let txVoice=null;
+let txVoice=null,txSaid=0; // txSaid counts the lines spoken
 function txPickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));txVoice=v.find(x=>/en-GB/i.test(x.lang)&&/male|ryan|george|thomas|daniel/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v[0]||null}catch(e){}}
 try{if(window.speechSynthesis){txPickVoice();speechSynthesis.addEventListener("voiceschanged",txPickVoice)}}catch(e){}
 function txHush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 function txSay(text,fem){ // fem: a female voice when the device has one
   if(!txSoundOn()||!window.speechSynthesis)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,"")),v=fem&&speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&/female|sonia|libby|hazel|susan|zira|jenny|aria|samantha|kate|serena/i.test(v.name))||txVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=1.02;speechSynthesis.speak(u)}catch(e){}
+  txSaid++;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,"")),v=fem&&speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&/female|sonia|libby|hazel|susan|zira|jenny|aria|samantha|kate|serena/i.test(v.name))||txVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=1.02;speechSynthesis.speak(u)}catch(e){}
 }
 
 /* ---------- engine ---------- */
@@ -114,7 +114,7 @@ function txInit(s){
   const G=TXS[s.stage].guide;
   const g=G?G(s):P.txMode==="guided"?TX_GUIDE[s.stage]:(P.i===0?TX_GUIDE[P.txMode]:null);
   st.guide=g; st.mood=g?g[g.length-1][0]:"neutral";
-  if(g) setTimeout(()=>{ if(P&&P.sx===st) txSay(g.map(x=>x[1]).join(" ")); },250);
+  const ph=st.phase;if(g) setTimeout(()=>{ if(P&&P.sx===st&&st.phase===ph) txSay(g.map(x=>x[1]).join(" ")); },250);
   return st;
 }
 function txSx(s){ if(!P.sx||P.sx.sid!==s.stage+"#"+P.i) P.sx=txInit(s); return P.sx; }

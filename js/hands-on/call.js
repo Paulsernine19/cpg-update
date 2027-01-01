@@ -68,7 +68,7 @@ function clDbt(t,st){const D=P.txT?P.txT.dataset:{},i=+D.i,c=()=>rxCase(P.steps[
   case "ccicey": return ["ice","ice"];
   case "ccicez": return ["icez","icez"];
   case "cctemp": return ["temp","temp"];
-  case "clhok": return ["hand","hand"];}
+  case "clho": return ["hand"+st.ho,"hand"];}
   return null;}
 const clSrc=k=>{const c=clK();return c.dbt?(c.dbt[k]||[])[1]:c.rs?c.rs[k]||c.rs[k.replace(/\d$/,"")]:undefined;}; // source of a decision: dbt, or rs in a call where the crew mate does not question it
 function clDoubt(st,line){const C=P.call,D=P.txT.dataset,q=`#player [data-tx="${D.tx}"]`+(D.i!==undefined?`[data-i="${D.i}"]`:D.k?`[data-k="${D.k}"]`:"");
@@ -80,8 +80,7 @@ function clDoubt(st,line){const C=P.call,D=P.txT.dataset,q=`#player [data-tx="${
 {const E=txErr;txErr=function(t,w,...a){const C=P&&P.call,s=P&&P.sx,R=C&&s&&w&&(clK().dbt||clK().rs)?clDbt(t,s):null,Q=R&&clK().dbt&&clK().dbt[R[1]];if(C&&s&&w&&P.re){P.re.bad=1;a[1]={...a[1],src:R?clSrc(R[1]):undefined};return E.call(this,t,w,...a);} // a retry in the debrief (retry.js): the reason at once, nothing is recorded
   if(C&&s&&w){const D=P.txT?P.txT.dataset:{},n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else{const key="e:"+(R?R[0]:n);clSnap(key);C.err.push({n,w,x:1,at:C.clk?C.t:null,d:R&&R[0],key,tx:D.tx,k:D.k,t:C.t,cyc:s.cyc||0,sh:s.shocks||0,dk:s.dk,src:R?clSrc(R[1]):undefined});}clQueue(t,s);}
   if(C)C.consoleOpen=false;
-  if(Q){const no=R[1]==="hand"?clK().hand.f.filter(f=>String(s.v[f.k])!==String(f.w())).map(f=>f.t.toLowerCase()).join("; ")+".":"";
-    if(Q[0]&&!C.easy&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]+no);return;}
+  if(Q){if(Q[0]&&!C.easy&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]);return;}
     C.card[R[0]]=1;a[1]={...a[1],src:Q[1]};}
   return E.call(this,t,w,...a);};}
 const clErrs=()=>{const L=P.call.err;return L.length?rxHead("Decisions to review")+`<div class="cl-due rev">${L.map(e=>`<div class="no">${I.x}<b>${e.n}${e.x>1?` (${e.x} times)`:""}</b><span>${e.w}${e.d&&!P.call.card[e.d]?" <i>Corrected after the crew mate's question.</i>":""}</span><em>${e.at!=null?txFmt(e.at):""}</em></div>`).join("")}</div>${P.call.rq?`<p class="note">Related questions were added to your review queue.</p>`:""}`:"";};
@@ -421,11 +420,21 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   return "";}};
 
 /* ---------- handover ---------- */
-TXS.clhand={phases:["h"],init:st=>{st.tag="clhand";st.v={};},
+/* The learner builds the handover letter by letter with IMIST-AMBO (user, 2027-01-01; HMCAS practice, no CPG page): for each letter the right line out of three. The wrong ones belong under another letter or don't match the record.
+   hand in calls.js: i = nine letters {t = line, no = [[line, reason], …]}, h = what the family said (hint). st.ho = letter now, 9 = read the whole handover */
+const HO_L=[["I","Identification"],["M","Mechanism or medical complaint"],["I","Injuries or information about the complaint"],["S","Signs: GCS and vital signs"],["T","Treatment and trends"],["A","Allergies"],["M","Medications he takes"],["B","Background history"],["O","Other information"]];
+const hoF=x=>typeof x==="function"?x():x,hoAdr=()=>+(clN("adr")*clMg("adr")).toFixed(3);
+const hoVs=()=>{const m=P.call.mon||{};return `heart rate ${m.hr||90}, BP ${m.bp||"106/64"}, SpO₂ ${m.spo||96}%, EtCO₂ ${m.co2||44}`;};
+const hoT=(am,ice)=>`${clN("shock")} shocks, SGA, adrenaline ${clN("adr")} mg, amiodarone ${am} mg, ROSC at ${txFmt(P.call.rosc||0)}, ${ice?"ice packs applied":"no cooling started"}`;
+const hoTk=(adr,dex)=>`${clHas("sga")?"SGA, ":""}adrenaline ${adr} mg, ROSC at ${txFmt(P.call.rosc||0)}, dextrose 10% ${dex} ml for a glucose of ${clK().rbs}`;
+const hoOpt=k=>{const x=clK().hand.i[k];return [hoF(x.t),...x.no.map(n=>hoF(n[0]))];};
+const hoBar=k=>`<div class="ho-b" role="img" aria-label="IMIST-AMBO, ${Math.min(k,9)} of 9 letters complete">${HO_L.map(([l],i)=>`<i class="${i<k?"ok":i===k?"on":""}${i===5?" g":""}">${l}</i>`).join("")}</div>`;
+const hoList=k=>`<ol class="ho-t">${HO_L.slice(0,k).map(([l,t],i)=>`<li><b>${l}</b><span><small>${t}</small>${hoF(clK().hand.i[i].t)}</span></li>`).join("")}</ol>`;
+TXS.clhand={phases:["h"],init:st=>{st.tag="clhand";st.ho=0;},
  guide:()=>null,
- hint:()=>clK().hand.h||"Go back over the call: each shock, then the drugs given after the 3rd and the 5th.",
- body:st=>clPost(st,null,rxHead(`Handover: ${clK().pt.name}, ${clK().pt.age}`,clK().hand.line())+`<div class="cl-ho">${clK().hand.f.map(f=>`<div><span id="ho-${f.k}">${f.t}</span><div class="seg" role="group" aria-labelledby="ho-${f.k}">${f.o.map(([v,l])=>`<button class="segb" data-tx="clho" data-k="${f.k}" data-v="${v}" aria-pressed="${String(st.v[f.k])===String(v)}">${l}</button>`).join("")}</div></div>`).join("")}</div><div class="src">Source: ${clK().hand.src}</div>`),
- foot:st=>`<button class="btn wide" data-tx="clhok" ${clK().hand.f.every(f=>st.v[f.k]!==undefined)?"":"disabled"}>Give the handover</button>`};
+ hint:(c,st)=>st.ho<9?clK().hand.h:"",
+ body:st=>{const k=st.ho;return clPost(st,null,hoBar(k)+(k<9?rxHead(`${HO_L[k][0]}: ${HO_L[k][1]}`)+clOpts(st,"clho",hoOpt(k),"ho"+k)+(k?`<div class="ho-p">${hoList(k)}</div>`:""):rxHead("Your handover","Read it through, then give it.")+hoList(9)+`<div class="src">Structure: IMIST-AMBO · Source: ${clK().hand.src}</div>`));},
+ foot:st=>st.ho<9?"":`<button class="btn wide" data-tx="clhok">Give the handover</button>`};
 
 /* ---------- debrief ---------- */
 function clRows(){ // what was due in which cycle, against what was done
@@ -564,10 +573,9 @@ function clClick(t,st){
     clUpd("nmb");clAdd("ket","CPR-induced consciousness: ketamine 1 mg/kg (CCP)");st.settled=true;st.lo=C.t;C.bz=C.rt+CL_BZ;C.bk="ket";st.mate="Ketamine given by the CCP. He has settled, and CPR continues.";st.mood="happy";txOk(ev.ok,{next:"cpr"});return true;}
   case "clmove": if(i!==1) return bad("Plan",clK().move?clK().move.no[i]:i===0?"Rapid movement soon after ROSC may cause re-arrest. Avoid it for up to 10 minutes, and prenotify the hospital.":"Waiting for consciousness delays hospital care. Continue the transport without rapid movement."),true;
     clAdd("move","Hospital prenotified");txOk(`Rapid movement in the first 10 minutes after ROSC may cause re-arrest. ${clKid()?"Keep movement gentle":"Drive smoothly"} and prenotify the hospital.`,{next:"END"});return true;
-  case "clho": st.v[t.dataset.k]=t.dataset.v;txSound("click");drawPlayer(`[data-k="${t.dataset.k}"][data-v="${t.dataset.v}"]`);return true;
-  case "clhok": {const no=clK().hand.f.filter(f=>String(st.v[f.k])!==String(f.w()));
-    if(no.length) return bad("Handover",no.map(f=>f.k==="ice"?"The hospital must be told about the cooling measures":`${f.t}: your record shows ${(f.o.find(o=>String(o[0])===String(f.w()))||[0,f.w()])[1]}`).join(". ")+"."),true;
-    clAdd("hand","Handover given");txOk("Handover complete. It matches your record of the call.",{next:"END"});return true;}
+  case "clho": {const k=st.ho;if(i) return bad("Handover: "+HO_L[k][1].toLowerCase(),hoF(clK().hand.i[k].no[i-1][1])),true;
+    txLog(true,"Handover: "+HO_L[k][1].toLowerCase());txSound("ok");st.hint=false;st.ho++;clTop();return true;}
+  case "clhok": clAdd("hand","Handover given with IMIST-AMBO");txOk("Handover complete. It matches your record of the call.",{next:"END"});return true;
   }
   return false;
 }

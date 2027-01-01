@@ -3,7 +3,8 @@
    for the next 2 minutes (GD_P; user, 2027-01-01); the crew carries them out one after the other. No order menu, no 10 s limit on the assessment, the clock waits while a question is open (except the rhythm checks), a wrong answer shows its reason at once. Team leader = the whole call with all orders (call.js), optional.
    How: GD_E = what happens in the CPR of each cycle, one step after the other, with time to read each line (gdRead); "?" = the five orders. The steps are the same orders (clOrder), questions and events as in the full call.
    Time (user, 2027-01-01): more than 5 s on a rhythm check opens a pop-up (GD_W, gdLate) that explains the risk; the call waits meanwhile, once per check, counted in C.late for the debrief.
-   Left out: the steps after ROSC other than cooling, and the handover. GD_L = decisions listed in the debrief. */
+   Left out: the steps after ROSC other than cooling. The call ends with the handover (IMIST-AMBO, clhand in call.js). GD_L = decisions listed in the debrief. */
+const GD_TL=false; // Team leader is hidden for now (user, 2027-01-01): true brings back the switch on the tablet and the offer in the debrief. Reviewers still reach it with ?call=1&level=2
 let gdLead=(()=>{try{return new URLSearchParams(location.search).get("level")==="2"}catch(e){return false}})(); // next run = Team leader (index.html?call=1&level=2 for reviewers)
 const gdOn=()=>!!(P&&P.call&&P.call.easy);
 /* orders after each shock: o = [key of gdStep, label, reason if it is wrong]; three are right, the order here is the order in which the crew does them. ask = crew mate, sum = line in the debrief */
@@ -27,7 +28,7 @@ const GD_E={1:["?"],2:["tm","?","fb","gt"],3:["tm","?","fb","trans","prep"],4:["
 const gdRead=t=>Math.min(7,Math.max(2.4,1.3+String(t||"").replace(/<[^>]*>/g,"").length*.05)); // s to read or hear a line
 function gdStep(k,st,c){const C=P.call;
   if(k==="?"){st.gd="p"+st.cyc;st.pk=[];st.px=[];st.phase="gdq";st.hint=false;clSay(GD_P[st.cyc].ask,"thinking");clTop();return;}
-  if(k==="son"){clAdd("cause",clK().cause.log);clSay("His son says he had chest pain for an hour, then he collapsed. It points to his heart.","thinking");return;}
+  if(k==="son"){clAdd("cause",clK().cause.log);clSay("His son: chest pain for an hour, then he collapsed. He has a stent, takes aspirin and has no allergies. It points to his heart.","thinking");return;}
   if(k==="full"){C.full=1;clAdd("crew",clK().crew.log);txSound("ok");clSay(clK().crew.say,"happy");drawPlayer();return;}
   if(k==="co2w"){clSay("The EtCO₂ is on the screen. I'm watching it.","neutral");return;}
   if(k==="go") return;
@@ -70,14 +71,15 @@ const GD_L=()=>{const U=CL_UPD,p=n=>["After shock "+n,new RegExp("^gdp"+n),GD_P[
  [U.nmb.t,/^consc|^nmb|^evrosc/,U.nmb.now,"",U.nmb.src],
  p(5),
  ["Sudden rise in EtCO₂",/^etco2/,"Possible ROSC: check the rhythm and pulse.","","CPG 2.1 p.35"],
- [U.ice.t,/^ice/,U.ice.now,U.ice.was,U.ice.src]];};
+ [U.ice.t,/^ice/,U.ice.now,U.ice.was,U.ice.src],
+ ["Handover",/^hand/,"IMIST-AMBO: "+HO_L.map(x=>x[1].toLowerCase()).join("; ")+".","",""]];};
 const gdTime=()=>{const w=P.call.late||{},L=[["w_rh","Rhythm decided within 5 seconds",6]];
   return rxHead("Your time")+`<div class="cl-due gd-t">${L.map(([k,t,n])=>{const ok=n-(w[k]||0);return `<div class="${ok===n?"ok":"pr"}">${ok===n?I.check:I.warn}<b>${t}</b><span></span><em>${ok} / ${n}</em></div>`;}).join("")}</div>`;};
 function gdDeb(){const E=P.call.err,L=GD_L().map(r=>({r,no:E.some(e=>r[1].test(e.d||e.tx||""))})),n=L.filter(x=>!x.no).length,g=CL_UPD.gt;
   return `<div class="cl-main ${n===L.length?"ok":"pr"}">${n===L.length?I.check:I.warn}<div><h3>${n} of ${L.length} decisions right the first time</h3><p>${clK().pt.name} has ROSC after ${clN("shock")} shocks and is on the way to hospital.</p></div></div>${gdTime()}${rxHead("Your decisions")}
   <ol class="gd-l">${L.map(({r,no},i)=>`<li class="${no?"no":"ok"}"><b class="n">${no?i+1:I.check}</b><div><h4>${r[0]}${no?" <small>needed another try</small>":""}</h4>${r[3]?`<p class="was"><b>v2.5</b> ${r[3]}</p>`:""}<p>${r[3]?"<b>Now</b> ":""}${r[2]}</p>${r[4]?`<div class="src">Source: ${r[4]}</div>`:""}</div></li>`).join("")}</ol>
   <div class="info"><b>Done by the crew: gastric tube via the SGA.</b> ${g.now} Source: ${g.src}</div>
-  <div class="gd-next"><h4>Team leader level (optional)</h4><p>The same call without a list to choose from: you give every order at the right time, and the handover at the end.</p><button class="btn ghost" data-tx="gdlead">Start Team leader</button></div>`;}
+  ${GD_TL?`<div class="gd-next"><h4>Team leader level (optional)</h4><p>The same call without a list to choose from: you give every order at the right time, and the handover at the end.</p><button class="btn ghost" data-tx="gdlead">Start Team leader</button></div>`:""}`;}
 const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cllive.body,foot:TXS.cllive.foot,hint:TXS.cllive.hint};
 {const B=TXS.clbrief,bi=B.init,bf=B.foot,bh=B.hint,D=TXS.cldeb,di=D.init,db=D.body,df=D.foot,ig=TXS.ccice.body;
  clLive=(st,c,C,set)=>C.easy&&!P.re?gdLive(st,c,C,set):GD0.live(st,c,C,set);
@@ -91,7 +93,7 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   if(a==="gdlead"){const id=P.l.id;if(!S.done[id]){S.done[id]=true;save();}gdLead=true;closeLesson();openLesson(id);gdLead=false;return true;}
   if(a==="gdlv"){C.easy=t.dataset.v==="1";txSound("click");drawPlayer(`[data-tx=gdlv][data-v="${t.dataset.v}"]`);return true;}
   if(!C.easy||P.re) return GD0.click(t,st);
-  if(a==="clacc") P.steps=P.steps.filter(s=>!["ccrosc","clhand"].includes(s.stage));
+  if(a==="clacc") P.steps=P.steps.filter(s=>s.stage!=="ccrosc");
   if(a==="gdgo"){if(st.phase==="cpr"){st.gn=0;txSound("click");}return true;}
   if(a==="gdq"){const i=+t.dataset.i,k=st.pk.indexOf(i);if(k>=0)st.pk.splice(k,1);else if(st.pk.length<3)st.pk.push(i);txSound("click");drawPlayer(`[data-tx=gdq][data-i="${i}"]`);return true;}
   if(a==="gdok"){const p=GD_P[st.cyc],no=st.pk.filter(i=>!p.o[i][0]);if(st.pk.length<3) return true;
@@ -102,7 +104,7 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
  B.init=(st,c)=>{bi(st,c);P.call.easy=P.l.id==="cl-1"&&!clAgain&&!gdLead;if(P.l.id==="cl-1"&&gdLead){const u=new URLSearchParams(location.search);if(u.get("level"))gdLead=false;}};
  B.hint=(c,st)=>gdOn()&&st.phase!=="assess"&&!st.conf?"":bh(c,st);
  B.foot=(st,c)=>{if(st.phase==="call"&&!st.cfs&&P.l.id==="cl-1"&&!P.call.hard){const e=P.call.easy;
-   return `<div class="gd-lv">${S.done["cl-1"]||!e?`<div class="seg" role="group" aria-label="Level">${[["1","Guided"],["2","Team leader"]].map(([v,l])=>`<button class="segb" data-tx="gdlv" data-v="${v}" aria-pressed="${e===(v==="1")}">${l}</button>`).join("")}</div>`:""}<p class="sub">${e?"Guided: decide each rhythm within 5 seconds. After each shock, choose three orders.":"Team leader: you give every order. Accept the call to start."}</p></div>`;}
+   return `<div class="gd-lv">${GD_TL&&(S.done["cl-1"]||!e)?`<div class="seg" role="group" aria-label="Level">${[["1","Guided"],["2","Team leader"]].map(([v,l])=>`<button class="segb" data-tx="gdlv" data-v="${v}" aria-pressed="${e===(v==="1")}">${l}</button>`).join("")}</div>`:""}<p class="sub">${e?"Guided: decide each rhythm within 5 seconds. After each shock, choose three orders.":"Team leader: you give every order. Accept the call to start."}</p></div>`;}
   return bf(st,c);};
  TXS.cllive.body=(st,c)=>gdOn()&&!P.re?gdBody(st,c):GD0.body(st,c);
  TXS.cllive.hint=(c,st)=>!gdOn()?GD0.hint(c,st):st.phase==="gdq"?GD_P[st.cyc].h:st.phase==="cpr"?"":GD0.hint(c,st);
