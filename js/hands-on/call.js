@@ -26,7 +26,7 @@ const clHas=k=>!!(P.call&&P.call.log.some(e=>e.k===k));
 const clN=k=>P.call?P.call.log.filter(e=>e.k===k).length:0;
 // "Updated in v2.6" card: shown once per call, after the decision was made correctly, so it never gives the answer away. The clock is held while it is open (clTick). Texts: CL_UPD in calls.js
 // the update pops up as a card after the correct decision and holds the call until Continue (user, 2026-12-30; the small tag of 2026-12-29 was removed); in a repeated run without prompts it is only in the debrief (clUpds repeats all cards)
-function clUpd(k){const C=P.call;if(!C||C.upd[k]||!CL_UPD[k]) return;C.upd[k]=1;if(!C.hard)P.upd=k;}
+function clUpd(k){const C=P.call;if(!C||C.upd[k]||!CL_UPD[k]) return;C.upd[k]=1;if(!C.hard&&!(C.easy&&k==="gt"))P.upd=k;}
 const updCard=(u,own)=>`<dl>${u.was?`<dt>Before</dt><dd class="was">${u.was}</dd>`:""}<dt>Now</dt><dd>${u.now}</dd>${own?`<dt>${clK().pt.name}</dt><dd>${own}</dd>`:""}</dl><div class="src">Source: ${u.src}</div>`;
 const clUpds=()=>{const L=Object.keys(P.call.upd).filter(k=>CL_UPD[k]);return L.length?rxHead("Updates used in this call")+`<div class="cl-ups">${L.map(k=>`<div class="cl-up"><span class="upd-tag">${I.book}${CL_UPD[k].tag||"Updated in v2.6"}</span><h4>${CL_UPD[k].t}</h4>${updCard(CL_UPD[k])}</div>`).join("")}</div>`:"";};
 // a wrong decision also puts the matching module check question in the review queue (S.conf, js/app.js). Decisions without such a question, or with a final-only one (FQ), are listed in the debrief only
@@ -50,6 +50,7 @@ function clDbt(t,st){const D=P.txT?P.txT.dataset:{},i=+D.i,c=()=>rxCase(P.steps[
   case "clfb": return ["fb"+clCue(st).k,"fb"];
   case "clcs": return ["cause","cause"];
   case "clcr": return ["crew","crew"];
+  case "gdq": return ["gd"+st.gd,"gd"];
   case "cltr": return ["trans","trans"+i];
   case "clev": return st.phase==="evrosc"?["evrosc","evrosc"]:st.evk==="etco2"?["etco2","etco2"]:/rocuronium/.test(clEv(st).o[i])?["nmb","nmb"]:st.phase==="event2"?["consc2","consc2"]:["consc","consc"];
   case "ccspo": return ["spo","spo"];
@@ -78,7 +79,7 @@ function clDoubt(st,line){const C=P.call,D=P.txT.dataset,q=`#player [data-tx="${
   if(C&&s&&w){const D=P.txT?P.txT.dataset:{},n=t==="Not quite"&&s.evk?s.evk==="etco2"?"EtCO₂ rise":"CPR-induced consciousness":t,o=C.err.find(e=>e.n===n&&e.w===w);if(o)o.x++;else{const key="e:"+(R?R[0]:n);clSnap(key);C.err.push({n,w,x:1,at:C.clk?C.t:null,d:R&&R[0],key,tx:D.tx,k:D.k,t:C.t,cyc:s.cyc||0,sh:s.shocks||0,dk:s.dk,src:R?clSrc(R[1]):undefined});}clQueue(t,s);}
   if(C)C.consoleOpen=false;
   if(Q){const no=R[1]==="hand"?clK().hand.f.filter(f=>String(s.v[f.k])!==String(f.w())).map(f=>f.t.toLowerCase()).join("; ")+".":"";
-    if(Q[0]&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]+no);return;}
+    if(Q[0]&&!C.easy&&!C.asked[R[0]]){C.asked[R[0]]=1;txLog(false,t);clDoubt(s,Q[0]+no);return;}
     C.card[R[0]]=1;a[1]={...a[1],src:Q[1]};}
   return E.call(this,t,w,...a);};}
 const clErrs=()=>{const L=P.call.err;return L.length?rxHead("Decisions to review")+`<div class="cl-due rev">${L.map(e=>`<div class="no">${I.x}<b>${e.n}${e.x>1?` (${e.x} times)`:""}</b><span>${e.w}${e.d&&!P.call.card[e.d]?" <i>Corrected after the crew mate's question.</i>":""}</span><em>${e.at!=null?txFmt(e.at):""}</em></div>`).join("")}</div>${P.call.rq?`<p class="note">Related questions were added to your review queue.</p>`:""}`:"";};
@@ -137,7 +138,7 @@ const CL_FBO=["Slow down: 100–120 per minute","Push deeper on every compressio
 const CL_CUE=[{k:"fast",a:0,rate:136,see:"The LP15 shows a compression rate of 136/min."},{k:"shallow",a:1,rate:112,see:"The rate is 112/min. The chest hardly moves down."},{k:"lean",a:2,rate:108,see:"The rate is 108/min. The hands stay pressed on the chest between compressions."}];
 const CL_ASK=["dose","size","vrate","crew"]; // questions during CPR: three of Call 2, crew = Call 1, when the extra help arrives
 const clManual=()=>!clHas("lucas"),clCue=st=>CL_CUE[P.call.cues[(st.cyc-1)%3]],clFbDone=st=>st.fbd===st.cyc;
-const clCueOn=st=>st.tag==="cllive"&&st.cyc&&["cpr","coach","cause","trans",...CL_ASK].includes(st.phase)&&clManual()&&!clFbDone(st)&&st.tm?clCue(st).k:""; // fault visible on the chest
+const clCueOn=st=>st.tag==="cllive"&&st.cyc&&["cpr","coach","cause","trans",...CL_ASK].includes(st.phase)&&clManual()&&!P.call.easy&&!clFbDone(st)&&st.tm?clCue(st).k:""; // fault visible on the chest
 const clRateNow=st=>clCueOn(st)?clCue(st).rate:110,clPer=st=>60/clRateNow(st); // rate shown on the LP15; clPer = s per compression, the same for the hands (povPress) and the sound (clTick)
 function clMove(st,by){const C=P.call;clCcp();if(by) for(const [k,l] of [["lucas","LUCAS applied by the crew"],["trans","Transport decided by the crew"]]) if(!clHas(k)) clAdd(k,l,{auto:1});
   C.amb=C.t;clAdd("amb","In the ambulance, transport started");st.move=true;}

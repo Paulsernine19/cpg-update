@@ -627,7 +627,7 @@ function rxClick(t,st){
     if(st.k>=L.length&&P.call) st.guide=null;
     if(st.k>=L.length){txLog(true,"Both pads in position");txSound("ok");st.phase="padrev";txSay("Both pads are on.");}
     drawPlayer();return true;}
-  case "ccpadn": txSound("click");if(st.phase==="padrev"&&ccPads(c)[0].why&&!(P.call&&P.call.hard)) txGo("padwhy");else{if(P.call&&clKid())clUpd("apkid");txGo("END");}return true;
+  case "ccpadn": txSound("click");if(st.phase==="padrev"&&ccPads(c)[0].why&&!(P.call&&(P.call.hard||P.call.easy))) txGo("padwhy");else{if(P.call&&clKid())clUpd("apkid");txGo("END");}return true;
   case "ccstart": return pick(i===0,c.pop==="paed"?"Five ventilations, then 15:2.":"HOTT alongside compressions, minimum scene time. If there aren't enough people for both, correct the reversible causes first.","check","Start",c.pop==="paed"?"Paediatric CPR starts with 5 ventilations, then 15:2.":"Trauma arrest: correct reversible causes alongside compressions. Adrenaline comes only after HOTT and volume."),true;
   case "cccheck": {const r=c.rh[st.cyc-1];
     if(r==="VF") return pick(i===0,"VF: shockable. Charge and shock.","defib","Rhythm check","This is VF, a shockable rhythm. Shock without delay.","Every minute without defibrillation in VF lowers survival."),true;
@@ -863,7 +863,7 @@ function txFoot(s){
   if(st.fb&&st.fb.ok) return `<div class="fb"><h3>${I.check.replace('<svg','<svg width="22" height="22"')} Correct</h3><p>${st.fb.msg}</p></div><button class="btn good wide" data-tx="cont">Continue</button>`;
   if(s.stage==="tray"&&st.brief) return "";
   if(st.fb) return `<div class="fb"><h3>${Object.values(PAD_OFF).some(z=>z.label===st.fb.title)?st.fb.title:"Not quite"}</h3><p>${st.fb.msg}</p>${st.fb.outcome?`<p class="conseq"><b>If this happened on scene:</b> ${st.fb.outcome}</p>`:""}${oldHTML(st.fb.old)}${st.fb.src?`<div class="src">Source: ${st.fb.src}</div>`:""}</div><button class="btn bad wide" data-tx="dismiss">Try again</button>`;
-  const hint=!(P.call&&P.call.hard)&&(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!["process","vent5","radio","reach","packet","padrev","padwhy","evsee","evchk","evres"].includes(st.phase)&&!(st.phase==="vecpads"&&st.vk>=CC_VEC.length)&&!(st.tag==="clbrief"&&st.phase==="call")&&!(st.ry&&(st.q===5||st.phase==="intro"));
+  const hint=!(P.call&&P.call.hard)&&!(gdOn()&&(st.phase==="arrive"||st.phase==="cpr"||gdWatch(st)))&&(TXS[s.stage].hint||(P.txMode==="guided"&&TX_HINT[s.stage]))&&s.stage!=="intro"&&s.stage!=="thintro"&&!["process","vent5","radio","reach","packet","padrev","padwhy","evsee","evchk","evres"].includes(st.phase)&&!(st.phase==="vecpads"&&st.vk>=CC_VEC.length)&&!(st.tag==="clbrief"&&st.phase==="call")&&!(st.ry&&(st.q===5||st.phase==="intro"));
   const main=TXS[s.stage].foot?TXS[s.stage].foot(st,txCaseFor(s)):"";
   if(!main&&!hint&&st.tag==="cllive"&&CL_EVW.includes(st.phase)) return `<p class="note" style="text-align:center;margin:0">${st.phase==="evchk"?"Pulse check in progress.":"Watch the patient."}</p>`;
   if(!main&&!hint) return `<p class="note" style="text-align:center;margin:0">${P.txMode==="guided"?"Choose an option above.":"Work through the task above."}</p>`;

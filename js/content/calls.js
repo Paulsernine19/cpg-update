@@ -50,7 +50,7 @@ const CALLS={
    ["Adrenaline 1 mg","4 minutes later",5,"adr",1,"The second adrenaline","given",g=>g("adr")&&g("adr").cyc===3], // a late first dose moves the second one past ROSC
    ["Amiodarone 150 mg","after shock 5",5,"amio150",0,"Amiodarone 150 mg","given"]],
   post:{"ccrosc:o2":()=>`${clK().pt.name} has a pulse after ${clN("shock")} shocks. He is ventilated through the SGA. Oxygen first?`,"ccrosc:bp":()=>"Oxygen is in range. His blood pressure is low.","ccrosc:co2":()=>"The bolus is in and his pressure is better. Look at the EtCO₂.","ccrosc:dest":()=>"The driver is asking how to continue.",
-   "ccice:decide":()=>`${clK().pt.name} is still comatose, GCS 3. Do we cool him?`,"ccice:place":()=>"The ice packs are activated and wrapped. Show me where they go.","ccice:temp":()=>"15 minutes later. Look at his temperature.","clhand:h":()=>"We're arriving at the hospital. Give the team your handover, from memory."},
+   "ccice:decide":()=>P.call.easy?`${clK().pt.name} has a pulse. Oxygen and blood pressure are in range. He is still comatose, GCS 3. Do we cool him?`:`${clK().pt.name} is still comatose, GCS 3. Do we cool him?`,"ccice:place":()=>"The ice packs are activated and wrapped. Show me where they go.","ccice:temp":()=>"15 minutes later. Look at his temperature.","clhand:h":()=>"We're arriving at the hospital. Give the team your handover, from memory."},
   hand:{line:()=>`Medical arrest at home, ROSC in the ambulance at ${txFmt(P.call.rosc||0)}. Complete the rest.`,src:"CPG 2.6 p.55 (prenotification, cooling measures)",f:[
    {k:"rh",t:"First rhythm",o:[["VF","VF"],["PEA","PEA"],["Asys","Asystole"]],w:()=>"VF"},
    {k:"sh",t:"Shocks",o:[3,4,5,6].map(n=>[n,n]),w:()=>clN("shock")},

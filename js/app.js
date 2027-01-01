@@ -816,7 +816,7 @@ function drawPlayer(keepFocus){
   const pk=P&&P.l?P.l.id+"#"+P.i+"#"+P.status:null,ob=el.querySelector(".p-body"),keepY=ob&&pk&&el.dataset.pk===pk?ob.scrollTop:0;el.dataset.pk=pk||"";
   if(P.mode==="deck"){el.innerHTML=deckHTML();const f=el.querySelector(keepFocus||".p-foot .btn");if(f)f.focus();return;}
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="tour"){finishLesson();closeLesson();go("home");tourStart();return;}
-  el.classList.toggle("scene",!!(P.l&&P.l.scene));el.classList.toggle("call-one",!!(P.l&&P.l.id==="cl-1"));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench","pov-on");
+  el.classList.toggle("scene",!!(P.l&&P.l.scene));el.classList.toggle("call-one",!!(P.l&&P.l.id==="cl-1"));el.classList.toggle("guided",!!(P.call&&P.call.easy));{const s0=P.steps&&P.steps[P.i];el.classList.toggle("ob-on",!!(s0&&s0.type==="onboard"&&P.status!=="complete"&&P.mode!=="deck"));}el.classList.remove("prepbench","pov-on");
   if(P.status!=="complete"&&P.steps&&P.steps[P.i]&&P.steps[P.i].type==="stage"){
     const s=P.steps[P.i],body=txBody(s),st=P.sx,fc=st.fb?(st.fb.ok?"right":"wrong"):"";
     const bench=benchOn();el.classList.toggle("prepbench",bench);el.classList.toggle("pov-on",povOn());
