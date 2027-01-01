@@ -2,7 +2,7 @@
    Two levels of the same call. Guided (C.easy, the default of cl-1 and all that is needed to complete the lesson): the learner assesses the patient, decides every rhythm, gives every shock, and after each shock chooses three orders out of five
    for the next 2 minutes (GD_P; user, 2027-01-01); the crew carries them out one after the other. No order menu, no 10 s limit on the assessment, the clock waits while a question is open (except the rhythm checks and the five orders), a wrong answer shows its reason at once. Team leader = the whole call with all orders (call.js), optional.
    How: GD_E = what happens in the CPR of each cycle, one step after the other, with time to read each line (gdRead); "?" = the five orders. The steps are the same orders (clOrder), questions and events as in the full call.
-   Time (user, 2027-01-01): more than 5 s on a rhythm check, more than 5 s before the first order is chosen and more than 30 s until the orders are given each open a pop-up (GD_W, gdLate) that explains the risk; the call waits meanwhile, once per check or question, counted in C.late for the debrief.
+   Time (user, 2027-01-01): more than 5 s on a rhythm check and more than 30 s until the orders are given each open a pop-up (GD_W, gdLate) that explains the risk; the call waits meanwhile, once per check or question, counted in C.late for the debrief.
    Left out: the steps after ROSC other than cooling, and the handover. GD_L = decisions listed in the debrief. */
 let gdLead=(()=>{try{return new URLSearchParams(location.search).get("level")==="2"}catch(e){return false}})(); // next run = Team leader (index.html?call=1&level=2 for reviewers)
 const gdOn=()=>!!(P&&P.call&&P.call.easy);
@@ -21,13 +21,12 @@ const GD_P={
 /* time limits: [s, title, risk, what to do, source]. The CPG gives the 5 s limit for pauses; the texts on risk and teamwork are not quotes from it, so they carry no CPG page */
 const GD_W={
  w_rh:[5,"More than 5 seconds without compressions","While compressions are off, hardly any blood reaches the heart and the brain. The longer the pause, the lower the chance that the next shock works.","Decide one thing only: shockable or not. Then get the compressions back on.","CPG 2.1 pp.34–35 (pauses under 5 seconds)"],
- w_st:[5,"Your crew is waiting for an order","CPR is running, but nobody has the next task. Without clear orders, the crew waits or two people do the same job, and the airway, access and drugs come late.","Start with the most urgent task, then give each crew member one clear task."],
  w_all:[30,"30 seconds gone, and the orders are not complete","One CPR cycle is only 2 minutes, and time is easily misjudged in a cardiac arrest. Late orders mean late treatment, and a longer pause at the next rhythm check because nothing is ready.","Plan the next cycle before the shock, hand out the tasks at once, and keep an eye on the timer."]};
 function gdLate(k,st,C){const w=C.late||(C.late={}),q=k+st.cyc;st.glt=st.glt||{};if(st.glt[q])return;st.glt[q]=1;w[k]=(w[k]||0)+1;P.upd=k;P.updOn=true;txHush();txSound("alert");drawPlayer();}
 const GD_E={1:["?"],2:["tm","?","gt"],3:["tm","?","trans","prep"],4:["tm","?","wake","move"],5:["tm","?","co2"]};
 const gdRead=t=>Math.min(7,Math.max(2.4,1.3+String(t||"").replace(/<[^>]*>/g,"").length*.05)); // s to read or hear a line
 function gdStep(k,st,c){const C=P.call;
-  if(k==="?"){st.gd="p"+st.cyc;st.pk=[];st.px=[];st.ps=0;st.phase="gdq";st.hint=false;clSay(GD_P[st.cyc].ask,"thinking");clTop();return;}
+  if(k==="?"){st.gd="p"+st.cyc;st.pk=[];st.px=[];st.phase="gdq";st.hint=false;clSay(GD_P[st.cyc].ask,"thinking");clTop();return;}
   if(k==="fb"){st.fbd=st.cyc;clAdd("fb","Compression feedback given");txSound("ok");clSay("Rate 110, with full recoil every time. I'll keep it there.","happy",1);return;}
   if(k==="son"){clAdd("cause",clK().cause.log);clSay("His son says he had chest pain for an hour, then he collapsed. It points to his heart.","thinking");return;}
   if(k==="full"){C.full=1;clAdd("crew",clK().crew.log);txSound("ok");clSay(clK().crew.say,"happy");drawPlayer();return;}
@@ -41,7 +40,7 @@ function gdLive(st,c,C,set){
   if(st.phase!=="cpr"){st.gw=1;const q=st.phase+st.cyc;if(st.gq!==q){st.gq=q;st.g0=C.rt;}const d=C.rt-st.g0;
     if(st.phase==="check"){st.warn=true;if(d>GD_W.w_rh[0]){gdLate("w_rh",st,C);if(P.upd)return;}}
     if(st.phase==="gdq"){const e=document.getElementById("gdsec");if(e){e.textContent=Math.floor(d)+" s";e.classList.toggle("over",d>GD_W.w_all[0]);}
-      if(d>GD_W.w_all[0])gdLate("w_all",st,C);else if(d>GD_W.w_st[0]&&!st.pk.length&&!st.px.length&&!st.ps)gdLate("w_st",st,C);if(P.upd)return;}
+      if(d>GD_W.w_all[0])gdLate("w_all",st,C);if(P.upd)return;}
     return GD0.live(st,c,C,set);}
   if(st.gc!==st.cyc){st.gc=st.cyc;st.gl=[...(GD_E[st.cyc]||[])];st.gw=1;}
   if(st.gw){st.gw=0;st.gn=C.rt+gdRead(st.mate);}
@@ -74,7 +73,7 @@ const GD_L=()=>{const U=CL_UPD,p=n=>["After shock "+n,new RegExp("^gdp"+n),GD_P[
  p(5),
  ["Sudden rise in EtCO₂",/^etco2/,"Possible ROSC: check the rhythm and pulse.","","CPG 2.1 p.35"],
  [U.ice.t,/^ice/,U.ice.now,U.ice.was,U.ice.src]];};
-const gdTime=()=>{const w=P.call.late||{},L=[["w_rh","Rhythm decided within 5 seconds",6],["w_st","First order chosen within 5 seconds",5],["w_all","All orders given within 30 seconds",5]];
+const gdTime=()=>{const w=P.call.late||{},L=[["w_rh","Rhythm decided within 5 seconds",6],["w_all","All orders given within 30 seconds",5]];
   return rxHead("Your time")+`<div class="cl-due gd-t">${L.map(([k,t,n])=>{const ok=n-(w[k]||0);return `<div class="${ok===n?"ok":"pr"}">${ok===n?I.check:I.warn}<b>${t}</b><span></span><em>${ok} / ${n}</em></div>`;}).join("")}</div>`;};
 function gdDeb(){const E=P.call.err,L=GD_L().map(r=>({r,no:E.some(e=>r[1].test(e.d||e.tx||""))})),n=L.filter(x=>!x.no).length,g=CL_UPD.gt;
   return `<div class="cl-main ${n===L.length?"ok":"pr"}">${n===L.length?I.check:I.warn}<div><h3>${n} of ${L.length} decisions right the first time</h3><p>${clK().pt.name} has ROSC after ${clN("shock")} shocks and is on the way to hospital.</p></div></div>${gdTime()}${rxHead("Your decisions")}
@@ -98,7 +97,7 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   if(a==="clck"){GD0.click(t,st);if(st.phase==="arrive"){clSay("No response, the airway is open, and he only gasps.","urgent");drawPlayer("[data-tx=gdcpr]");}return true;}
   if(a==="gdcpr"){C.on=true;C.hdn=1;clAdd("cpr","CPR started, NCC updated, help requested");txSound("ok");clRadio(st);return true;}
   if(a==="gdgo"){if(st.phase==="cpr"){st.gn=0;txSound("click");}return true;}
-  if(a==="gdq"){const i=+t.dataset.i,k=st.pk.indexOf(i);st.ps=1;if(k>=0)st.pk.splice(k,1);else if(st.pk.length<3)st.pk.push(i);txSound("click");drawPlayer(`[data-tx=gdq][data-i="${i}"]`);return true;}
+  if(a==="gdq"){const i=+t.dataset.i,k=st.pk.indexOf(i);if(k>=0)st.pk.splice(k,1);else if(st.pk.length<3)st.pk.push(i);txSound("click");drawPlayer(`[data-tx=gdq][data-i="${i}"]`);return true;}
   if(a==="gdok"){const p=GD_P[st.cyc],no=st.pk.filter(i=>!p.o[i][0]);if(st.pk.length<3) return true;
    if(no.length){st.px.push(...no);st.pk=st.pk.filter(i=>p.o[i][0]);return txErr("After shock "+st.shocks,no.map(i=>p.o[i][2]).join(" "),undefined,{always:true,src:p.src}),true;}
    st.phase="cpr";st.hint=false;txLog(true,"After shock "+st.shocks);st.gl.unshift(...p.o.filter(x=>x[0]).map(x=>x[0]));gdStep(st.gl.shift(),st,rxCase(P.steps[P.i]));st.gw=1;if(st.phase==="cpr")clTop();return true;}
