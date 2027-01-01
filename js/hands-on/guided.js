@@ -18,27 +18,31 @@ const GD_P={
    ["","Give amiodarone 150 mg","Amiodarone: the first dose, after the 3rd shock, is 300 mg. 150 mg is the second dose."],["","Apply the LUCAS now","LUCAS: it goes on after 6 minutes of manual compressions. That is one more cycle."]],sum:"2-minute timer, compression feedback, adrenaline 1 mg, amiodarone 300 mg, vector change.",was:"Adrenaline after the 2nd shock.",dsrc:"CPG 2.1 pp.34–36 · Summary p.1"},
  4:{ask:"Shock four delivered. CPR is running, 6 minutes of manual compressions are done.",h:"Timer and feedback again. What replaces manual compressions now?",src:"CPG 2.1 pp.35–37",o:[["tm","Partner: start the 2-minute timer","Who tells you when the next rhythm check is due?"],["fb","Feedback on compression quality","Who watches the compressions until the LUCAS is on?"],["lucas","Apply the LUCAS","6 minutes of manual compressions are done. What takes over?"],
    ["","Give adrenaline 1 mg","Adrenaline: it repeats every 4 minutes. The last dose was given 2 minutes ago."],["","Give amiodarone 150 mg","Amiodarone: the second dose is given after the 5th shock. After the 4th shock was the v2.5 practice."]],sum:"2-minute timer, compression feedback, LUCAS."},
- 5:{ask:"Five shocks. The LUCAS is running. The last adrenaline was 4 minutes ago.",h:"Which amiodarone dose comes second? What could show ROSC during CPR?",src:"CPG 2.1 pp.35–36",o:[["tm","Partner: start the 2-minute timer","Who tells you when the next rhythm check is due?"],["adr","Give adrenaline 1 mg","The last adrenaline was 4 minutes ago."],["amio150","Give amiodarone 150 mg","Which drug is due after the 5th shock?"],["co2w","Watch the EtCO₂ for a sudden rise","What could show ROSC while the LUCAS is running?"],
-   ["","Give amiodarone 300 mg","Amiodarone: 300 mg was the first dose. The second dose is 150 mg."],["","Pause the LUCAS, check for a pulse","Pulse check: compressions continue until the next rhythm check, unless there are signs of ROSC."]],sum:"2-minute timer, adrenaline 1 mg, amiodarone 150 mg, watch the EtCO₂.",was:"Amiodarone 150 mg after the 4th shock.",dsrc:"CPG 2.1 pp.35–36 · Summary p.1"}};
-/* single questions during a cycle (phase gdx, st.gx; user, 2027-01-01): a = right answer, no = reasons. sw = just before the 2 minutes are over (cycles 1 and 2), son = once the IV access is in, plate = after the drugs, before the pads are moved. The CPG gives no page for the change of compressor or the back plate: no source is shown */
+ 5:{ask:"Five shocks. The LUCAS is running. The last adrenaline was 4 minutes ago.",h:"Timer first. When was the last adrenaline, and which amiodarone dose comes second?",src:"CPG 2.1 pp.35–36",o:[["tm","Partner: start the 2-minute timer","Who tells you when the next rhythm check is due?"],["adr","Give adrenaline 1 mg","The last adrenaline was 4 minutes ago."],["amio150","Give amiodarone 150 mg","Which drug is due after the 5th shock?"],
+   ["","Give amiodarone 300 mg","Amiodarone: 300 mg was the first dose. The second dose is 150 mg."],["","Pause the LUCAS, check for a pulse","Pulse check: compressions continue until the next rhythm check, when the 2-minute timer is up."]],sum:"2-minute timer, adrenaline 1 mg, amiodarone 150 mg.",was:"Amiodarone 150 mg after the 4th shock.",dsrc:"CPG 2.1 pp.35–36 · Summary p.1"}};
+/* single questions during a cycle (phase gdx, st.gx; user, 2027-01-01): a = right answer, no = reasons. sw = just before the 2 minutes are over (cycles 1 and 2), son = once the IV access is in, plate = after the drugs, before the pads are moved, gtq = the CCP is there and the LUCAS is on. The CPG gives no page for the change of compressor or the back plate: no source is shown */
 const GD_X={
  sw:{t:"Change of compressor",say:"Almost 2 minutes. What about the compressions?",q:"The rhythm check is in a few seconds. What do you tell your team?",o:["Partner, get ready to take over compressions","No change: I can go on for 2 more minutes","Switch now, before the rhythm check"],a:0,no:[null,"Compressions lose depth as the rescuer gets tired, often before the rescuer notices. Change at every rhythm check.","Switching now adds an extra pause. Change during the rhythm check, when compressions are off anyway."],h:"When are compressions off anyway?",sum:"Plan the change of compressor before the 2 minutes are over. Switch during the rhythm check."},
  son:{t:"Family member",say:"Access is in and flushed. His son is here, next to us.",q:"His son is here. What do you ask him?",o:["What happened before he collapsed, and his medical history","Whether he can wait in the next room until we finish","Which hospital he wants his father to go to"],a:0,no:[null,"He saw what happened. Ask him first: his answer can point to a reversible cause.","The destination comes later. His father is in cardiac arrest: look for a reversible cause."],h:"Who can tell you why he arrested?",sum:"Ask the family what happened, to look for a reversible cause."},
+ gtq:{t:"Gastric tube",say:"LUCAS is on. The CCP asks for a gastric tube.",q:"The CCP asks for a gastric tube. Can an AP insert it?",o:["Yes: an AP or a CCP, through the SGA","No: only the CCP is allowed to insert it","Yes, but only after he has ROSC"],a:0,no:[null,"That was the v2.5 practice. In v2.6, APs and CCPs should consider a gastric tube.","It is considered during the arrest, once the SGA is in, to reduce the risk of aspiration."],h:"What changed in v2.6 about who considers the gastric tube?",src:"CPG 2.1 p.35",sum:"APs and CCPs should consider a gastric tube via the SGA, to reduce the risk of aspiration.",was:"CCPs should consider it."},
  plate:{t:"LUCAS back plate",say:"The drugs are in. We're about to lift him to place the posterior pad.",q:"He is lifted for the posterior pad. Do you want anything else done at the same time?",o:["Yes: slide the LUCAS back plate under him","No: only the pad, the LUCAS stays in the bag","Yes: apply the complete LUCAS"],a:0,no:[null,"The LUCAS is due in the next cycle. He would have to be lifted a second time.","The LUCAS goes on after 6 minutes of manual compressions. Only the back plate goes in now."],h:"What will you need under his back in the next cycle?",sum:"Place the back plate while he is lifted for the posterior pad. He is lifted only once."}};
 /* time limits: [s, title, risk, what to do, source]. The CPG gives the 5 s limit for pauses; the text on the risk is not a quote from it */
 const GD_W={
  w_rh:[5,"More than 5 seconds without compressions","While compressions are off, hardly any blood reaches the heart and the brain. The longer the pause, the lower the chance that the next shock works.","Decide one thing only: shockable or not. Then get the compressions back on.","CPG 2.1 pp.34–35 (pauses under 5 seconds)"]};
 function gdLate(k,st,C){const w=C.late||(C.late={}),q=k+st.cyc;st.glt=st.glt||{};if(st.glt[q])return;st.glt[q]=1;w[k]=(w[k]||0)+1;P.upd=k;P.updOn=true;txHush();txSound("alert");drawPlayer();}
 // fb = the learner watches the compressions and gives the feedback (phase coach, CL_CUE; user, 2027-01-01): once in every cycle of manual compressions, after the tasks of that cycle are done; from cycle 4 the LUCAS compresses
-const GD_E={1:["?","sw"],2:["?","gt","sw"],3:["?","swa"],4:["?","wake","trans","move"],5:["?","co2"]},gdLast=k=>k==="sw"||k==="swa"; // gdLast: waits for the last seconds of the 2 minutes
+const GD_E={1:["?","sw"],2:["?","sw"],3:["?","swa"],4:["?","gtq","wake","trans","move"],5:["?","co2"]},gdLast=k=>k==="sw"||k==="swa"; // gdLast: waits for the last seconds of the 2 minutes
 const gdRead=t=>Math.min(7,Math.max(2.4,1.3+String(t||"").replace(/<[^>]*>/g,"").length*.05)); // s to read or hear a line
-function gdStep(k,st,c){const C=P.call;
+// LUCAS and the move to the ambulance happen at the end of their task bar
+const GD_TK={lucas:{t:"Fitting the LUCAS",d:5,a:"The LUCAS is going on. Compressions continue until it is fitted."},move:{t:"Moving him to the ambulance",d:4,a:"We're moving him to the ambulance now. The LUCAS keeps running."}};
+clTkEnd=(k,st)=>gdStep(k,st,rxCase(P.steps[P.i]),1);
+function gdStep(k,st,c,now){const C=P.call;
+  if(GD_TK[k]&&!now){clTk(k,{...GD_TK[k],go:k});clSay(GD_TK[k].a,"pointing");drawPlayer();return;}
   if(k==="?"){st.gd="p"+st.cyc;st.pk=[];st.px=[];st.phase="gdq";st.hint=false;clSay(GD_P[st.cyc].ask,"thinking");clTop();return;}
-  if(k==="cpr"){clGo("shock");clSay("Back on the chest.","happy",1);drawPlayer();return;}
+  if(k==="cpr"){clGo("shock");clTk("cpr",{e:"Chest compressions resumed"});clSay("Back on the chest.","happy",1);drawPlayer();return;}
   if(GD_X[k]){st.gx=k;st.phase="gdx";st.hint=false;if(st.ord)delete st.ord.gdx;txSound("click");clSay(GD_X[k].say,"thinking");clTop();return;}
   if(k==="swa"){clOrder("switch",st,c);return;}
   if(k==="full"){C.full=1;clAdd("crew",clK().crew.log);txSound("ok");clSay(clK().crew.say,"happy");drawPlayer();return;}
-  if(k==="co2w"){clSay("The EtCO₂ is on the screen. I'm watching it.","neutral");return;}
   if(k==="go") return;
   if(k==="wake"){clEvStart(st,"consc");return;}
   if(k==="co2"){clEvStart(st,"etco2");return;}
@@ -52,17 +56,17 @@ function gdLive(st,c,C,set){
   if(st.gw){st.gw=0;st.gn=C.rt+gdRead(st.mate);}
   const e=C.t-st.cs;if(st.tm&&document.getElementById("clcyc")){clRing(e/CL_CYC);set("clcyc",txFmt(Math.min(e,CL_CYC)).slice(1));}
   const co=clCo2(C,st);if(co!=null){set("mv-co2",String(co));set("mv-co2s",String(co));}
-  if(clIns()!=null||C.bz!=null&&C.bk==="iv"){ // the SGA or the IV access is being put in
+  if(clIns()!=null||clTkOn()){ // a task is being done: the next step waits
    st.gn=C.rt+1.5;st.gi=1;return;}
-  if(st.gi){st.gi=0;st.gn=C.rt+gdRead(st.mate);} // the line after the SGA check
+  if(st.gi){st.gi=0;st.gn=C.rt+gdRead(st.mate);} // the line after the task
   if(C.rt<st.gn) return;
   if(gdLast(st.gl[0])&&e<105) return;
   if(st.gl.length){gdStep(st.gl.shift(),st,c);if(st.phase==="cpr") st.gn=C.rt+gdRead(st.mate);return;}
-  if(e>=CL_CYC&&st.gr!==st.cyc){st.gr=st.cyc;if(clHas("co2"))drawPlayer();else{clSay("That's 2 minutes. Ready for the rhythm check.","pointing");drawPlayer("[data-tx=clchk]");}}}
-const gdScene=(st,mid,main)=>`${povScene(st)}<div class="pv-top">${mid}</div><div class="pv-gap"></div>${main?`<div class="pv-main">${main}</div>`:""}`;
+  if(e>=CL_CYC&&st.gr!==st.cyc){st.gr=st.cyc;clSay("That's 2 minutes. Ready for the rhythm check.","pointing");drawPlayer("[data-tx=clchk]");}}
+const gdScene=(st,mid,main)=>`${povScene(st)}<div class="pv-top">${mid}</div><div class="pv-gap"></div>${st.phase==="cpr"?clTkH():""}${main?`<div class="pv-main">${main}</div>`:""}`;
 const gdMate=st=>`<div class="mate cl-mate" id="clmate"><img src="${clFace(st)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div>`;
 function gdPlan(st){const p=GD_P[st.cyc];return rxHead(`After shock ${st.shocks}: your orders`)+clPick(st,p.o,"gdq",st.gd)+`<div class="src">Source: ${p.src}</div>`;}
-function gdAsk(st){const x=GD_X[st.gx];return rxHead(x.q)+clOpts(st,"gdx",x.o);}
+function gdAsk(st){const x=GD_X[st.gx];return rxHead(x.q)+clOpts(st,"gdx",x.o)+(x.src?`<div class="src">Source: ${x.src}</div>`:"");}
 function gdBody(st,c){const C=P.call,ph=st.phase,mon=clMonHTML(st,c);
   if(C.paused) return GD0.body(st,c);
   if(ph==="gdq") return gdScene(st,mon+`<div class="pv-l">${gdMate(st)}${clCnt(st)}</div>`,gdPlan(st));
@@ -72,26 +76,25 @@ function gdBody(st,c){const C=P.call,ph=st.phase,mon=clMonHTML(st,c);
 {const R=clResume;clResume=function(st){if(!gdOn()||P.re||st.cyc>2) return R(st);
  Object.assign(st,{phase:"cpr",tg:null,cs:P.call.t,tm:false,given:[],two:false,hint:false,gc:st.cyc,gl:GD_E[st.cyc].slice(1),gw:1});gdStep("?",st,rxCase(P.steps[P.i]));};}
 /* the decisions: [title, which wrong decisions count (key of clDbt, or the button), v2.6, v2.5 (only when the course documents the change), source] */
-const GD_L=()=>{const U=CL_UPD,x=k=>[GD_X[k].t,new RegExp("^gx"+k),GD_X[k].sum,"",""],p=n=>["After shock "+n,new RegExp("^gdp"+n),GD_P[n].sum,GD_P[n].was||"",GD_P[n].dsrc||GD_P[n].src];return [
+const GD_L=()=>{const U=CL_UPD,x=k=>[GD_X[k].t,new RegExp("^gx"+k),GD_X[k].sum,GD_X[k].was||"",GD_X[k].was?CL_UPD.gt.src:""],p=n=>["After shock "+n,new RegExp("^gdp"+n),GD_P[n].sum,GD_P[n].was||"",GD_P[n].dsrc||GD_P[n].src];return [
  ["Initial check",/^ck/,"No response, airway open, only gasps: cardiac arrest.","",""], // no source: its CPG page is not confirmed
  ["First orders",/^first/,clK().first.sum,"",clK().first.src],
  ["Pad position",/^pad/,"Anterior pad below the right clavicle, lateral pad on the left mid-axillary line just under the armpit.","","CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19"],
  ["Rhythm checks and shocks",/^rh|^clshock$/,"VF is shockable. Charge during compressions, everyone clear, then shock.","","CPG 2.1 pp.34–36"],
  p(1),["Compression feedback",/^fb/,"100–120 compressions per minute, pushed deep enough, with full recoil every time.","","CPG 2.1–2.2 · Summary p.1"],x("sw"),p(2),x("son"),["Reversible cause",/^cause/,"Chest pain for an hour and a stent: suspected MI, coronary thrombosis.","",""],p(3),x("plate"),
  ["Vector change",/^vpad/,U.vec.now,U.vec.was,U.vec.src],
- p(4),
+ p(4),x("gtq"),
  ["Transport plan",/^trans/,U.trans.now+" "+clK().trans.own,"",U.trans.src],
  [U.nmb.t,/^consc|^nmb|^evrosc/,U.nmb.now,"",U.nmb.src],
  p(5),
- ["Sudden rise in EtCO₂",/^etco2/,"Possible ROSC: check the rhythm and pulse.","","CPG 2.1 p.35"],
+ ["Sudden rise in EtCO₂",/^etco2/,"Possible ROSC: continue CPR and assess at the next rhythm check, when the 2-minute timer is up.","","CPG 2.1 p.35"],
  [U.ice.t,/^ice/,U.ice.now,U.ice.was,U.ice.src],
  ["Handover",/^hand/,"IMIST-AMBO: "+HO_L.map(x=>x[1].toLowerCase()).join("; ")+".","",""]];};
 const gdTime=()=>{const w=P.call.late||{},L=[["w_rh","Rhythm decided within 5 seconds",6]];
   return rxHead("Your time")+`<div class="cl-due gd-t">${L.map(([k,t,n])=>{const ok=n-(w[k]||0);return `<div class="${ok===n?"ok":"pr"}">${ok===n?I.check:I.warn}<b>${t}</b><span></span><em>${ok} / ${n}</em></div>`;}).join("")}</div>`;};
-function gdDeb(){const E=P.call.err,L=GD_L().map(r=>({r,no:E.some(e=>r[1].test(e.d||e.tx||""))})),n=L.filter(x=>!x.no).length,g=CL_UPD.gt;
+function gdDeb(){const E=P.call.err,L=GD_L().map(r=>({r,no:E.some(e=>r[1].test(e.d||e.tx||""))})),n=L.filter(x=>!x.no).length;
   return `<div class="cl-main ${n===L.length?"ok":"pr"}">${n===L.length?I.check:I.warn}<div><h3>${n} of ${L.length} decisions right the first time</h3><p>${clK().pt.name} has ROSC after ${clN("shock")} shocks and is on the way to hospital.</p></div></div>${gdTime()}${rxHead("Your decisions")}
   <ol class="gd-l">${L.map(({r,no},i)=>`<li class="${no?"no":"ok"}"><b class="n">${no?i+1:I.check}</b><div><h4>${r[0]}${no?" <small>needed another try</small>":""}</h4>${r[3]?`<p class="was"><b>v2.5</b> ${r[3]}</p>`:""}<p>${r[3]?"<b>Now</b> ":""}${r[2]}</p>${r[4]?`<div class="src">Source: ${r[4]}</div>`:""}</div></li>`).join("")}</ol>
-  <div class="info"><b>Done by the crew: gastric tube via the SGA.</b> ${g.now} Source: ${g.src}</div>
   ${GD_TL?`<div class="gd-next"><h4>Team leader level (optional)</h4><p>The same call without a list to choose from: you give every order at the right time, and the handover at the end.</p><button class="btn ghost" data-tx="gdlead">Start Team leader</button></div>`:""}`;}
 const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cllive.body,foot:TXS.cllive.foot,hint:TXS.cllive.hint};
 {const B=TXS.clbrief,bi=B.init,bf=B.foot,bh=B.hint,D=TXS.cldeb,di=D.init,db=D.body,df=D.foot,ig=TXS.ccice.body;
@@ -107,13 +110,13 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   if(a==="gdlv"){C.easy=t.dataset.v==="1";txSound("click");drawPlayer(`[data-tx=gdlv][data-v="${t.dataset.v}"]`);return true;}
   if(!C.easy||P.re) return GD0.click(t,st);
   if(a==="clacc") P.steps=P.steps.filter(s=>s.stage!=="ccrosc");
-  if(a==="gdgo"){if(st.phase==="cpr"){st.gn=0;txSound("click");}return true;}
+  if(a==="gdgo"){if(st.phase==="cpr"){st.gn=0;if(clTkOn())C.tk.s-=99;if(C.bz!=null)C.bz=C.rt;if(C.ins!=null)C.ins=99;txSound("click");}return true;}
   if(a==="gdq"){const i=+t.dataset.i,k=st.pk.indexOf(i);if(k>=0)st.pk.splice(k,1);else st.pk.push(i);txSound("click");drawPlayer(`[data-tx=gdq][data-i="${i}"]`);return true;}
   if(a==="gdok"){const p=GD_P[st.cyc],no=st.pk.filter(i=>!p.o[i][0]);if(!st.pk.length) return true;const ms=p.o.findIndex((x,i)=>x[0]&&!st.pk.includes(i));
    if(no.length||ms>=0){st.px.push(...no);st.pk=st.pk.filter(i=>p.o[i][0]);return txErr("After shock "+st.shocks,[...no.map(i=>p.o[i][2]),ms>=0?`${no.length?"Something is also missing":"Right so far, but something is missing"}: ${p.o[ms][2].replace(/^[A-Z](?=[a-z])/,x=>x.toLowerCase())}`:""].filter(Boolean).join(" "),undefined,{always:true,src:p.src}),true;}
    st.phase="cpr";st.hint=false;txLog(true,"After shock "+st.shocks);st.gl.unshift(...p.o.filter(x=>x[0]).flatMap(x=>x[0]==="vec"?["plate","vec"]:x[0]==="iv"?["iv","son"]:x[0]==="tm"&&st.cyc===4?["tm","full"]:[x[0]]));gdStep(st.gl.shift(),st,rxCase(P.steps[P.i]));st.gw=1;if(st.phase==="cpr")clTop();return true;}
-  if(a==="gdx"){const x=GD_X[st.gx],i=+t.dataset.i;if(i!==x.a) return txErr(x.t,x.no[i],undefined,{always:true}),true;
-   txLog(true,x.t);txSound("ok");st.hint=false;st.phase="cpr";const k=st.gx;clOrder(k==="sw"?"switch":k==="son"?"cause":"prep",st,rxCase(P.steps[P.i]));if(k==="plate")clSay("The back plate is in. The LUCAS is ready beside him.","happy");st.gw=1;clTop();return true;}
+  if(a==="gdx"){const x=GD_X[st.gx],i=+t.dataset.i;if(i!==x.a) return txErr(x.t,x.no[i],undefined,{always:true,src:x.src}),true;
+   txLog(true,x.t);txSound("ok");st.hint=false;st.phase="cpr";const k=st.gx;clOrder(k==="sw"?"switch":k==="son"?"cause":k==="gtq"?"gt":"prep",st,rxCase(P.steps[P.i]));if(k==="plate"){Object.assign(C.tk,{t:"Placing the LUCAS back plate",e:"Back plate in place",a:"He is lifted. The back plate is going in.",z:"The back plate is in. The LUCAS is ready beside him."});clSay(C.tk.a,"pointing");}st.gw=1;clTop();return true;}
   if(a==="clrh"&&rxCase(P.steps[P.i]).rh[st.cyc-1]==="ROSC"&&t.dataset.i==="2") C.mon={rhythm:"sin",rate:90,hr:90,spo:96,co2:44,bp:"106/64"};
   return GD0.click(t,st);};
  B.init=(st,c)=>{bi(st,c);P.call.easy=P.l.id==="cl-1"&&!clAgain&&!gdLead;if(P.l.id==="cl-1"&&gdLead){const u=new URLSearchParams(location.search);if(u.get("level"))gdLead=false;}};

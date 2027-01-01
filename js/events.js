@@ -72,7 +72,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const pl=documen
 document.addEventListener("keydown",e=>{
   if(simOpen){if(e.key==="Escape")closeSim();return}
   if(!P)return;
-  if(e.key==="Escape"){if(P.chartOpen){P.chartOpen=false;drawPlayer();return}if(typeof wbEsc==="function"&&wbEsc())return;closeLesson();return}
+  if(e.key==="Escape"){if(P.chartOpen){P.chartOpen=false;drawPlayer();return}if(P.call&&P.call.lst){P.call.lst=false;drawPlayer("[data-tx=cllog]");return}if(typeof wbEsc==="function"&&wbEsc())return;closeLesson();return}
   if(P.mode==="deck"){if(e.key===" "&&e.target.tagName!=="BUTTON"&&P.ci<P.cards.length){e.preventDefault();P.flipped=!P.flipped;drawPlayer(".inner")}
     if(e.key==="Enter"&&e.target===document.body){const b=document.querySelector("#player .p-foot .btn:not(.ghost)");if(b){e.preventDefault();b.click()}}return}
   const s=P.steps[P.i];

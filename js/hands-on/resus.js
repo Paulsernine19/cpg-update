@@ -143,6 +143,7 @@ document.addEventListener("pointermove",e=>{if(!PD||e.pointerId!==PD.id)return;c
 document.addEventListener("pointerup",e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD;PD=null;const n=padNow();if(!n||!d.b.isConnected)return;
   if(!d.mv){d.b.style.transform="";n.st.pick=n.st.pick===d.b.dataset.face?null:d.b.dataset.face;txSound("click");n.e.querySelectorAll(".pd-pad").forEach(x=>{const y=x.dataset.face===n.st.pick;x.classList.toggle("on",y);x.setAttribute("aria-pressed",y);});return;}
   padDrop(...padXY(n,d.cx+e.clientX-d.x,d.cy+e.clientY-d.y-d.lift),d.b.dataset.face);});
+document.addEventListener("touchmove",e=>{if(PD&&e.cancelable)e.preventDefault();},{passive:false}); // while a pad is dragged the page never scrolls (a scroll would cancel the drag on phones)
 document.addEventListener("pointercancel",e=>{if(PD&&e.pointerId===PD.id){PD.b.style.transform="";PD.b.querySelector("svg").style.transform="";PD.b.classList.remove("drag");PD=null;}});
 document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest(".pd-ph"))return;const n=padNow();if(n&&n.st.pick)padDrop(...padXY(n,e.clientX,e.clientY),n.st.pick);});
 document.addEventListener("keydown",e=>{const b=e.target.closest&&e.target.closest(".pd-pad");if(!b)return;b.classList.remove("demo");const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],go=e.key==="Enter"||e.key===" ";if(!D&&!go)return;
@@ -466,8 +467,8 @@ const CC_EV={
   o:["Waveform capnography, aiming for EtCO₂ about 25 mmHg","Chest auscultation; capnography only after ROSC","SpO₂ trace, aiming for EtCO₂ about 45 mmHg"],a:0,
   ok:"Waveform capnography is mandatory with every advanced airway: it confirms placement, monitors CPR quality and helps detect ROSC. Aim for about 25 mmHg. Consider a gastric tube via the SGA.",no:[null,"Waveform capnography is mandatory with all advanced airways, during CPR as well.","Use waveform capnography. The target during CPR is about 25 mmHg."],h:"Advanced airway: waveform capnography is mandatory.",src:"CPG 2.1 p.35"},
  etco2:{co2:44,st:"<b>CPR in progress</b> · EtCO₂ rising",q:"EtCO₂ rises suddenly from 24 to 44 mmHg during compressions. What does it suggest?",
-  o:["Hyperventilation: slow the ventilation rate","Possible ROSC: check the rhythm and pulse","Displaced SGA: remove it and use the BVM"],a:1,
-  ok:"A sudden rise in EtCO₂ can be the first sign of ROSC. Check the rhythm and pulse.",no:["Hyperventilation lowers EtCO₂; it doesn't raise it.",null,"A displaced SGA makes EtCO₂ fall or disappear, not rise."],h:"Capnography helps detect ROSC.",src:"CPG 2.1 p.35"},
+  o:["Hyperventilation: slow the ventilation rate","Possible ROSC: continue CPR to the 2-minute check","Possible ROSC: stop CPR now and check for a pulse"],a:1, // user, 2027-01-01: CPR is not interrupted for the rise; it is assessed at the next rhythm check
+  ok:"A sudden rise in EtCO₂ can be the first sign of ROSC. Continue CPR and assess at the next rhythm check, when the 2-minute timer is up.",no:["Hyperventilation lowers EtCO₂; it doesn't raise it.",null,"It can be the first sign of ROSC, but compressions continue until the next rhythm check, when the 2-minute timer is up."],h:"Capnography helps detect ROSC.",src:"CPG 2.1 p.35"},
  move:{st:"<b>CPR in progress</b> · still PEA",q:"Reversible causes treated, still PEA, CPR ongoing. What now?",
   o:["Stay on scene until ROSC, then transport","Apply LUCAS and transport rapidly, treating en route","Terminate now: the reversible causes are treated"],a:1,
   ok:"Keep scene time to a minimum: consider LUCAS and rapid transport to the TRU, continuing treatment en route.",no:["Scene time must be kept to a minimum in trauma arrest. Transport and treat en route.",null,"Termination needs at least 20 minutes of CPR. Here, transport for definitive surgical care."],h:"Trauma arrest: minimise scene time.",src:"CPG 2.2 pp.39–40"}};
@@ -871,7 +872,7 @@ function txFoot(s){
   return `<div class="foot-btns">${hint?`<button class="btn ghost" data-tx="hint" aria-pressed="${st.hint}" style="flex:0 0 auto;min-width:0">Hint</button>`:""}${main}</div>`;
 }
 function txOverlays(s){
-  let o="";
+  let o=P.call&&P.call.lst?clLogHTML():"";
   if(P.chartOpen&&P.l.scene==="nbr"){const a=nbAt(s.stage,P.sx&&P.sx.phase,txCaseFor(s))||{};o+=`<div class="sheet" role="dialog" aria-label="Flowchart"><div class="sheet-in"><div class="section-head"><h2 style="font-size:1.2rem">Newborn resuscitation flowchart</h2><button class="btn ghost sm" data-tx="chart-close">Close</button></div>${nbFlowHTML({cur:a.id})}</div></div>`;}
   else if(P.chartOpen) o+=`<div class="sheet" role="dialog" aria-label="Dose chart"><div class="sheet-in"><div class="section-head"><h2 style="font-size:1.2rem">Dose chart</h2><button class="btn ghost sm" data-tx="chart-close">Close</button></div><div class="visual">${V.txachart}</div></div></div>`;
   if(P.intr){const q=TX_INTERRUPT[P.intr.i];o+=`<div class="sheet" role="alertdialog" aria-label="Interruption"><div class="sheet-in"><div class="mate"><img src="${txBust("urgent")}" alt="" width="64" height="64"><div class="bubble"><p><b>Interruption</b></p><p>${q.q}</p></div></div><div class="opts">${q.opts.map((x,i)=>`<button class="opt" data-tx="intr" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${x}</button>`).join("")}</div></div></div>`;}
