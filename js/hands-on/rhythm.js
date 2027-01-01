@@ -118,29 +118,29 @@ function ryCmpHTML(st,R){
 function ryEndHTML(st){
   const L=st.order.slice(0,RY_N).map(ryBy).sort((a,b)=>a.id-b.id),bad=L.filter(r=>st.miss[r.id]).length,fast=L.filter(r=>st.time[r.id]<=RY_SEC).length;
   return rxHead(`${L.length-bad} of ${L.length} rhythms correct first time`,`Decided within ${RY_SEC} seconds: ${fast} of ${L.length}.`)+ryRuleHTML()+
-   RY_D.map((t,d)=>`<section class="ry-grp ${RY_C[d]}"><h3>${t}</h3>${L.filter(r=>r.d===d).map(r=>`<div class="ry-row"><div class="ry-scr">${ryImg(r)}</div><div><b>${ryName(r)}</b><span>${ryKey(r)}</span><span class="ry-tm${st.time[r.id]>RY_SEC?" over":""}">Decided in ${st.time[r.id].toFixed(1)} s</span>${st.miss[r.id]?`<small class="no">To review: ${st.miss[r.id].join(", ")}</small>`:`<small class="ok">First attempt</small>`}${st.rep[r.id]?`<small class="${st.rep[r.id].ok?"ok":"no"}">Repeated: ${st.rep[r.id].ok?"correct":"incorrect"} in ${st.rep[r.id].s.toFixed(1)} s</small>`:""}</div></div>`).join("")}</section>`).join("")+srcLine({src:"CPG 2.1 (adult medical cardiac arrest)"});
+   RY_D.map((t,d)=>`<section class="ry-grp ${RY_C[d]}"><h3>${t}</h3>${L.filter(r=>r.d===d).map(r=>`<div class="ry-row"><div class="ry-scr">${ryImg(r)}</div><div><b>${ryName(r)}</b><span>${ryKey(r)}</span><span class="ry-tm${st.time[r.id]>RY_SEC?" over":""}">Decided in ${st.time[r.id].toFixed(1)} s</span>${st.miss[r.id]?`<small class="no">To review: ${st.miss[r.id].join(", ")}</small>`:`<small class="ok">First attempt</small>`}${st.rep[r.id]?`<small class="${st.rep[r.id].ok?"ok":"no"}">Correct on repeat ${st.rep[r.id].n}, in ${st.rep[r.id].s.toFixed(1)} s</small>`:""}</div></div>`).join("")}</section>`).join("")+srcLine({src:"CPG 2.1 (adult medical cardiac arrest)"});
 }
 
 /* ---------- stage: st.k = strip, st.q = 0 decide, 1–3 questions (only after a wrong decision, st.redo), 5 verdict ---------- */
-// strips decided wrongly or late come back once, after the last strip; the repeat is not scored
+// strips decided wrongly or late come back after the last strip; a repeat decided wrongly joins the end of the queue again until the decision is correct (user, 2027-01-01). Repeats are not scored
 const ryRep=st=>st.k>=RY_N,ryAgain=st=>txShuffle(st.order.slice(0,RY_N).filter(id=>(st.miss[id]||[]).includes("decision")||st.time[id]>RY_SEC));
 function ryCall(st,R){const s=ryRep(st)?st.rep[R.id].s:st.time[R.id],d=`<b>${RY_D[R.d].toLowerCase()}</b>`;
-  return `<p class="ry-call ${st.redo?"no":"ok"}" role="status">${st.redo?I.x:I.check}<span>${st.redo?`Incorrect. This rhythm is ${d}.`:`Correct: ${d}.`} Decided in ${s.toFixed(1)} s${s>RY_SEC?`, over the ${RY_SEC}-second limit`:""}.${st.redo?" What on the strip explains it?":""}</span></p>`;}
+  return `<p class="ry-call ${st.redo?"no":"ok"}" role="status">${st.redo?I.x:I.check}<span>${st.redo?`Incorrect. This rhythm is ${d}.`:`Correct: ${d}.`} Decided in ${s.toFixed(1)} s${s>RY_SEC?`, over the ${RY_SEC}-second limit`:""}.${st.redo?" This strip comes back until you decide it correctly. What on the strip explains it?":""}</span></p>`;}
 TXS.rhythm={phases:["intro",...Array.from({length:RY_N},(_,i)=>"r"+i),"rep","end"],init:st=>{st.tag="rhythm";st.ry=1;st.pair=ryDraw();st.order=txShuffle(st.pair.flat());st.rep={};st.k=0;st.q=0;st.miss={};st.time={};st.pre=[RY_DEV,...st.order.map(id=>rySrc(ryBy(id)))].map(s=>{const m=new Image();m.src=s;return m;});},
- guide:()=>[["thinking",`These are real recordings, shown on the LIFEPAK 15 screen. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. The printed strip then explains the answer. Strips decided incorrectly or late are repeated at the end.`]],
+ guide:()=>[["thinking",`These are real recordings, shown on the LIFEPAK 15 screen. Every patient is in cardiac arrest, with no pulse. You have ${RY_SEC} seconds to decide: shockable or non-shockable. The printed strip then explains the answer. Strips decided late are repeated at the end. Strips decided incorrectly come back until the decision is correct.`]],
  hint:(c,st)=>st.phase==="end"||st.q===5?"":st.q>0?RY_Q[st.q-1].h:"Organised or chaotic? If organised: is it fast, without P waves, and wide?",
  body:st=>{
   const n=st.order.length;
   if(st.phase==="intro") return `<ol class="stages">${[`Decide within ${RY_SEC} seconds`,"Check the criteria","Compare look-alikes"].map((x,i)=>`<li><b>${i+1}</b>${x}</li>`).join("")}</ol>`+resAsk(st);
   if(st.phase==="end") return ryEndHTML(st);
-  const R=ryR(st),lab=`<span class="label">${ryRep(st)?`Repeat ${st.k-RY_N+1} of ${n-RY_N}`:`Rhythm ${st.k+1} of ${RY_N}`}${st.q?" · printed strip":""}</span>`,mon=st.q?lab+ryMon(st,R):`<div class="ry-top">${lab}<span class="ry-pulse">Cardiac arrest · <b>no pulse</b></span></div>`+ryLp();
+  const R=ryR(st),lab=`<span class="label">${ryRep(st)?`Repeat${n-st.k-(st.q?1:0)?` · ${n-st.k-(st.q?1:0)} left`:""}`:`Rhythm ${st.k+1} of ${RY_N}`}${st.q?" · printed strip":""}</span>`,mon=st.q?lab+ryMon(st,R):`<div class="ry-top">${lab}<span class="ry-pulse">Cardiac arrest · <b>no pulse</b></span></div>`+ryLp();
   if(st.q===0) return mon+`<div class="ry-clk" id="ryclk"><i></i><b>${RY_SEC} s</b></div>`+ryHead("Is this rhythm shockable?")+`<div class="seg ry-seg big">${RY_D.map((o,i)=>`<button class="segb" data-tx="ryd" data-i="${i}">${o}</button>`).join("")}</div>`;
   if(st.q===5) return mon+(st.redo?"":ryCall(st,R))+`<div class="ry-ver ${RY_C[R.d]}" role="status"><span>${RY_D[R.d]}</span><h3>${ryName(R)}</h3>${ryCritHTML(R)}<p>${ryRule(R)}</p></div>`+ryCmpHTML(st,R);
   const q=RY_Q[st.q-1];
   return mon+ryCall(st,R)+
    ryHead(q.q)+`<div class="seg ry-seg">${q.o.map((o,i)=>`<button class="segb" data-tx="ryq" data-i="${i}">${o}</button>`).join("")}</div>`+ryFinds(R,st.q-1);},
  after:st=>{const sc=document.querySelector("#player .ry-mon .ry-scr");if(sc&&st.q>0){const im=sc.querySelector("img"),go=()=>{if(st.sl==null){const m=ryMarks(ryR(st),st.q===5?ryShown(st):ryShown(st).slice(-1));sc.scrollLeft=m&&m.mid!==null?m.mid*im.clientWidth-sc.clientWidth/2:0;}else sc.scrollLeft=st.sl;};go();sc.addEventListener("scroll",()=>{st.sl=sc.scrollLeft;},{passive:true});}ryClock(st);if(st.q===0&&st.phase!=="intro")rySweep(st);},
- foot:st=>st.phase==="intro"?`<button class="btn wide" data-tx="rygo">Start</button>`:st.phase==="end"?`<button class="btn wide" data-tx="ryend">Continue</button>`:st.q===5?`<button class="btn wide" data-tx="rynext">${st.k<st.order.length-1?"Next rhythm":st.k===RY_N-1&&ryAgain(st).length?"Repeat the missed strips":"See the summary"}</button>`:""};
+ foot:st=>st.phase==="intro"?`<button class="btn wide" data-tx="rygo">Start</button>`:st.phase==="end"?`<button class="btn wide" data-tx="ryend">Continue</button>`:st.q===5?`<button class="btn wide" data-tx="rynext">${st.k<st.order.length-1?(ryRep(st)?"Next repeat":"Next rhythm"):st.k===RY_N-1&&ryAgain(st).length?"Repeat the missed strips":"See the summary"}</button>`:""};
 // decision countdown: starts with the trace, once the LP15 picture is visible, keeps running on a redraw; over time is recorded, not blocked
 function ryClock(st){
   clearInterval(P.ryT);if(st.q!==0||st.phase==="intro")return;
@@ -155,7 +155,7 @@ function ryClick(t,st){
   const a=t.dataset.tx,i=+t.dataset.i,top=()=>{const b=document.querySelector("#player .p-body");if(b)b.scrollTop=0;};
   if(a==="ryrole"){st.role=st.role===t.dataset.r?"":t.dataset.r;drawPlayer(`[data-r="${t.dataset.r}"]`);return true;}
   if(a==="rygo"){S.rySeen=S.rySeen||{};st.order.forEach(id=>S.rySeen[id]=(S.rySeen[id]||0)+1);save();txSound("click");st.guide=null;st.phase="r0";drawPlayer();top();return true;}
-  if(a==="ryd"){const R=ryR(st),ok=i===R.d,s=st.t0?Math.round((performance.now()-st.t0)/100)/10:0;if(ryRep(st))st.rep[R.id]={ok,s};else st.time[R.id]=s;st.t0=0;st.late=false;st.hint=false;st.sl=null;
+  if(a==="ryd"){const R=ryR(st),ok=i===R.d,s=st.t0?Math.round((performance.now()-st.t0)/100)/10:0;if(ryRep(st)){st.rep[R.id]={ok,s,n:((st.rep[R.id]||{}).n||0)+1};if(!ok)st.order.push(R.id);}else st.time[R.id]=s;st.t0=0;st.late=false;st.hint=false;st.sl=null;
     if(!ok&&!ryRep(st)){ryMiss(st,R,"decision");st.err=true;}
     txLog(ok,"Rhythm check: strip "+R.id);txSound(ok?"ok":"err");st.redo=!ok;st.q=ok?5:1;drawPlayer(ok?'[data-tx="rynext"]':".ry-qh");top();return true;}
   if(a==="ryq"){const R=ryR(st),q=RY_Q[st.q-1];
