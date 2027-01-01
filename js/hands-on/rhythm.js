@@ -84,6 +84,7 @@ const RY_SW=4.8,RY_DEV="rx/lp15-screen.webp";
 const ryLp=en=>`<div class="ry-lp" role="img" aria-label="LIFEPAK 15 screen with the moving ECG trace. No heart rate is shown."><div class="ry-lpi"><img src="${RY_DEV}" alt="" draggable="false"><b class="hr" aria-hidden="true">---</b><span class="ld" aria-hidden="true">Paddles</span>${en?`<span class="en" aria-hidden="true">${en}J</span>`:""}<canvas id="rytr" aria-hidden="true"></canvas></div></div>`;
 // drawn sinus rhythm at 92/min in the same format as the recordings: there is no recording of ROSC
 const RY_SIN=(()=>{const sp=110,n=Math.round(sp*60/92),pt=[[0,0],[5,0],[9,-5],[13,0],[19,0],[21,4],[24,-36],[27,9],[29,0],[38,0],[47,-11],[55,0],[n,0]],y=x=>{const i=Math.max(1,pt.findIndex(p=>p[0]>=x)),[a,b]=pt[i-1],[c,d]=pt[i];return b+(d-b)*(x-a)/(c-a);},lo=[],hi=[];for(let i=0;i<n;i++){const v=[y(i),y(Math.min(n,i+.5)),y(Math.min(n,i+1))];lo.push(Math.max(...v));hi.push(Math.min(...v));}return {sp,lo,hi};})();
+const RY_FLAT={sp:110,lo:Array.from({length:440},(_,i)=>Math.sin(i/70)*1.6+.5),hi:Array.from({length:440},(_,i)=>Math.sin(i/70)*1.6-.5)}; // drawn asystole: no recording
 function rySweep(st,T=RY_TR[st.order&&st.order[st.k]]){
   const cv=document.getElementById("rytr");if(!cv||!T)return;
   const x=cv.getContext("2d"),n=T.lo.length,w=T.sp*RY_SW,still=matchMedia("(prefers-reduced-motion:reduce)").matches;

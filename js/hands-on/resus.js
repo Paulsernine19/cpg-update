@@ -20,7 +20,7 @@ function rxCodeCase(kind){
   if(kind==="adult") return {pop:"adult",label:AD,device:"LP15",rh:["VF","VF","VF","VF","VF","ROSC"],w:80,ev:{2:"consc",5:"etco2"}};
   if(kind==="trauma") return {pop:"trauma",label:TR,device:"LP15",rh:["PEA","PEA","PEA","ROSC"],w:80,ev:{2:"move"}};
   if(kind==="paed") return {pop:"paed",label:"Child · 3 years · 15 kg",device:"LP15",rh:["VF","VF","VF","VF","ROSC"],w:15,age:3};
-  if(kind==="paedcall") return {pop:"paed",label:"Child · 5 years · 17.5 kg",device:"LP15",rh:["VF","VF","VF","VF","ROSC"],w:17.5,age:5}; // Call 2: 4 J/kg = 70 J, a setting the LP15 has
+  if(kind==="paedcall") return {pop:"paed",label:"Child · 5 years · 17.5 kg",device:"LP15",rh:["PEA","Asys","PEA","ROSC"],w:17.5,age:5}; // Call 2: non-shockable (user, 2027-01-01): adrenaline in cycle 1 and again in cycle 3
   // Solo Run: only cases that the guided lessons don't cover (adult VF is Call 1; the trauma case traumavf is not picked since trauma arrest left the module); never the same kind twice in a row
   // adult non-shockable start (user, 2026-12-30: nobody finishes without it) until the lesson is done, then also the child
   const k=rxLastKind=!rxLastKind&&!S.done["cc-7"]?"adultns":txPick(["adultns","mixed",...(S.done["cc-7"]?["paedns"]:[])].filter(x=>x!==rxLastKind)),dev=txPick(["LP15","Zoll"]);
