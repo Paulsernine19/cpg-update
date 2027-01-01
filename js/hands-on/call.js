@@ -127,7 +127,7 @@ const CL_ORD=[
  {g:"plan",k:"trans",t:"Plan transport",once:1},
  {g:"air",k:"sga",t:"Insert SGA",once:1,say:"SGA is ready."},
  {g:"air",k:"gt",t:"Gastric tube via the SGA",once:1,say:"The gastric tube is in, through the SGA."}, // offered once the SGA is in and checked (user, 2026-12-30); APs and CCPs should consider it, so it is counted in the debrief but never as late
- {g:"iv",k:"iv",t:"IV/IO access",once:1,say:"Access is in and flushed."},
+ {g:"iv",k:"iv",t:"IV/IO access",once:1,say:"Getting access now."},
  {g:"iv",k:"adr",t:"Adrenaline 1 mg",say:"Adrenaline 1 mg given"},
  {g:"iv",k:"amio300",t:"Amiodarone 300 mg",say:"Amiodarone 300 mg given"},
  {g:"iv",k:"amio150",t:"Amiodarone 150 mg",say:"Amiodarone 150 mg given"},
@@ -140,7 +140,7 @@ const CL_FBO=["Slow down: 100–120 per minute","Push deeper on every compressio
 const CL_CUE=[{k:"fast",a:0,rate:136,see:"The LP15 shows a compression rate of 136/min."},{k:"shallow",a:1,rate:112,see:"The rate is 112/min. The chest hardly moves down."},{k:"lean",a:2,rate:108,see:"The rate is 108/min. The hands stay pressed on the chest between compressions."}];
 const CL_ASK=["dose","size","vrate","crew"]; // questions during CPR: three of Call 2, crew = Call 1, when the extra help arrives
 const clManual=()=>!clHas("lucas"),clCue=st=>CL_CUE[P.call.cues[(st.cyc-1)%3]],clFbDone=st=>st.fbd===st.cyc;
-const clCueOn=st=>st.tag==="cllive"&&st.cyc&&["cpr","coach","cause","trans",...CL_ASK].includes(st.phase)&&clManual()&&!P.call.easy&&!clFbDone(st)&&st.tm?clCue(st).k:""; // fault visible on the chest
+const clCueOn=st=>st.tag==="cllive"&&st.cyc&&["cpr","coach","cause","trans",...CL_ASK].includes(st.phase)&&clManual()&&(!P.call.easy||st.phase==="coach")&&!clFbDone(st)&&st.tm?clCue(st).k:""; // fault visible on the chest
 const clRateNow=st=>clCueOn(st)?clCue(st).rate:110,clPer=st=>60/clRateNow(st); // rate shown on the LP15; clPer = s per compression, the same for the hands (povPress) and the sound (clTick)
 function clMove(st,by){const C=P.call;clCcp();if(by) for(const [k,l] of [["lucas","LUCAS applied by the crew"],["trans","Transport decided by the crew"]]) if(!clHas(k)) clAdd(k,l,{auto:1});
   C.amb=C.t;clAdd("amb","In the ambulance, transport started");st.move=true;}
@@ -298,7 +298,7 @@ function clTick(C){
     const c=rxCase(P.steps[P.i]),pace=clRate(st,c);C.t+=dt*pace;
     if(st.tag==="cllive"&&CL_EVW.includes(st.phase)){if(st.evw==null)st.evw=C.rt+CL_EVS[st.phase];else if(C.rt>=st.evw){clEvGo(st);return;}}
     C.rt+=dt;C.rl=now;clInsert(C,st,dt,el);
-    if(C.bz!=null&&C.rt>=C.bz){C.bz=null;const s=el.querySelector(".pv-bg:not(.look)");if(s&&st.tag==="cllive"&&st.phase==="cpr")s.outerHTML=povScene(st);} // task finished: he waits again
+    if(C.bz!=null&&C.rt>=C.bz){C.bz=null;const s=el.querySelector(".pv-bg:not(.look)"),iv=C.bk==="iv";if(s&&st.tag==="cllive"&&st.phase==="cpr"){s.outerHTML=povScene(st);if(iv&&st.mate==="Getting access now.")clSay("Access is in and flushed.","happy");}} // task finished: he waits again
     if(C.off==null&&C.rosc==null&&!clBreath(C,st,dt,el)){const per=clPer(st),n=Math.floor((C.rt+.1)/per-.3);if(C.beat!==n){C.beat=n;C.cn=(C.cn||0)+1;if(txSoundOn()&&txAC)try{txTone(150,.06,"sine",.09,Math.max(0,(n+.3)*per-C.rt))}catch(e){}const b=el.querySelector(".cl-beat");if(b){b.classList.remove("go");void b.offsetWidth;b.classList.add("go");}}}
     clVent(C,st,dt,el);
     const set=(q,v)=>{const e=document.getElementById(q);if(e&&e.textContent!==v)e.textContent=v;};

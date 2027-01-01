@@ -3160,7 +3160,7 @@ body.home-on .node.done{--hue:var(--good)!important}
 .gd-next{display:grid;gap:8px;justify-items:start;border:1px solid var(--line);border-radius:12px;padding:16px}
 @media (max-width:600px){
  .guided.pov-on .cl-mon:not(:has(.ry-lp)){display:none}
- .guided.pov-on .scene-step:has([data-tx=clev]) .cl-mon{display:block}
+ .guided.pov-on .scene-step:has([data-tx=clev],[data-tx=clfb]) .cl-mon{display:block}
  .guided.pov-on .scene-step:not(:has(.pv-main))>.pv-bg:is([data-pv-stage=clbrief],[data-pv-stage=cllive]):not(.look):not(.ride){flex:0 0 clamp(280px,52svh,460px)!important}
 }
 @media (max-width:600px) and (min-height:741px){.call-one.guided.pov-on .scene-step:has(.pv-main .opts):has([data-tx=gdq],[data-tx=clcr],[data-tx=cltr])>.pv-bg:is([data-pv-stage=clbrief],[data-pv-stage=cllive]):not(.look):not(.ride){flex:1 0 26svh!important;max-height:42svh}}
