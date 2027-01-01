@@ -18,8 +18,10 @@ function stepsFor(l){
   if(l.bank==="diag") return shuffle(DQ).map(q=>({type:"choice",label:"Still true or changed? · "+MODS[q.mod],...q}));
   if(l.bank==="all") return shuffle(FINAL_BANK).map(q=>({type:"choice",label:"Question",...shuffleOpts(q)}));
   if(l.bank) return QB.filter(q=>q.mod===l.bank&&!q.hide).map(q=>({type:"choice",label:"Check · "+q.id,...shuffleOpts(q)}));
-  return shownSteps(l);
+  return tdMix(l);
 }
+// What Changed?: the questions come in a new order at every opening, never the same twice in a row (user, 2027-01-01); the other steps keep their place
+function tdMix(l){const A=shownSteps(l),T=A.filter(s=>s.type==="today");if(T.length<2)return A;const M=S.tdo||(S.tdo={}),id=L=>L.map(s=>l.steps.indexOf(s)).join();let L;do L=shuffle(T);while(id(L)===(M[l.id]||id(T)));M[l.id]=id(L);save();return A.map(s=>s.type==="today"?L.shift():s);}
 const stepCount=l=>l.bank==="diag"?DQ.length:l.bank==="all"?FINAL_BANK.length:l.bank?QB.filter(q=>q.mod===l.bank&&!q.hide).length:shownSteps(l).length;
 
 /* ============================ STATE ============================ */
@@ -417,7 +419,7 @@ const TD_FIG={Adult:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12"
 // drawn VF: irregular in height and spacing (rxTrace's VF is made for the scrolling monitor)
 const TD_VF=(()=>{let d="M0 40";for(let x=1.5;x<=300;x+=1.5)d+=`L${x} ${(40-(15+7*Math.sin(x/31)+5*Math.sin(x/11.7))*Math.sin(x/3.1+1.6*Math.sin(x/17)+.9*Math.sin(x/7.3))-4*Math.sin(x/1.9)).toFixed(1)}`;return `<svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;})();
 const tdArt=a=>!a?"":a.trace?`<div class="tdc-tr" aria-hidden="true">${a.trace.map(t=>t==="VF"?TD_VF:rxTrace(t)).join("")}</div>`:`<div class="tdc-im">${a.img.map(f=>`<img src="${f}" alt="" draggable="false">`).join("")}</div>`;
-const tdCard=s=>`<div class="tdc${s.who==="Child"?" kid":""}${s.art&&s.art.trace?" tr":""}"><div class="tdc-h"><span class="tdc-f">${TD_FIG[s.who]||""}</span><p><small>${s.who}</small><b>${s.sit}</b>${s.sub?`<span class="tdc-d">${s.sub}</span>`:""}</p></div>${tdArt(s.art)}</div>`;
+const tdCard=s=>`<div class="tdc${s.who==="Child"?" kid":""}${s.art&&s.art.trace?" tr":""}"><div class="tdc-h"><span class="tdc-f">${TD_FIG[s.who]||""}</span><p><small>${s.who}</small><b>${s.sit}</b></p></div>${tdArt(s.art)}</div>`;
 // shocks 1 to n: the drug sits under its v2.5 shock and moves to its v2.6 shock
 function tdLine(s){const L=s.line,x=k=>(k-.5)/L.n*100;return `<div class="tdl" role="img" aria-label="${L.drug}: v2.5 after shock ${L.from}, v2.6 after shock ${L.to}"><div class="tdl-t">${Array.from({length:L.n},(_,i)=>`<span class="${i+1===L.to?"new":i+1===L.from?"old":""}"><small>Shock</small><b>${i+1}</b></span>`).join("")}</div><div class="tdl-m"><span class="o" style="left:${x(L.from)}%"><small>v2.5</small></span><span class="n" style="left:${x(L.to)}%;--mv:${(L.from-L.to)/L.n*100}cqw"><small>v2.6</small>${L.drug}</span></div></div><p class="tdl-n">${s.now}</p>`;}
 function tdHTML(s){const k=tdPick(s),d=k!==undefined;return `${s.ask?`${!d&&!P.steps.indexOf(s)?`<p class="tdc-i">Answer each question with what you do now.</p>`:""}${tdCard(s)}<h2 class="tdc-q">${s.ask}</h2>`:`<div class="td-s${s.who==="Child"?" kid":""}"><span>${s.who}</span><div><b>${s.sit}</b>${s.sub?`<small>${s.sub}</small>`:""}</div></div>${d?"":`<span class="label">Your current practice</span>`}<h2>${s.prompt}</h2>`}<div class="opts td-o" role="radiogroup" aria-label="Your current practice">${s.options.map((o,i)=>d&&i!==k?"":`<button class="opt${d&&tdOk(s)?" right":""}" role="radio" aria-checked="${k===i}" data-today="${i}" ${d?"disabled":""}><span class="k">${String.fromCharCode(65+i)}</span><span class="ot">${o}</span></button>`).join("")}</div>${d?`<div class="td-r${tdOk(s)?" ok":""}" role="status"><p><b>${tdSay(s)}</b></p>${s.line?tdLine(s):vsHTML(s)}<div class="src">Source: ${s.src}</div></div>`:""}`;}
