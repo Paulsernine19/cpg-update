@@ -1,5 +1,5 @@
 /* ============================ CALL 1, GUIDED (user, 2027-01-01: the full call is too complicated for a new learner) ============================
-   Two levels of the same call. Guided (C.easy, the default of cl-1 and all that is needed to complete the lesson): the learner assesses the patient, decides every rhythm, gives every shock, and after each shock chooses three orders out of five
+   Two levels of the same call. Guided (C.easy, the default of cl-1 and all that is needed to complete the lesson): the learner assesses the patient, confirms the arrest, chooses the three first orders out of five (call.js), decides every rhythm, gives every shock, and after each shock chooses three orders out of five
    for the next 2 minutes (GD_P; user, 2027-01-01); the crew carries them out one after the other. No order menu, no 10 s limit on the assessment, the clock waits while a question is open (except the rhythm checks), a wrong answer shows its reason at once. Team leader = the whole call with all orders (call.js), optional.
    How: GD_E = what happens in the CPR of each cycle, one step after the other, with time to read each line (gdRead); "?" = the five orders. The steps are the same orders (clOrder), questions and events as in the full call.
    Time (user, 2027-01-01): more than 5 s on a rhythm check opens a pop-up (GD_W, gdLate) that explains the risk; the call waits meanwhile, once per check, counted in C.late for the debrief.
@@ -50,8 +50,7 @@ function gdLive(st,c,C,set){
   if(e>=CL_CYC&&st.gr!==st.cyc){st.gr=st.cyc;if(clHas("co2"))drawPlayer();else{clSay("That's 2 minutes. Ready for the rhythm check.","pointing");drawPlayer("[data-tx=clchk]");}}}
 const gdScene=(st,mid,main)=>`${povScene(st)}<div class="pv-top">${mid}</div><div class="pv-gap"></div>${main?`<div class="pv-main">${main}</div>`:""}`;
 const gdMate=st=>`<div class="mate cl-mate" id="clmate"><img src="${clFace(st)}" alt="Crew mate" width="48" height="48"><div class="bubble" role="status"><p>${st.mate}</p></div></div>`;
-function gdPlan(st){const p=GD_P[st.cyc],O=st.ord||(st.ord={}),o=O[st.gd]||(O[st.gd]=txShuffle(p.o.map((_,i)=>i))),full=st.pk.length>=3;
-  return rxHead(`After shock ${st.shocks}: give three orders`)+`<div class="opts gd-p" role="group" aria-label="Orders, choose three">${o.map(i=>{const on=st.pk.includes(i),no=st.px.includes(i);return `<button class="opt${on?" on":""}${no?" no":""}" data-tx="gdq" data-i="${i}" aria-pressed="${on}" ${no||full&&!on?"disabled":""}><span class="k">${on?I.check:no?I.x:""}</span>${p.o[i][1]}</button>`;}).join("")}</div><div class="src">Source: ${p.src}</div>`;}
+function gdPlan(st){const p=GD_P[st.cyc];return rxHead(`After shock ${st.shocks}: give three orders`)+clPick(st,p.o,"gdq",st.gd)+`<div class="src">Source: ${p.src}</div>`;}
 function gdBody(st,c){const C=P.call,ph=st.phase,mon=clMonHTML(st,c);
   if(C.paused) return GD0.body(st,c);
   if(ph==="gdq") return gdScene(st,mon+`<div class="pv-l">${gdMate(st)}</div>`,gdPlan(st));
@@ -60,6 +59,7 @@ function gdBody(st,c){const C=P.call,ph=st.phase,mon=clMonHTML(st,c);
 /* the decisions: [title, which wrong decisions count (key of clDbt, or the button), v2.6, v2.5 (only when the course documents the change), source] */
 const GD_L=()=>{const U=CL_UPD,p=n=>["After shock "+n,new RegExp("^gdp"+n),GD_P[n].sum,GD_P[n].was||"",GD_P[n].dsrc||GD_P[n].src];return [
  ["Initial check",/^ck/,"No response, airway open, only gasps: cardiac arrest.","",""], // no source: its CPG page is not confirmed
+ ["First orders",/^first/,clK().first.sum,"",clK().first.src],
  ["Pad position",/^pad/,"Anterior pad below the right clavicle, lateral pad on the left mid-axillary line just under the armpit.","","CPG 2.1 p.34 · ERC Guidelines 2025 Adult ALS p.19"],
  ["Rhythm checks and shocks",/^rh|^clshock$/,"VF is shockable. Charge during compressions, everyone clear, then shock.","","CPG 2.1 pp.34–36"],
  p(1),p(2),p(3),
@@ -78,7 +78,7 @@ function gdDeb(){const E=P.call.err,L=GD_L().map(r=>({r,no:E.some(e=>r[1].test(e
   <div class="info"><b>Done by the crew: gastric tube via the SGA.</b> ${g.now} Source: ${g.src}</div>
   <div class="gd-next"><h4>Team leader level (optional)</h4><p>The same call without a list to choose from: you give every order at the right time, and the handover at the end.</p><button class="btn ghost" data-tx="gdlead">Start Team leader</button></div>`;}
 const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cllive.body,foot:TXS.cllive.foot,hint:TXS.cllive.hint};
-{const B=TXS.clbrief,bi=B.init,bb=B.body,bf=B.foot,bh=B.hint,D=TXS.cldeb,di=D.init,db=D.body,df=D.foot,ig=TXS.ccice.body;
+{const B=TXS.clbrief,bi=B.init,bf=B.foot,bh=B.hint,D=TXS.cldeb,di=D.init,db=D.body,df=D.foot,ig=TXS.ccice.body;
  clLive=(st,c,C,set)=>C.easy&&!P.re?gdLive(st,c,C,set):GD0.live(st,c,C,set);
  clRate=function(st,c){if(!gdOn()||!st||st.tag!=="cllive") return GD0.rate(st,c);const p=st.phase;
   if(["gdq","crew","trans","vecpads","event","event2"].includes(p)) return 0; // the clock waits while a question is open
@@ -91,8 +91,6 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   if(a==="gdlv"){C.easy=t.dataset.v==="1";txSound("click");drawPlayer(`[data-tx=gdlv][data-v="${t.dataset.v}"]`);return true;}
   if(!C.easy||P.re) return GD0.click(t,st);
   if(a==="clacc") P.steps=P.steps.filter(s=>!["ccrosc","clhand"].includes(s.stage));
-  if(a==="clck"){GD0.click(t,st);if(st.phase==="arrive"){clSay("No response, the airway is open, and he only gasps.","urgent");drawPlayer("[data-tx=gdcpr]");}return true;}
-  if(a==="gdcpr"){C.on=true;C.hdn=1;clAdd("cpr","CPR started, NCC updated, help requested");txSound("ok");clRadio(st);return true;}
   if(a==="gdgo"){if(st.phase==="cpr"){st.gn=0;txSound("click");}return true;}
   if(a==="gdq"){const i=+t.dataset.i,k=st.pk.indexOf(i);if(k>=0)st.pk.splice(k,1);else if(st.pk.length<3)st.pk.push(i);txSound("click");drawPlayer(`[data-tx=gdq][data-i="${i}"]`);return true;}
   if(a==="gdok"){const p=GD_P[st.cyc],no=st.pk.filter(i=>!p.o[i][0]);if(st.pk.length<3) return true;
@@ -101,16 +99,15 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   if(a==="clrh"&&rxCase(P.steps[P.i]).rh[st.cyc-1]==="ROSC"&&t.dataset.i==="2") C.mon={rhythm:"sin",rate:90,hr:90,spo:96,co2:44,bp:"106/64"};
   return GD0.click(t,st);};
  B.init=(st,c)=>{bi(st,c);P.call.easy=P.l.id==="cl-1"&&!clAgain&&!gdLead;if(P.l.id==="cl-1"&&gdLead){const u=new URLSearchParams(location.search);if(u.get("level"))gdLead=false;}};
- B.body=(st,c)=>gdOn()&&st.phase==="arrive"?gdScene(st,`<div class="pv-l">${gdMate(st)}</div>`):bb(st,c);
- B.hint=(c,st)=>gdOn()&&st.phase!=="assess"?"":bh(c,st);
+ B.hint=(c,st)=>gdOn()&&st.phase!=="assess"&&!st.conf?"":bh(c,st);
  B.foot=(st,c)=>{if(st.phase==="call"&&!st.cfs&&P.l.id==="cl-1"&&!P.call.hard){const e=P.call.easy;
    return `<div class="gd-lv">${S.done["cl-1"]||!e?`<div class="seg" role="group" aria-label="Level">${[["1","Guided"],["2","Team leader"]].map(([v,l])=>`<button class="segb" data-tx="gdlv" data-v="${v}" aria-pressed="${e===(v==="1")}">${l}</button>`).join("")}</div>`:""}<p class="sub">${e?"Guided: decide each rhythm within 5 seconds. After each shock, choose three orders.":"Team leader: you give every order. Accept the call to start."}</p></div>`;}
-  return gdOn()&&st.phase==="arrive"?`<button class="btn wide" data-tx="gdcpr">Cardiac arrest: start CPR</button>`:bf(st,c);};
+  return bf(st,c);};
  TXS.cllive.body=(st,c)=>gdOn()&&!P.re?gdBody(st,c):GD0.body(st,c);
  TXS.cllive.hint=(c,st)=>!gdOn()?GD0.hint(c,st):st.phase==="gdq"?GD_P[st.cyc].h:st.phase==="cpr"?"":GD0.hint(c,st);
  TXS.cllive.foot=(st,c)=>{if(!gdOn()||P.re||P.call.paused) return GD0.foot(st,c);
   if(st.phase==="cpr") return st.gr===st.cyc?`<button class="btn wide" data-tx="clchk">Stop for rhythm check</button>`:`<button class="btn ghost wide" data-tx="gdgo">Skip ahead</button>`;
-  return st.phase==="gdq"?`<button class="btn wide" data-tx="gdok" ${st.pk.length===3?"":"disabled"}>${st.pk.length===3?"Give the orders":st.pk.length?`Choose ${3-st.pk.length} more`:"Choose 3 orders"}</button>`:GD0.foot(st,c);};
+  return st.phase==="gdq"?clPickBtn(st,"gdok"):GD0.foot(st,c);};
  D.init=(st,c)=>{if(gdOn())st.tag="cldeb";else di(st,c);};
  D.body=(st,c)=>gdOn()?gdDeb():db(st,c);
  D.foot=(st,c)=>gdOn()?`<button class="btn wide" data-tx="intro-go">Finish</button>`:df(st,c);}

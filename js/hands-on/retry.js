@@ -48,7 +48,7 @@ function rePlay(intro){const it=reIt(),s=P.clS[it.id],st=JSON.parse(s.sx),C=JSON
   P.i=s.i;P.sx=st;P.call=C;P.upd=null;P.updOn=false;P.txT=null;
   if(cyc)reFix(st,C,it);if((ord||cyc)&&st.evd)st.evd[st.cyc]=1;if(ord&&st.tm)st.cs=C.t-Math.min(60,C.t-st.cs);
   if(clKid()&&clHas("sga")&&it.tx!=="clvr")C.vr=1; // the question on the rate is its own decision
-  if(it.tx==="clcharge"){st.energy=200;st.chg=null;}if(it.tx==="cldex")st.dexv="";
+  if(it.tx==="clarr")Object.assign(st,{pk:[],px:[]});if(it.tx==="clcharge"){st.energy=200;st.chg=null;}if(it.tx==="cldex")st.dexv="";
   st.mate=cyc?`That was shock ${st.shocks}. Compressions are running. What do you order?`:ord?"Compressions are running. What is due now?":it.tx==="clshock"?"It's charged. Compressions are still running.":it.tx==="clcharge"?"The LP15 is at 200 joules. What do you want?":it.tx==="clrh"?"Compressions stopped.":["clfb","clcs","clcr","cltr","clev","clck","clarr"].includes(it.tx)?"What do you decide this time?":st.mate||"";
   if(it.tx==="clshock"){st.phase="clear";st.done=false;st.hd=false;C.off=null;}
   if(st.guide&&st.tag==="ccpads")st.guide=TXS.ccpads.guide(P.steps[P.i]);
