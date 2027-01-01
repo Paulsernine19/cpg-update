@@ -50,7 +50,7 @@ function clDbt(t,st){const D=P.txT?P.txT.dataset:{},i=+D.i,c=()=>rxCase(P.steps[
   case "clfb": return ["fb"+clCue(st).k,"fb"];
   case "clcs": return ["cause","cause"];
   case "clcr": return ["crew","crew"];
-  case "gdq": return ["gd"+st.gd,"gd"];
+  case "gdok": return ["gd"+st.gd,"gd"];
   case "cltr": return ["trans","trans"+i];
   case "clev": return st.phase==="evrosc"?["evrosc","evrosc"]:st.evk==="etco2"?["etco2","etco2"]:/rocuronium/.test(clEv(st).o[i])?["nmb","nmb"]:st.phase==="event2"?["consc2","consc2"]:["consc","consc"];
   case "ccspo": return ["spo","spo"];
@@ -194,7 +194,7 @@ function clRate(st,c){
 function clOrder(k,st,c){
   const o=CL_ORD.find(x=>x.k===k),C=P.call,d=ccDue(c,st),bad=(t,w)=>txErr(t,w,undefined,{always:true}),noIv=()=>{txSound("click");clSay("We don't have IV or IO access yet.","warning");st.miss=(st.miss||0)+1;drawPlayer(`[data-k="${k}"]`);};
   if(o.once&&clHas(k)) return;
-  if(k==="tm"){if(st.tm) return;const s=C.t-st.cs;st.tm=true;st.cs=C.t;C.clk=true;clAdd("tm","2-minute timer started",{pr:clPr("tm"),s});st.hint=false;txLog(true,"Timer started");txSound("ok");const help=st.cyc>=4&&clCcp();if(help&&clHas("sga")&&clIns()==null&&clManual()){st.phase="crew";st.tg=null;clSay("The extra help is here, and the CCP is with them.","happy");clTop();return;}clSay(help?"Timer running. The extra help is here, and the CCP is with them.":"Timer running. I'll call 2 minutes.","happy");drawPlayer(clTg(st)?".cl-os button":".cl-tg:not([disabled])");return;}
+  if(k==="tm"){if(st.tm) return;const s=C.t-st.cs;st.tm=true;st.cs=C.t;C.clk=true;clAdd("tm","2-minute timer started",{pr:clPr("tm"),s});st.hint=false;txLog(true,"Timer started");txSound("ok");const help=st.cyc>=4&&clCcp();if(help&&clHas("sga")&&clIns()==null&&clManual()&&!C.easy){st.phase="crew";st.tg=null;clSay("The extra help is here, and the CCP is with them.","happy");clTop();return;}clSay(help?"Timer running. The extra help is here, and the CCP is with them.":"Timer running. I'll call 2 minutes.","happy");drawPlayer(clTg(st)?".cl-os button":".cl-tg:not([disabled])");return;}
   if(k==="switch"){if(C.sw||!clManual()) return;C.sw={pr:clPr("switch")};st.lo=C.t;st.hint=false;txLog(true,"Switch planned");txSound("ok");clSay("Ready to take over at the rhythm check.","happy");drawPlayer(clTg(st)?".cl-os button":".cl-tg:not([disabled])");return;}
   if(k==="fb"||k==="cause"){if(k==="fb"&&!st.tm){txSound("click");clSay("I've only just started compressions. Is the timer running?","thinking");return;}st.phase=k==="fb"?"coach":"cause";if(st.ord)delete st.ord.clfb;st.hint=false;txSound("click");clSay(k==="fb"?"What should I change?":clK().cause.go,k==="fb"?"thinking":"pointing",k==="fb");clTop();return;}
   if(k==="adr"){
@@ -241,7 +241,7 @@ function clResume(st){const C=P.call,s=clGo("shock");
 /* ---------- clock: one ticker per call ---------- */
 const CL_MARK={"ccrosc:bp":["o2","SpO₂ titrated to 94–98%"],"ccrosc:co2":["fluid","250 ml fluid bolus"],"ccice:temp":["ice","Ice packs to the axillae and groin"]};
 // CPG 2.1 p.37 (user, 2026-12-28): with enough crew, continuous compressions and one ventilation every 6 s; with two rescuers 30:2, so the second one is free for interventions
-// 30:2 with the SGA until the extra help is there (C.full = continuous compressions, the CCP ventilates every 6 s; ordered in the question "crew") or the LUCAS is on: after 30 compressions the compressor stops for 2 ventilations (class br on the scene, in real time)
+// 30:2 with the SGA until the extra help is there (C.full = continuous compressions, the AP who is not on the chest ventilates every 6 s; ordered in the question "crew") or the LUCAS is on: after 30 compressions the compressor stops for 2 ventilations (class br on the scene, in real time)
 // child: 15:2 from the start, with bag and mask, until the ventilation rate is ordered with the SGA in (C.vr)
 const CL_BR=3.6,cl302=()=>clKid()?!P.call.vr&&clIns()==null:!P.call.full&&clHas("sga")&&clManual()&&clIns()==null,clCn=()=>clKid()?15:30,clBr=()=>clKid()?2.6:CL_BR;
 // the monitor beside the scene; redrawn on its own when the capnography is connected (clInsert)
@@ -284,7 +284,7 @@ function clTick(C){
     const st=P.sx,el=document.getElementById("player");
     txRumble(!!C.amb&&!C.paused&&!document.hidden&&!!el&&!el.hidden&&P.status!=="complete"&&!!st&&["cllive","ccrosc","ccice"].includes(st.tag));
     if(C.paused||document.hidden||!el||el.hidden||P.status==="complete"||!st||st.fb||P.upd||P.re&&P.re.intro) return;
-    if(!C.on){if(st.phase==="assess"){const a=C.as;C.as+=dt;const b=document.getElementById("clas");if(b){b.textContent=Math.floor(C.as)+" s";clRing(C.as/CL_ASS);b.closest(".pv-ring").classList.toggle("over",C.as>CL_ASS);}if(a<=CL_ASS&&C.as>CL_ASS) clSay("That's 10 seconds. We need a decision.","urgent");}return;}
+    if(!C.on){if(st.phase==="assess"&&!C.easy){const a=C.as;C.as+=dt;const b=document.getElementById("clas");if(b){b.textContent=Math.floor(C.as)+" s";clRing(C.as/CL_ASS);b.closest(".pv-ring").classList.toggle("over",C.as>CL_ASS);}if(a<=CL_ASS&&C.as>CL_ASS) clSay("That's 10 seconds. We need a decision.","urgent");}return;}
     const key=st.tag+":"+st.phase;
     if(CL_MARK[key]&&!C.seen[key]){C.seen[key]=1;clAdd(CL_MARK[key][0],key==="ccrosc:co2"&&clKid()?clK().w*10+" ml fluid bolus (10 ml/kg)":CL_MARK[key][1],{ok:true});if(key==="ccice:temp"){C.t+=900;C.upd.ice=1;} // the cooling card would answer the questions on positions, temperature and handover: debrief only
    }
