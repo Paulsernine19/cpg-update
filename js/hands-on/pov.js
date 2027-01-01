@@ -242,7 +242,8 @@ function povScene(st){const look=st.tag==="ccpads"||["check","vecpads"].includes
 // Hidden tabs stop painting. A visible tab or changed motion preference restarts the current scene.
 document.addEventListener("visibilitychange",()=>{if(!P||!P.call)return;cancelAnimationFrame(P.call.pvFrame);P.call.pvFrame=null;if(!document.hidden)povAnimate(P.call);});
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(P&&P.call){cancelAnimationFrame(P.call.pvFrame);P.call.pvFrame=null;povAnimate(P.call);}});
-matchMedia("(max-width:600px)").addEventListener("change",()=>{if(P&&P.l.id==="cl-1"&&P.status!=="complete")drawPlayer();});
+// turning the phone: hands-on steps are drawn again, because some of them are built differently for a narrow screen
+matchMedia("(max-width:600px)").addEventListener("change",()=>{const s=P&&P.steps&&P.steps[P.i];if(s&&s.type==="stage"&&P.status!=="complete"&&!document.getElementById("player").hidden)drawPlayer();});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!povPhoneCall()||!P.call.consoleOpen||P.sx.tag!=="cllive"||P.sx.phase!=="cpr"||P.sx.fb||P.upd)return;e.preventDefault();e.stopImmediatePropagation();P.call.consoleOpen=false;drawPlayer(".cl-orders-toggle");});
 // the view shifts slightly with the mouse
 document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||!P||!P.call||PHONE()||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const b=document.querySelector("#player .pv-bg:not(.look)");if(!b)return;const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;b.style.setProperty("--px",(-x*14).toFixed(1)+"px");b.style.setProperty("--py",(-y*8).toFixed(1)+"px");});

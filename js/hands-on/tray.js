@@ -220,14 +220,14 @@ function wbGhost(st,svg,n){const s=st.syr,d=s.at&&WB_DOCK[s.at],SC=WB.SC,grip=d?
   else if(n==="sharps"){const k=wbGlassLeft(st)[0],p=WB_GPOS[k];from=p?[p[0],p[1]-50]:[300,520];to=[810,130];}
   if(!from)return;let host=svg,mp=p=>p,k3=1;
   if(!(svg instanceof SVGSVGElement)){if(typeof D3==="undefined")return;const r=svg.getBoundingClientRect();host=svg.querySelector(".wb3-ghost");if(!host){host=document.createElementNS("http://www.w3.org/2000/svg","svg");host.setAttribute("class","wb3-ghost");svg.appendChild(host);}
-    host.setAttribute("viewBox",`0 0 ${r.width} ${r.height}`);mp=p=>D3.benchScreen(p[0],p[1]);k3=r.width/900*1.15;}
+    host.setAttribute("viewBox",`0 0 ${r.width} ${r.height}`);mp=p=>D3.benchScreen(p[0],p[1]);k3=r.width/(wdVert()?600:900)*1.15;}
   const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","wb-ghost");g.innerHTML=WB_GLOVE;host.appendChild(g);
   const D=kind==="move"?1500:kind==="circle"?1800:900,t0=performance.now(),reps=2,ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const step=now=>{if(!g.isConnected)return;const e=(now-t0)/D,r=Math.floor(e),k=e-r;if(r>=reps){g.remove();return;}
-    let x,y,sc=.5;if(kind==="move"){const q=ease(Math.min(1,k*1.2));x=from[0]+(to[0]-from[0])*q;y=from[1]+(to[1]-from[1])*q;}
+    let x,y,pos,sc=.5;if(kind==="move"){const q=ease(Math.min(1,k*1.2));const A=mp([from[0],from[1]+30]),B=mp([to[0],to[1]+30]);pos=[A[0]+(B[0]-A[0])*q,A[1]+(B[1]-A[1])*q];}
     else if(kind==="circle"){const a=k*Math.PI*2;x=from[0]+Math.cos(a)*34;y=from[1]+Math.sin(a)*22;}
     else{x=from[0];y=from[1];sc=.5*(kind==="hold"?(k<.7?.9:1):(Math.abs(k-.4)<.15?.88:1));}
-    {const q=mp([x,y+30]);g.setAttribute("transform",`translate(${q[0]} ${q[1]}) scale(${sc*k3})`);}g.style.opacity=k<.1?k*10*.55:k>.9?(1-k)*10*.55:.55;requestAnimationFrame(step);};
+    {const q=pos||mp([x,y+30]);g.setAttribute("transform",`translate(${q[0]} ${q[1]}) scale(${sc*k3})`);}g.style.opacity=k<.1?k*10*.55:k>.9?(1-k)*10*.55:.55;requestAnimationFrame(step);};
   requestAnimationFrame(step);}
 function wbSrText(st){const s=st.syr,v=wbV(s),b=st.bag,bv=b.nss+b.txa,at=s.at?WB_DOCK[s.at].lab:"on the tray";
   return `Syringe ${at}, ${v<.05?"empty":wbMl(v)+" mL"}. Bag ${wbMl(bv)} mL${st.labeled?", labelled":""}${st.mixed?", mixed":""}. Next: ${wbGoal(st)}`;}
@@ -265,7 +265,7 @@ function wbBody(st){const g=P.txMode==="guided",n=wbNext(st),s=st.syr;
 // prompt for the blank in focus; guided mode can also show its value
 function wbLabTip(st){const f=TX_LABEL.find(x=>x.key===st.labFocus);if(!f)return `<span class="note">${(st.labBad||[]).length?"Fix the blanks marked in red.":"Tap a blank to see what it asks for."}</span>`;
   const show=st.labShow===f.key;return `<b>${f.tip}</b>${show?`<span class="wb-labval">${f.val(wbCase())}</span>`:P.txMode==="guided"?`<button class="btn ghost sm" data-tr="lab-hint">Show the value</button>`:""}`;}
-const wbPhone=()=>matchMedia("(max-width:600px)").matches;
+const wbPhone=()=>matchMedia("(max-width:600px),(orientation:landscape) and (max-height:500px)").matches;
 const wbLabKey=st=>{const L=st.label,f=TX_LABEL.find(x=>x.key===st.labFocus)||TX_LABEL.find(x=>!String(L[x.key]??"").trim())||TX_LABEL[0];st.labFocus=f.key;return f;};
 const wbLabPos=f=>`left:${(f.left*9-150)/6.55}%;top:${(f.top*12.72-320)/6.25}%;--w:${f.w*9/6.55}%;--h:${(f.h||2.9)*12.72/6.25}%`;
 function wbLabSheet(st){const f=wbLabKey(st),i=TX_LABEL.indexOf(f),n=TX_LABEL.length,last=i===n-1;

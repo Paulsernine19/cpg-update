@@ -118,7 +118,7 @@ const GD0={live:clLive,rate:clRate,click:clClick,evgo:clEvGo,go:txGo,body:TXS.cl
   return GD0.click(t,st);};
  B.init=(st,c)=>{bi(st,c);P.call.easy=P.l.id==="cl-1"&&!clAgain&&!gdLead;if(P.l.id==="cl-1"&&gdLead){const u=new URLSearchParams(location.search);if(u.get("level"))gdLead=false;}};
  B.hint=(c,st)=>gdOn()&&st.phase!=="assess"&&!st.conf?"":bh(c,st);
- B.foot=(st,c)=>{if(st.phase==="call"&&!st.cfs&&P.l.id==="cl-1"&&!P.call.hard){const e=P.call.easy;
+ B.foot=(st,c)=>{if(st.phase==="call"&&!st.cfs&&P.l.id==="cl-1"&&!P.call.hard){const e=P.call.easy;if(!GD_TL&&e) return `<span class="nofoot"></span>`;
    return `<div class="gd-lv">${GD_TL&&(S.done["cl-1"]||!e)?`<div class="seg" role="group" aria-label="Level">${[["1","Guided"],["2","Team leader"]].map(([v,l])=>`<button class="segb" data-tx="gdlv" data-v="${v}" aria-pressed="${e===(v==="1")}">${l}</button>`).join("")}</div>`:""}<p class="sub">${e?"Guided: decide each rhythm within 5 seconds. After each shock, give your orders.":"Team leader: you give every order. Accept the call to start."}</p></div>`;}
   return bf(st,c);};
  TXS.cllive.body=(st,c)=>gdOn()&&!P.re?gdBody(st,c):GD0.body(st,c);

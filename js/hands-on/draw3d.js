@@ -190,7 +190,13 @@ function handSnapOld(){const g=new T.Group();scene.add(g);
   ell(hh,[4.35,Y(7.3),-.45],[1.5,2.2,1.55],[0,0,.2]);ell(hh,[3.75,Y(6.55),.6],[1.05,1.2,.85],[0,0,-.4]);
   forearm(hh,[5.2,Y(7.4),.25],[17,Y(10),9],2.05,2.7);return g;}
 /* ---------- the tray in 3D (bench): same layout as the photo tray, in tray units (900 × 600, the arm below once labelled), K cm per unit ---------- */
-const K=.06,TV=(x,y,h=0)=>new T.Vector3((x-450)*K,h,(y-300)*K),B3={drag:null,drop:null};
+const K=.06,B3={drag:null,drop:null};
+// Phones held upright (vertOn): the tray is tall and its items are laid out again, each still facing the learner (user, 2027-01-01; before, the whole tray was turned on its side).
+// tray.js and the code below keep using the coordinates of the wide tray: TV moves a point with the item it belongs to (VL: first area that fits, [x0,y0,x1,y1,dx,dy]), toTray reads a finger position back for the drop areas of wbZoneAt (VZ: bag, ampoules, basin, sharps bin, tap)
+const VL=[[-1e9,600,1e9,1e9,-180,80],[205,424,345,476,20,-30],[-1e9,-1e9,250,222,130,-135],[-1e9,222,250,430,130,-150],[-1e9,430,250,600,110,0],[250,-1e9,560,375,60,-110],[560,-1e9,730,375,10,8],[730,-1e9,1e9,375,-155,-100],[560,410,1e9,600,-130,28],[250,500,560,600,2,105],[-1e9,-1e9,1e9,1e9,-100,-50]],
+ VZ=[[318,20,532,360,60,-110],[100,390,235,560,110,0],[580,420,820,570,-130,28],[740,40,890,230,-155,-100],[448,625,598,800,-180,80]],
+ TR={w:[918,606,0],v:[618,806,-20]};   // tray outline: width, depth, centre (in front of or behind the middle)
+const TV=(x,y,h=0)=>{if(vertOn){const c=VL.find(r=>x>=r[0]&&y>=r[1]&&x<r[2]&&y<r[3]);x+=c[4];y+=c[5];}return new T.Vector3((x-450)*K,h,(y-300)*K);};
 const pkT=(o,k,v)=>{o.userData.pk={k,v};return o;};
 function rrect(w,d,r){const s=new T.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 const hitM=()=>new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
@@ -272,14 +278,14 @@ function armFit(age){B3.age=age;AS=armSize(age);const [L,G]=AS,D=Math.max(.8,L);
 // soft shadows on the tray and the table: the objects are drawn as a flat silhouette, pushed along the light onto the tray (SHD), blurred twice (narrow for the dark line where things touch, wide for the soft edge)
 // and shown on two thin layers under everything. three.js shadow maps are not used: they made every material slower to prepare (+1.4 s before Start). Nothing else is darkened, so the scale, labels and chart keep their contrast.
 const SHD=.4,SHW=96;
-function shadeBuild(g,W,D){const n=768,rt=()=>new T.WebGLRenderTarget(n,n,{depthBuffer:false}),vs="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
+function shadeBuild(g){const n=768,rt=()=>new T.WebGLRenderTarget(n,n,{depthBuffer:false}),vs="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
   const c=new T.Camera();c.matrixAutoUpdate=c.matrixWorldAutoUpdate=false;c.layers.set(1);const k=2/SHW;c.projectionMatrix.set(k,k*SHD,0,k*SHD*.4, 0,k*SHD,-k,k*SHD*.4, 0,-.02,0,0, 0,0,0,1);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   const bm=new T.ShaderMaterial({uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:vs,fragmentShader:"varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){float c=0.,n=0.;for(int i=-6;i<=6;i++){float x=float(i),w=exp(-x*x/14.);c+=texture2D(t,v+d*x).r*w;n+=w;}gl_FragColor=vec4(c/n,0.,0.,1.);}",depthTest:false,depthWrite:false,toneMapped:false});
   const q=new T.Mesh(new T.PlaneGeometry(2,2),bm),qs=new T.Scene();q.frustumCulled=false;qs.add(q);
   const o=B3.shd={c,bm,qs,qc:new T.Camera(),A:rt(),N:rt(),X:rt(),om:new T.MeshBasicMaterial({color:0xff0000,side:T.DoubleSide,toneMapped:false,depthTest:false,depthWrite:false}),px:1/n};
   const m=new T.ShaderMaterial({uniforms:{n:{value:o.N.texture},w:{value:o.X.texture}},transparent:true,depthWrite:false,vertexShader:"varying vec2 v;void main(){v=position.xy/"+SHW.toFixed(1)+"+.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:"varying vec2 v;uniform sampler2D n,w;void main(){gl_FragColor=vec4(.03,.09,.2,.3*texture2D(n,v).r+.24*texture2D(w,v).r);}"});
-  [[new T.ShapeGeometry(rrect(W-1,D-1,2)),-.354],[new T.PlaneGeometry(SHW,SHW),-.44]].forEach(([z,y])=>{const p=mesh(z,m,g,-1);p.rotation.x=-Math.PI/2;p.position.y=y;p.raycast=()=>{};p.userData.flat=1;});
+  [[B3.geo.w[2],-.354],[new T.PlaneGeometry(SHW,SHW),-.44]].forEach(([z,y],i)=>{const p=mesh(z,m,g,-1);if(!i)B3.shp=p;p.rotation.x=-Math.PI/2;p.position.y=y;p.raycast=()=>{};p.userData.flat=1;});
   g.traverse(x=>{const m=x.material;if(x.isMesh&&!x.userData.flat&&m&&!Array.isArray(m)&&m.isMeshStandardMaterial)x.layers.enable(1);});B3.chart.layers.enable(1);
   // clear things let the light through: only the edge of the bag shades the tray (a hollow, unseen frame) and the glass pieces do not, so the saline never looks dark or cloudy
   B3.bag.userData.sq.traverse(x=>x.layers.disable(1));for(const k in B3.gl)B3.gl[k].traverse(x=>x.layers.disable(1));
@@ -298,9 +304,11 @@ const grained=(m,rx,ry,b=.35)=>{m.roughnessMap=m.bumpMap=grain(rx,ry);m.bumpScal
 function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
   const wt=mesh(new T.PlaneGeometry(150,120),grained(std(0xb4bec4,{roughness:.85}),14,11),g);wt.userData.flat=1;wt.rotation.x=-Math.PI/2;wt.position.set(0,-.46,10);
   // blue moulded tray with a low rim
-  const W=918*K,D=606*K,blue=grained(std(0x2c6bcf,{roughness:.48}),.11,.11),o=rrect(W,D,2.4);o.holes.push(rrect(W-1.4,D-1.4,1.8));
-  const rim=mesh(new T.ExtrudeGeometry(o,{depth:2.4,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:2,curveSegments:10}),blue,g);rim.rotation.x=-Math.PI/2;rim.position.y=-.4;
-  const fl=mesh(new T.ShapeGeometry(rrect(W-1,D-1,2)),grained(std(0x3a7bdc,{roughness:.66}),.11,.11),g);fl.userData.flat=1;fl.rotation.x=-Math.PI/2;fl.position.y=-.36;
+  const blue=grained(std(0x2c6bcf,{roughness:.48}),.11,.11),geo=k=>{const W=TR[k][0]*K,D=TR[k][1]*K,o=rrect(W,D,2.4),at=x=>x.translate(0,-TR[k][2]*K,0);o.holes.push(rrect(W-1.4,D-1.4,1.8));
+   return [at(new T.ExtrudeGeometry(o,{depth:2.4,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:2,curveSegments:10})),at(new T.ShapeGeometry(rrect(W-1,D-1,2))),at(new T.ShapeGeometry(rrect(W-1,D-1,2)))];};
+  B3.geo={w:geo("w"),v:geo("v")};
+  const rim=mesh(B3.geo.w[0],blue,g);B3.rim=rim;rim.rotation.x=-Math.PI/2;rim.position.y=-.4;
+  const fl=B3.flr=mesh(B3.geo.w[1],grained(std(0x3a7bdc,{roughness:.66}),.11,.11),g);fl.userData.flat=1;fl.rotation.x=-Math.PI/2;fl.position.y=-.36;
   // saline bag lying flat, ports towards you
   const b=bag();b.rotation.x=-Math.PI/2;b.position.copy(TV(420,165,1.5));g.add(b);b.userData.plane.constant=1e4;pkT(b,"bagbody");B3.bag=b;
   const sc=document.createElement("canvas");sc.width=1200;sc.height=786;B3.stkC=sc;B3.stkT=new T.CanvasTexture(sc);B3.stkT.colorSpace=T.SRGBColorSpace;
@@ -313,11 +321,11 @@ function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
   // ampoules standing, and the glass pieces that lie on the tray once opened or emptied
   B3.amp=[0,1].map(i=>{const q=ampFull();scene.remove(q.o);g.add(q.o);q.o.position.copy(TV(i?200:130,520,-.3));q.o.rotation.y=YAW;q.o.scale.setScalar(1.35);pkT(q.o,"amp",i);const hp=mesh(new T.CylinderGeometry(1.6,1.6,7.5,12),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),q.o);hp.position.y=3.4;return q;});
   B3.gl={};for(const k of ["t0","t1","a0","a1"]){const q=ampFull();scene.remove(q.o);let o2;if(k[0]==="t"){q.o.remove(q.top);o2=q.top;}else{q.top.visible=false;q.fl.visible=false;q.sf.visible=false;q.brk.visible=true;o2=q.o;}
-    g.add(o2);const [x,y]=WB_GPOS[k];o2.userData.home=TV(x,y-22,k[0]==="t"?.25:.55);o2.position.copy(o2.userData.home);o2.rotation.set(0,k[1]==="1"?.4:-.3,Math.PI/2);o2.scale.setScalar(1.35);{const hp=mesh(new T.SphereGeometry(k[0]==="t"?1.6:2.4,10,8),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),o2);hp.position.y=k[0]==="t"?1:2.6;}pkT(o2,"glass",k);o2.visible=false;B3.gl[k]=o2;}
+    g.add(o2);const [x,y]=WB_GPOS[k];o2.userData.h=[x,y-22,k[0]==="t"?.25:.55];o2.userData.home=TV(x,y-22,k[0]==="t"?.25:.55);o2.position.copy(o2.userData.home);o2.rotation.set(0,k[1]==="1"?.4:-.3,Math.PI/2);o2.scale.setScalar(1.35);{const hp=mesh(new T.SphereGeometry(k[0]==="t"?1.6:2.4,10,8),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),o2);hp.position.y=k[0]==="t"?1:2.6;}pkT(o2,"glass",k);o2.visible=false;B3.gl[k]=o2;}
   // kidney basin
   const bs=basin();g.add(bs);grained(bs.children[0].material,6,3,.25).roughness=.52;bs.position.copy(TV(700,492,2.65));bs.userData.str.visible=false;pkT(bs,"basin");B3.bs=bs;
   // sharps bin, as in the photo used on the tray (tx/wb/sharps.webp): yellow rounded body, ribbed blue screw lid with the opening, blue carry handle, printed front
-  const sb=new T.Group();g.add(sb);sb.position.copy(TV(820,130,-.4));pkT(sb,"sharps");
+  const sb=new T.Group();g.add(sb);B3.sb=sb;sb.position.copy(TV(820,130,-.4));pkT(sb,"sharps");
   const SW=7.4,SD=6.6,SH=8.4,yel=std(0xf5c800,{roughness:.42}),blu=std(0x1f5fd8,{roughness:.35});
   const body=mesh(new T.ExtrudeGeometry(rrect(SW-.6,SD-.6,1.3),{depth:SH,bevelEnabled:true,bevelThickness:.3,bevelSize:.3,bevelSegments:3,curveSegments:8}),yel,sb);body.rotation.x=-Math.PI/2;
   mesh(lathe([[0,0],[SW/2-.15,0],[SW/2-.5,.45],[3.15,.95],[3.1,1.25],[0,1.25]],40),yel,sb).position.y=SH+.25;body.scale.set(1,1,1);
@@ -366,12 +374,16 @@ function benchBuild(){const g=new T.Group();scene.add(g);B3.g=g;
   // hint halo and drop halo
   const hm=new T.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:0,depthWrite:false,depthTest:false,toneMapped:false,side:T.DoubleSide});B3.halo=mesh(new T.RingGeometry(.82,1,56),hm,g,9);B3.halo.rotation.x=-Math.PI/2;
   const dm=hm.clone();dm.color.set(0x26c48d);B3.dhalo=mesh(new T.RingGeometry(.9,1,56),dm,g,9);B3.dhalo.rotation.x=-Math.PI/2;
-  shadeBuild(g,W,D);}
-function benchPose(){if(!B3.g)benchBuild();vertOn=vert();B3.g.rotation.y=vertOn?-Math.PI/2:0;if(B3.chart)B3.chart.rotation.y=(vertOn?Math.PI/2:0)+.05;B3.g.updateMatrixWorld(true);pit=vertOn?1.2:.98;
-  const H=st&&st.labeled?800:600;pts=[];for(const [x,y] of [[-10,-10],[910,-10],[-10,H],[910,H]])for(const h of [0,6])pts.push(B3.g.localToWorld(TV(x,y,h)));fit();}
+  shadeBuild(g);}
+function benchPose(){if(!B3.g)benchBuild();const was=B3.v;vertOn=vert();pit=vertOn?1.2:.98;const lab=st&&st.labeled;
+  if(was!==vertOn){B3.v=vertOn;[B3.rim,B3.flr,B3.shp].forEach((x,i)=>{x.geometry=B3.geo[vertOn?"v":"w"][i];});B3.lk=null;B3.shK=null;
+   const at=(o,...p)=>o.position.copy(TV(...p));at(B3.bag,420,165,1.5);at(B3.bs,700,492,2.65);at(B3.sb,820,130,-.4);at(B3.ls,140,115,-.28);at(B3.chart,140,330,-.24);at(B3.arm,AO[0],AO[1],-.3);at(B3.sy,470,400,1.6);B3.amp.forEach((q,i)=>at(q.o,i?200:130,520,-.3));
+   B3.set.userData.home=TV(645,222,.1);B3.set.position.copy(B3.set.userData.home);for(const k in B3.gl){const o=B3.gl[k];o.userData.home=TV(...o.userData.h);o.position.copy(o.userData.home);}}
+  // corners of the view, in the plain coordinates of the tray as it lies
+  const [x0,y0,x1,y1]=vertOn?[140,-135,760,lab?865:700]:[-10,-10,910,lab?800:600];B3.g.updateMatrixWorld(true);pts=[];for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]])for(const h of [0,6])pts.push(B3.g.localToWorld(new T.Vector3((x-450)*K,h,(y-300)*K)));fit();}
 function rayAt(cx,cy,h){const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),cam);const p=new T.Vector3();
   if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-h),p))return null;return B3.g.worldToLocal(p);}
-const toTray=w=>w&&{x:450+w.x/K,y:300+w.z/K};
+const toTray=w=>{if(!w)return w;const x=450+w.x/K,y=300+w.z/K;if(!vertOn)return {x,y};const c=VZ.find(r=>x>=r[0]+r[4]&&x<=r[2]+r[4]&&y>=r[1]+r[5]&&y<=r[3]+r[5]);return c?{x:x-c[4],y:y-c[5]}:{x:x+5000,y};};
 const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 function bpick(e){if(mode!=="bench"||!B3.g)return {};const w=rayAt(e.clientX,e.clientY,0);const hs=ray.intersectObject(B3.g,true);
   for(const h of hs){if(!vis(h.object))continue;for(let o=h.object;o&&o!==B3.g;o=o.parent)if(o.userData.pk)return {...o.userData.pk,p:toTray(w)};}return {p:toTray(w)};}
@@ -394,9 +406,9 @@ function benchLine(){const key=[st.setOn,st.lineOn,st.labeled].map(x=>x?1:0).joi
   const cl=TV(330,430,.5),tb=pts2=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts2),64,.2,10),B3.tube,L,4);
   tb([p0.clone().add(new T.Vector3(0,0,2.4)),p0.clone().add(new T.Vector3(-.5,-.6,5)),cl.clone().add(new T.Vector3(1.5,0,-.6)),cl]);
   const end=new T.Group();L.add(end);mesh(new T.BoxGeometry(1.6,.8,1),std(0xf4f6f6,{roughness:.4}),end).position.copy(cl);
-  if(st.lineOn){const tq=TV(...TAP);tb([cl,TV(260,470,.4),TV(330,590,3),TV(470,618,TAP[2]-.3),tq.clone().add(new T.Vector3(0,0,-3.2)),tq.clone().add(new T.Vector3(0,0,-1.6))]);}
+  if(st.lineOn){const tq=TV(...TAP);tb([cl,...(vertOn?[[375,470,.4],[380,600,1.2],[368,690,3.2],[345,715,TAP[2]-.3]].map(([x,y,h])=>new T.Vector3((x-450)*K,h,(y-300)*K)):[TV(260,470,.4),TV(330,590,3),TV(470,618,TAP[2]-.3)]),tq.clone().add(new T.Vector3(0,0,-3.2)),tq.clone().add(new T.Vector3(0,0,-1.6))]);}
   else{const e2=TV(222,460,.4);tb([cl,cl.clone().lerp(e2,.5).add(new T.Vector3(0,.2,0)),e2]);mesh(new T.BoxGeometry(.8,.6,1.2),std(0xeef2f7),end).position.copy(e2);mesh(new T.SphereGeometry(2.2,10,8),hitM(),end).position.copy(cl.clone().lerp(e2,.5));pkT(end,"item","lend");B3.lend=end;}}
-function benchStep(dt,t){if(!st||!st.syr||!B3.g)return;const s=st.syr,lab=!!st.labeled;if(B3.lab!==lab){B3.lab=lab;benchPose();}
+function benchStep(dt,t){if(!st||!st.syr||!B3.g)return;const s=st.syr,lab=!!st.labeled;if(B3.lab!==lab||vertOn!==vert()){B3.lab=lab;benchPose();}
   {const a=wbCase().row.age;if(a!==B3.age)armFit(a);}
   const f=calm()?1:1-Math.exp(-dt*14),v=wbV(s),x=v*ML,dr=B3.drag,tgt=(o,p)=>o.position.lerp(p,dr&&dr.w?1:f);
   B3.pl.position.x=x-.05;B3.fl.visible=v>.02;B3.fl.scale.x=Math.max(x,.001);B3.nz.visible=v>.02;B3.flM.color.copy(mix(s));
@@ -432,7 +444,7 @@ function benchStep(dt,t){if(!st||!st.syr||!B3.g)return;const s=st.syr,lab=!!st.l
 let cfly=null;const FLY={bag:[392,345,1.5,17],basin:[700,492,2,20],a0:[150,505,4,14],a1:[220,505,4,14]};
 // where the syringe goes while the camera flies in: needle tip at the bag's medication port (pointing into it), just above an opened ampoule's neck, over the basin
 // [yaw, pitch] of the syringe at each item; at an ampoule the barrel rises away from you, clear of the other ampoule
-const FLYA={bag:[-Math.PI/2,-.22],basin:[0,0],a0:[.9,-1.42],a1:[.9,-1.42]};let AX_Y,QFLAT;
+const FLYA={bag:[-Math.PI/2,-.22],get basin(){return vertOn?[-Math.PI/2,0]:[0,0];},a0:[.9,-1.42],a1:[.9,-1.42]};let AX_Y,QFLAT;
 function syQ(yw,pt){if(!AX_Y){AX_Y=new T.Vector3(0,1,0);QFLAT=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);}return new T.Quaternion().setFromAxisAngle(AX_Y,yw).multiply(QFLAT).multiply(new T.Quaternion().setFromAxisAngle(AX_Y,pt));}
 // syringe position that puts the needle tip on the point
 function flyAt(z){const tip=z==="bag"?TV(388,305,1.5).add(new T.Vector3(0,0,.2)):z==="basin"?TV(700,492,4).add(new T.Vector3(-.5,0,0)):TV(HALO[z][0],HALO[z][1],6.6);
