@@ -7,7 +7,7 @@
 const reOn=()=>!!(clK().retry&&P.clS);
 function clSnap(k){if(!P||P.re||!P.call||!clK().retry)return;const M=P.clS||(P.clS={});if(M[k])return;M[k]={i:P.i,t:P.call.t,sx:JSON.stringify(P.sx),call:JSON.stringify(P.call)};}
 const RE_T={ccz:"Pad position",clvz:"Pad position, vector change",clrh:"Rhythm check",clfb:"Compression feedback",clcs:"Reversible cause",clcr:"CPR with the extra help",cltr:"Transport plan",clck:"First assessment",clarr:"First instructions",clshock:"Safety before the shock",
- ccspo:"Oxygen after ROSC",ccbp:"Blood pressure after ROSC",ccco2:"Ventilation after ROSC",clmove:"Transport after ROSC",ccicey:"Cooling after ROSC",ccicez:"Ice pack position",cctemp:"Temperature after cooling",clwt:"Weight",clnx:"Next step after the 5 ventilations",clsz:"SGA size",clvr:"Ventilation with the SGA in",cldex:"Dextrose 10% volume"};
+ ccspo:"Oxygen after ROSC",ccbp:"Blood pressure after ROSC",ccco2:"Ventilation after ROSC",clmove:"Transport after ROSC",ccicey:"Cooling after ROSC",ccicez:"Ice pack position",cctemp:"Temperature after cooling",clwt:"Weight",clnx:"After the 5 ventilations",clbq:"When the BVM is ready",clsz:"SGA size",clvr:"Ventilation with the SGA in",cldex:"Dextrose 10% volume"};
 const reOrd=k=>clKid()&&clDose[k]?clDose[k].n:(CL_ORD.find(o=>o.k===(k==="amio"?"amio300":k))||{t:k}).t; // an order as this patient gets it (child: the dose is entered)
 const reT=e=>e.tx==="clord"?`Instruction: ${reLow(reOrd(e.k))}`:e.tx==="clev"?e.n:e.tx==="clgive"?`${clDose[e.dk].n} dose`:e.tx==="clcharge"?`Energy for shock ${e.sh+1}`:(RE_T[e.tx]||e.n)+(e.tx==="clrh"&&e.cyc?" "+e.cyc:"");
 const reLow=s=>s==="Vector change"||s==="Transport plan"?s.toLowerCase():s.replace(/^(Adrenaline|Amiodarone)/,x=>x.toLowerCase());
