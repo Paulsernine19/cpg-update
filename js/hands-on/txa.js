@@ -101,7 +101,7 @@ let txVoice=null,txSaid=0; // txSaid counts the lines spoken
 function txPickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));txVoice=v.find(x=>/en-GB/i.test(x.lang)&&/male|ryan|george|thomas|daniel/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v[0]||null}catch(e){}}
 try{if(window.speechSynthesis){txPickVoice();speechSynthesis.addEventListener("voiceschanged",txPickVoice)}}catch(e){}
 function txHush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-function txSay(text,fem){ // fem: a female voice when the device has one
+function txSay(text,fem=!!(P&&P.call)&&clPart()==="f"){ // fem: a female voice when the device has one
   if(!txSoundOn()||!window.speechSynthesis)return;
   txSaid++;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,"")),v=fem&&speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang)&&/female|sonia|libby|hazel|susan|zira|jenny|aria|samantha|kate|serena/i.test(v.name))||txVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=1.02;speechSynthesis.speak(u)}catch(e){}
 }
@@ -147,7 +147,7 @@ const txBust=m=>TXM(`avatar${m&&m!=="neutral"?"-"+(m==="encourage"?"happy":m):""
 /* ---------- shared UI ---------- */
 function txGuideHTML(st){
   if(!st.guide) return "";
-  return `<div class="mate${st.dbq?" mate-q":""}"><img src="${txBust(st.mood)}" alt="Crew mate" width="64" height="64"><div class="bubble">${st.guide.map(x=>`<p>${x[1]}</p>`).join("")}</div></div>`;
+  return `<div class="mate${st.dbq?" mate-q":""}"><img src="${P.call&&st.tag==="ccpads"?clFace(st):txBust(st.mood)}" alt="Crew mate" width="64" height="64"><div class="bubble">${st.guide.map(x=>`<p>${x[1]}</p>`).join("")}</div></div>`;
 }
 function txOptsHTML(act,items,st){
   return `<div class="opts">${items.map((it,i)=>`<button class="opt" data-tx="${act}" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span>${it.text}</button>`).join("")}</div>`;
