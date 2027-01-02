@@ -548,7 +548,7 @@ function clClick(t,st){
     if(no.length){if(!clK().dbt||C.easy||C.asked.first||P.re){st.px.push(...no);st.pk=st.pk.filter(k=>F.o[k][0]);} // crossed out once the reason is shown, not while the crew mate only questions it
       return bad("First instructions",no.map(k=>F.o[k][2]).join(" ")),true;}
     if(ms) return bad("First instructions","Right so far, but something is missing. "+F.h),true;
-    if(C.easy)C.hdn=1;st.hint=false;C.on=true;clAdd("cpr","CPR started, NCC updated, help requested");txLog(true,"First instructions");txSound("ok");clRadio(st);return true;}
+    st.hint=false;C.on=true;clAdd("cpr","CPR started, NCC updated, help requested");txLog(true,"First instructions");txSound("ok");clRadio(st);return true;}
   case "clpads": txHush();txSound("click");if(clKid()&&["radio","vent5"].includes(st.phase)) clNext(st);else clPads(st);return true; // the question is never skipped
   case "clnx": {const q=clK().next;if(i!==q.a) return bad("Next step after the 5 ventilations",q.no[i]),true;clAdd("padord",q.log);txLog(true,"Pads requested");txSound("ok");st.hint=false;if(P.re) txOk("The pads come next, for the first rhythm check.",{next:"END"});else clReach(st);return true;}
   case "clwt": {const q=clK().weight;if(i!==q.a) return bad("Weight",q.no[i]),true;C.wt=1;clAdd("wt",q.log);txLog(true,"Weight");txSay(q.say);txOk(`${q.o[q.a].split(",")[0]}: actual weight from a parent or caregiver comes first. Under 25 kg, the pads go anterior-posterior.`,{next:"END"});return true;}
