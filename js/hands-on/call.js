@@ -26,7 +26,7 @@ const clAdd=(k,l,o={})=>{const C=P.call;if(/^(iv$|gt$|adr|amio)/.test(k)){C.bz=(
    CL_TK = [seconds, doing, done, line during, line after]; 0 s = only the "done" message */
 const CL_TK={tm:[0,"","2-minute timer started"],sga:[CL_BZ,"Inserting the SGA","SGA in, placement confirmed"],gt:[CL_BZ,"Inserting the gastric tube","Gastric tube in","The gastric tube is going in, through the SGA.","The gastric tube is in, through the SGA."],
  iv:[CL_BZ,"Inserting the IV cannula","IV access in and flushed","Getting access now.","Access is in and flushed."],adr:[CL_BZ,"Giving adrenaline","Adrenaline given","Adrenaline is going in now."],amio:[CL_BZ,"Giving amiodarone","Amiodarone given","Amiodarone is going in now."],ket:[CL_BZ,"CCP: giving ketamine","Ketamine given"],
- prep:[3.5,"Preparing the LUCAS","LUCAS ready"],lucas:[0,"","LUCAS on, continuous mode"],vec:[0,"","Pads moved: anterior-posterior"],trans:[0,"","Transport plan shared"],amb:[0,"","In the ambulance"],ccp:[0,"","Extra help and CCP on scene"],fb:[0,"","Compressions corrected"],cause:[0,"","Reversible cause identified"],dex:[0,"","Dextrose given"]};
+ prep:[3.5,"Preparing the LUCAS","LUCAS ready"],lucas:[0,"","LUCAS on, continuous mode"],vec:[0,"","Pads moved: anterior-posterior"],trans:[0,"","Transport plan shared"],amb:[0,"","In the ambulance"],ccp:[0,"","CCP and another AP on scene"],fb:[0,"","Compressions corrected"],cause:[0,"","Reversible cause identified"],dex:[0,"","Dextrose given"]};
 function clTk(k,o){const C=P.call,x=CL_TK[k.replace(/\d+$/,"")],c=C.rt||0;if(!x&&!o)return;const [d,t,e,a,z]=x||[];C.tk={k,t,e,a,z,d:k==="sga"&&C.ins!=null?CL_INS[2]:d,s:c,ok:null,...o};if(!C.tk.d)C.tk.ok=c;}
 const clTkOn=()=>{const q=P.call&&P.call.tk;return !!q&&q.ok==null;}; // a task is being done
 const clTkH=()=>{const C=P.call,q=C.tk;return q?`<div class="cl-tk${q.ok!=null?" ok":""}" id="cltk" role="status">${q.ok!=null?`${I.check}<span>${q.e}</span>`:`<span>${q.t}…</span><i><b style="width:${Math.min(100,(C.rt-q.s)/q.d*100).toFixed(0)}%"></b></i>`}</div>`:'<div class="cl-tk" id="cltk" hidden></div>';};
@@ -190,8 +190,8 @@ const clEvIn=(e,st)=>!st.evd[st.cyc]&&!st.evd[e.k]&&(e.late?st.cyc>=e.cyc:st.cyc
 // CPR-induced consciousness comes once the CCP is there and the LUCAS is on (user, 2026-12-31): until it is over he is not moved
 const clConsc=st=>clHas("lucas")&&clK().ev.some(e=>e.k==="consc"&&clEvIn(e,st)),clStay=st=>{const k=P.call.log.find(x=>x.k==="ket");return clConsc(st)||!!k&&P.call.t-k.t<20;};
 function clEvStart(st,k){st.evd[k]=1;st.evk=k;st.settled=false;st.phase=k==="consc"?"evsee":"event";st.tg=null;st.hint=false;txSound("alert");clSay(k==="consc"?"He's opening his eyes and moving his arms!":"Look at the capnography.","urgent");drawPlayer();}
-// the extra help with the CCP arrives when the timer of the 4th cycle starts, just before the LUCAS goes on (user, 2026-12-31)
-const clCcp=()=>{if(clKid()||clHas("ccp"))return false;clAdd("ccp","Extra help and CCP on scene");return true;};
+// the extra help with the CCP arrives when the timer of the 4th cycle starts, just before the LUCAS goes on (user, 2026-12-31); in Guided in cycle 3, just before the back plate (GD_X.help)
+const clCcp=()=>{if(clKid()||clHas("ccp"))return false;clAdd("ccp","CCP and another AP on scene");return true;};
 /* CPR-induced consciousness, step by step (user, 2026-12-30: it moved too fast). The learner sees each result of a decision before the next question, and the clock is held while a question is open:
    evsee (he opens his eyes, CL_EVS s) → event (question) → evchk (compressions off, he goes still, pulse check) → evrosc (question) → evres (compressions back on) → event2 (awake again, question) → he settles */
 const CL_EVS={evsee:3,evchk:3.6,evres:3.4},CL_EVW=["evsee","evchk","evres"],clEvHold=st=>st.evk==="consc"&&["event","evrosc","event2"].includes(st.phase);
@@ -271,8 +271,8 @@ const CL_MARK={"ccrosc:bp":["o2","SpO₂ titrated to 94–98%"],"ccrosc:co2":["f
 const CL_BR=3.6,cl302=()=>clKid()?!P.call.vr&&clIns()==null:!P.call.full&&clHas("sga")&&clManual()&&clIns()==null,clCn=()=>clKid()?15:30,clBr=()=>clKid()?2.6:CL_BR;
 // the monitor beside the scene; redrawn on its own when the capnography is connected (clInsert)
 function clMonHTML(st,c){const C=P.call,ph=st.phase,ev=clEv(st),off=C.off!=null,chk=ph==="check";
-  const status=ph==="clear"?"<b>Charged</b> · compressions continue":ph==="shock"?`<b>${st.done?"Shock delivered":"Everyone clear"}</b> · compressions stopped`:ph==="charge"?"<b>CPR in progress</b> · charging":ev?ev.st:ph==="gdq"&&off?"<b>Compressions stopped</b> · waiting for your instructions":ph==="evchk"?"<b>Compressions stopped</b> · checking for a pulse":"<b>CPR in progress</b>"+(cl302()?` · ${clCn()}:2 · <span id="cl302">${C.br>0?"2 ventilations":clCn()+" compressions"}</span> · ${clRateNow(st)}/min`:clHas("lucas")?" · LUCAS"+(C.amb?" · on the way to hospital":""):` · compression rate ${clRateNow(st)}/min`);
-  return `<div class="cl-mon${st.flash?" flash":""}${ph==="cpr"&&!C.paused?" cpr":ph==="vecpads"?" pads":""}">`+(chk?ryLp(clJ(c,st)):rxMonitor({rhythm:ph==="shock"&&!st.done||["evchk","evrosc"].includes(ph)?"VF":off?"asys":"cpr",rate:92,hr:null,co2:clCo2(C,st),energy:["charge","clear","shock"].includes(ph)?st.energy:null,clock:C.clk?txFmt(C.t):null,j:clJ(c,st),aria:off?"Compressions stopped":"CPR in progress",status}))+`</div>`;}
+  const status=ph==="clear"?"<b>Charged</b> · compressions continue":ph==="shock"?`<b>${st.done?"Shock delivered":"Everyone clear"}</b> · compressions stopped`:ph==="charge"?"<b>CPR in progress</b> · charging":ev?ev.st:ph==="gdq"&&off?"<b>Compressions stopped</b> · waiting for your instructions":ph==="lift"?"<b>Compressions paused</b> · back plate and pad going in":ph==="evchk"?"<b>Compressions stopped</b> · checking for a pulse":"<b>CPR in progress</b>"+(cl302()?` · ${clCn()}:2 · <span id="cl302">${C.br>0?"2 ventilations":clCn()+" compressions"}</span> · ${clRateNow(st)}/min`:clHas("lucas")?" · LUCAS"+(C.amb?" · on the way to hospital":""):` · compression rate ${clRateNow(st)}/min`);
+  return `<div class="cl-mon${st.flash?" flash":""}${ph==="cpr"&&!C.paused?" cpr":ph==="vecpads"?" pads":""}">`+(chk?ryLp(clJ(c,st)):rxMonitor({rhythm:ph==="shock"&&!st.done||["evchk","evrosc","lift"].includes(ph)?"VF":off?"asys":"cpr",rate:92,hr:null,co2:clCo2(C,st),energy:["charge","clear","shock"].includes(ph)?st.energy:null,clock:C.clk?txFmt(C.t):null,j:clJ(c,st),aria:off?"Compressions stopped":"CPR in progress",status}))+`</div>`;}
 // SGA insertion shown step by step (seconds, real time), compressions go on: hold, insert, check; only when the man is at the head
 const CL_INS=[2.6,5.2,8.4],clIns=()=>{const t=P.call.ins;if(t==null)return null;const i=CL_INS.findIndex(x=>t<x);return i<0?null:i;};
 function clInsert(C,st,dt,el){if(C.ins==null)return;const a=clIns();C.ins+=dt;if(C.off!=null)C.ins=99;const b=clIns();if(a===b)return;
@@ -415,7 +415,7 @@ TXS.cllive={phases:["ready","check","charge","clear","shock","cpr"],
   let main="";
   if(C.paused) main=`<div class="info">The clock is stopped. Resume it to continue the call.</div>${clPace()}`;
   else if(lpOn(st)) main=rxHead(...lpTitle(st))+lpHTML(st);
-  else if(chk) main=rxHead(`Rhythm check ${st.cyc}: decide`)+clOpts(st,"clrh",["Shockable: resume compressions and charge","Non-shockable: resume CPR","Organised rhythm: check for a pulse"],"clrh"+st.cyc);
+  else if(chk) main=rxHead(`Rhythm check ${st.cyc}: decide`)+clOpts(st,"clrh",["Shockable: charge the defibrillator","Non-shockable: no shock","Organised rhythm: check for a pulse"],"clrh"+st.cyc);
   else if(ph==="vecpads"&&st.vk>=CC_VEC.length) main=rxHead("Vector change: compare the position")+padReview(CC_VEC,st);
   else if(ph==="vecpads"){const p=CC_VEC[Math.min(st.vk,1)];
    main=rxHead(`Vector change · ${p.label}`)+padStage(p,st,"clvz",st.vplaced[p.id],st.vk>0);}
